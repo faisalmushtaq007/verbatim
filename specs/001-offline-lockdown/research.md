@@ -136,6 +136,11 @@ limited to app resources; the main process and helpers are the real risk.
      `dnsmasq` log); fail on any name outside the allowlist. (c) Weekly 48 h soak
      (SC-002) with the same capture. Windows/macOS OS-level checks
      stay a per-release manual step in `quickstart.md`.
+- **Finding (first CI run, 2026-12-01)**: under strace, Chromium's network service connects a UDP socket to
+  `2001:4860:4860::8888:443` (its IPv6 reachability probe) and never sends on it: a route lookup, no packet.
+  `--host-resolver-rules` does not stop it, and would break downloads behind a named proxy, so it is not used.
+  `scripts/egress-trace-check.mjs` therefore fails on any TCP connect or any data sent off loopback, and only
+  reports a UDP connect that sends nothing. Planted TCP and UDP attempts both fail the check.
 - **Rationale**: Consultation traffic must be exactly zero; setup traffic must be only
   allowlisted names. Separating the two keeps both assertions strict.
 - **Gap (justified)**: OS-level automation on Windows/macOS hosted runners is not

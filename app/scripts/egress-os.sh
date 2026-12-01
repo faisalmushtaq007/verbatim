@@ -20,12 +20,13 @@ const l=n=>[...(s.match(new RegExp('export const '+n+'\\\\b[^=]*=\\\\s*\\\\[([^\
 console.log([...l('CATALOG_HOSTS'),...l('REDIRECT_HOSTS')].join(' '))")
 echo "allowlisted hosts: $allowed"
 
-# connect()/bind() targets that are not loopback, from an strace -f -e trace=connect,bind log
-offending() {
-  grep -E 'connect\(|bind\(' "$1" \
-    | grep -E 'AF_INET6?' \
-    | grep -vE 'inet_addr\("127\.|inet_pton\(AF_INET6, "::1"|sin6_addr=inet_pton\(AF_INET6, "::ffff:127\.' \
-    || true
+# what strace records: enough to tell a real connection or send from Chromium's route lookups (egress-trace-check.mjs)
+TRACE="trace=socket,connect,bind,listen,sendto,sendmsg,sendmmsg,write"
+# no network at all: a new network namespace with only loopback, brought up as root inside it, then the test runs as
+# this user again (Chromium refuses to run as root, and Playwright reaches Electron over loopback)
+isolated() {
+  local u g; u=$(id -u); g=$(id -g)
+  unshare --user --map-root-user --net -- sh -c "ip link set lo up && exec unshare --user --map-user=$u --map-group=$g -- \"\$@\"" sh "$@"
 }
 
 start_resolver() {
@@ -46,11 +47,9 @@ check_dns() {
 case "$mode" in
   consult)
     # models are not needed: fake mode runs the whole consultation; no network exists inside the namespace
-    YOGURT_USER_DATA="$work/profile" unshare -rn -- strace -f -qq -e trace=connect,bind -o "$work/trace.log" \
-      xvfb-run -a npx playwright test -c playwright.clinical.config.ts offlineFlow
-    bad=$(offending "$work/trace.log")
-    if [ -n "$bad" ]; then echo "FAIL: non-loopback connect/bind during a consultation:"; echo "$bad"; exit 1; fi
-    echo "ok: the consultation made no connection off this computer"
+    # xvfb-run starts its display outside the namespace; its socket is a file, which the namespace still reaches
+    YOGURT_USER_DATA="$work/profile" xvfb-run -a bash -c "$(declare -f isolated); isolated strace -f -qq -e $TRACE -o '$work/trace.log' npx playwright test -c playwright.clinical.config.ts offlineFlow telehealth"
+    node scripts/egress-trace-check.mjs "$work/trace.log"
     ;;
   setup)
     start_resolver
@@ -64,15 +63,16 @@ case "$mode" in
     hours=${2:-48}
     start_resolver
     YOGURT_USER_DATA="$work/profile" YOGURT_FAKE=1 \
-      unshare -rm -- bash -c "mount --bind '$work/resolv.conf' /etc/resolv.conf && strace -f -qq -e trace=connect,bind -o '$work/trace.log' timeout ${hours}h xvfb-run -a ./node_modules/.bin/electron out/main/index.js" || true
+      unshare -rm -- bash -c "mount --bind '$work/resolv.conf' /etc/resolv.conf && strace -f -qq -e $TRACE -o '$work/trace.log' timeout ${hours}h xvfb-run -a ./node_modules/.bin/electron out/main/index.js" || true
     kill "$(cat "$work/dnsmasq.pid")" 2>/dev/null || true
     check_dns
-    # every non-loopback connect must go to an address the allowlisted names resolved to
+    # anything sent off this computer must go to an address the allowlisted names resolved to
     resolved=$(grep -oE 'reply [^ ]+ is [0-9a-f.:]+' "$work/dns.log" | awk '{print $4}' | sort -u)
-    bad=$(offending "$work/trace.log" | while read -r line; do
-      ip=$(echo "$line" | grep -oE 'inet_addr\("[^"]+"\)|inet_pton\(AF_INET6, "[^"]+"\)' | grep -oE '"[^"]+"' | tr -d '"')
-      [ -n "$ip" ] && ! echo "$resolved" | grep -qx "$ip" && [ "$ip" != 127.0.0.53 ] && echo "$line"; done || true)
-    if [ -n "$bad" ]; then echo "FAIL: connections to addresses outside the allowlist:"; echo "$bad"; exit 1; fi
+    if ! node scripts/egress-trace-check.mjs "$work/trace.log" > "$work/check.txt" 2>&1; then
+      bad=$(grep -oE 'to [0-9a-f.:]+' "$work/check.txt" | awk '{print $2}' | sort -u | while read -r ip; do
+        echo "$resolved" | grep -qx "$ip" || [ "$ip" = 127.0.0.53 ] || echo "$ip"; done)
+      if [ -n "$bad" ]; then echo "FAIL: traffic to addresses outside the allowlist:"; echo "$bad"; exit 1; fi
+    fi
     echo "ok: ${hours} h with connections only to allowlisted hosts"
     ;;
   *) echo "usage: $0 consult | setup | soak <hours>"; exit 2 ;;

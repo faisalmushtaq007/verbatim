@@ -72,6 +72,9 @@ jobs:
       - name: Let Electron start (Linux)
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Electron binary
+        # once, before the tests: two workers downloading it at the same time broke a launch (Windows, ETXTBSY on Linux)
+        run: node node_modules/electron/install.js
       - name: End-to-end (clinical)
         shell: bash
         env:
@@ -81,16 +84,16 @@ jobs:
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a pnpm exec playwright test -c playwright.clinical.config.ts; else pnpm exec playwright test -c playwright.clinical.config.ts; fi
       - name: OS-level egress, consultation with no network (Linux)
         if: runner.os == 'Linux'
-        run: app/scripts/egress-os.sh consult
+        run: cd app && scripts/egress-os.sh consult
       - name: OS-level egress, real setup download (Linux, by hand)
         if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.setup
-        run: sudo apt-get install -y -qq dnsmasq >/dev/null && app/scripts/egress-os.sh setup
+        run: sudo apt-get install -y -qq dnsmasq >/dev/null && cd app && scripts/egress-os.sh setup
       - name: Keep the test report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: clinical-e2e-${{ runner.os }}
-          path: app/playwright-report
+          path: app/test-results
           retention-days: 7
 
   soak:
@@ -123,4 +126,4 @@ jobs:
           YOGURT_NO_WHISPER: '1'
         run: pnpm -C app build:clinical
       - run: pnpm -C app exec playwright install-deps && sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - run: app/scripts/egress-os.sh soak 5
+      - run: cd app && scripts/egress-os.sh soak 5
