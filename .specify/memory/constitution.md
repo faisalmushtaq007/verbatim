@@ -1,27 +1,23 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 2.0.0 (MAJOR: Principle I redefined)
+- Version change: 2.0.0 → 3.0.0 (MAJOR: Principle V redefined)
 - Modified principles:
-  I. Patient Data Stays on the Device (NON-NEGOTIABLE): runtime model downloads from
-     the bundled catalog's hosts are now allowed (upstream Yogurt behaviour, including
-     background upgrades); the IT-only offline model bundle requirement is removed.
-     All other outbound traffic remains banned. App updates still via IT only.
-- Modified sections: Development Workflow and Quality Gates (egress test now allows
-  catalog download hosts only)
+  V. Protected at Rest, Audited, Time-Limited: the "app lock after inactivity" rule is removed
+     (department decision, feature 002 clarification 2026-12-01). Access is protected by the
+     clinician's OS login; the app has no lock of its own. Encryption, audit and retention rules
+     unchanged.
 - Added sections: none
 - Removed sections: none
 - Templates:
-  ✅ .specify/templates/plan-template.md (Constitution Check I wording)
-  ✅ .specify/templates/tasks-template.md (no change: network tests still mandatory)
-  ✅ .specify/templates/spec-template.md (no change needed)
-  ✅ .specify/templates/checklist-template.md (no change needed)
-  ⚠ specs/001-offline-lockdown/plan.md, research.md, data-model.md, quickstart.md,
-    contracts/model-pack.md, checklists/ still describe the IT model pack; rerun /speckit-plan
+  ✅ .specify/templates/plan-template.md (Constitution Check V line never mentioned the lock; no change)
+  ✅ .specify/templates/spec-template.md, tasks-template.md, checklist-template.md (no change needed)
+  ✅ specs/002-patient-data-protection/plan.md (Constitution Check V now passes; deviation row removed)
   ⚠ README.md still describes upstream Yogurt; rewrite when the fork is renamed
-- Deferred TODOs (unchanged from 1.0.0):
+- Deferred TODOs (unchanged):
   TODO(PRODUCT_NAME): working name "Psychiatric Consultation Scribe" until the department names it
   TODO(JURISDICTIONS): which states/territories the department operates in (recording-consent law)
-  TODO(RETENTION): audio and transcript retention periods, set with the health service's records policy
+  TODO(RETENTION): retention defaults set in feature 002 (audio 30 days, transcripts/drafts 1 year,
+    audit 7 years) pending the health service's records policy
 -->
 
 # Psychiatric Consultation Scribe Constitution
@@ -99,7 +95,8 @@ satisfies every jurisdiction.
 - All stored data (database, audio, exports cache) MUST be encrypted at rest with keys
   held in the OS keystore (Keychain, DPAPI/Credential Manager, Secret Service); the app
   MUST refuse to store data if no secure keystore is available.
-- Access MUST require the clinician's OS login plus an app lock after inactivity.
+- Access MUST require the clinician's OS login. The app has no lock of its own; locking an
+  unattended computer is the health service's screen-lock policy, outside the app.
 - Security-relevant actions (record, view, sign-off, copy/export, delete, consent
   withdrawal, model change) MUST be written to an append-only local audit log without
   clinical content.
@@ -107,7 +104,9 @@ satisfies every jurisdiction.
   period; transcripts and drafts follow the department's configured retention.
 
 Rationale: laptops get lost; Australian Privacy Principle 11 requires reasonable security
-and destruction of information no longer needed.
+and destruction of information no longer needed. Encryption tied to the OS login protects a lost
+or copied disk; a second, app-level lock was judged by the department to add friction without
+protecting against that threat.
 
 ### VI. Evaluation-Gated Models
 
@@ -173,4 +172,4 @@ ASR and llama.cpp integration maintained for free.
   changes.
 - Runtime guidance for agents lives in `CLAUDE.md`.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01
+**Version**: 3.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01

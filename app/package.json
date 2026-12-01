@@ -16,10 +16,12 @@
     "check:clinical-bundle": "node scripts/check-clinical-bundle.mjs",
     "check:download-hosts": "node scripts/check-download-hosts.mjs",
     "e2e:clinical": "node scripts/clinical.mjs build && playwright test -c playwright.clinical.config.ts",
-    "test:clinical": "node scripts/clinical.mjs test test/clinicalEdition.test.ts test/edition.test.ts test/downloadHosts.test.ts test/egress test/links.test.ts test/logPrivacy.test.ts test/asr/serverBind.test.ts test/catalog.test.ts test/installedModels.test.ts"
+    "test:clinical": "node scripts/clinical.mjs test test/clinicalEdition.test.ts test/edition.test.ts test/downloadHosts.test.ts test/egress test/links.test.ts test/logPrivacy.test.ts test/asr/serverBind.test.ts test/catalog.test.ts test/installedModels.test.ts test/protection",
+    "test:encrypted-store": "vitest run -c vitest.encrypted.config.ts"
   },
   "dependencies": {
     "@ennuicastr/webrtcaec3.js": "0.3.0",
+    "better-sqlite3-multiple-ciphers": "13.2.0",
     "bonjour-service": "1.4.4",
     "chrono-node": "2.10.3",
     "electron-updater": "6.8.10",

@@ -2,6 +2,9 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { CLEAN_MIC } from './asr/cleanMic'
+import { IS_CLINICAL } from '../shared/edition'
+import { decryptStream, ENC_SUFFIX, plaintextLength } from './protection/audioCrypt'
+import { dataKey } from './protection/state'
 
 /** yogurt-audio://<meetingId>/<track>: a meeting's recording, for the transcript's player */
 export const AUDIO_SCHEME = 'yogurt-audio'
@@ -35,7 +38,12 @@ export function audioExts(platform: string, fake: boolean): AudioExt[] {
 }
 /** The file of one track in a meeting's folder: the first of these kinds that exists */
 export function trackFile(dir: string, track: string, exts: readonly AudioExt[]): string | null {
-  for (const ext of exts) { const f = join(dir, `${track}.${ext}`); if (existsSync(f)) return f }
+  for (const ext of exts) {
+    const f = join(dir, `${track}.${ext}`)
+    if (existsSync(f)) return f
+    // the clinical edition keeps finished recordings encrypted (protection/audioCrypt.ts)
+    if (IS_CLINICAL && existsSync(f + ENC_SUFFIX)) return f + ENC_SUFFIX
+  }
   return null
 }
 
@@ -45,7 +53,9 @@ export function trackFile(dir: string, track: string, exts: readonly AudioExt[])
  */
 export function playbackFile(dir: string, track: string, exts: readonly AudioExt[]): string | null {
   const clean = join(dir, CLEAN_MIC)
-  return track === 'me' && existsSync(clean) ? clean : trackFile(dir, track, exts)
+  if (track === 'me' && existsSync(clean)) return clean
+  if (IS_CLINICAL && track === 'me' && existsSync(clean + ENC_SUFFIX)) return clean + ENC_SUFFIX
+  return trackFile(dir, track, exts)
 }
 
 /**
@@ -61,13 +71,17 @@ export function createAudioHandler(p: { dirOf: (id: string) => string; known: (i
     await p.ready(id)
     const file = playbackFile(p.dirOf(id), track, p.exts)
     if (!file) return notFound()
+    const encrypted = IS_CLINICAL && file.endsWith(ENC_SUFFIX)
+    const plainName = encrypted ? file.slice(0, -ENC_SUFFIX.length) : file
     let size: number
-    try { size = statSync(file).size } catch { return notFound() }
-    const type = TYPES[file.slice(file.lastIndexOf('.') + 1) as AudioExt]
+    try { size = encrypted ? await plaintextLength(file, dataKey()) : statSync(file).size } catch { return notFound() }
+    const type = TYPES[plainName.slice(plainName.lastIndexOf('.') + 1) as AudioExt]
     const range = parseRange(req.headers.get('range'), size)
     if (range === 'bad') return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } })
     const { start, end } = range ?? { start: 0, end: size - 1 }
-    const body = size ? (Readable.toWeb(createReadStream(file, { start, end })) as ReadableStream) : null
+    const body = !size ? null : encrypted
+      ? (Readable.toWeb(Readable.from(decryptStream(file, start, end, dataKey()))) as ReadableStream)
+      : (Readable.toWeb(createReadStream(file, { start, end })) as ReadableStream)
     const headers: Record<string, string> = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': String(size ? end - start + 1 : 0) }
     if (range) headers['Content-Range'] = `bytes ${start}-${end}/${size}`
     return new Response(body, { status: range ? 206 : 200, headers })

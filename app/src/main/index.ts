@@ -3,6 +3,9 @@ import { loadWindowState, placeWindow, saveWindowState } from './windowState'
 import { trustSystemCertificates } from './systemCerts'
 import { appIdentity, EDITION, FEATURES, IS_CLINICAL } from '../shared/edition'
 import { createOpenLink } from './links'
+import { decryptMeetingAudio, encryptedOpener, encryptMeetingAudio, plainCopy, sweepPlainAudio, unlockProtection } from './protection'
+import { ENC_SUFFIX } from './protection/audioCrypt'
+import { KeystoreUnavailable } from './protection/keys'
 import { installedModels } from '../shared/installedModels'
 import { allowlistedFetch } from './egress/allowlistedFetch'
 import { netRequestFetch } from './egress/netRequestFetch'
@@ -736,8 +739,22 @@ app.whenReady().then(() => {
   ipcMain.handle('setup:retry', () => setup.retry())
   ipcMain.handle('setup:skip-upgrade', () => setup.skipUpgrade())
   ipcMain.handle('setup:download-upgrade', () => setup.downloadUpgrade())
-  const store = openStore(join(userDataDir(), 'yogurt.db'))
+  // clinical (specs/002-patient-data-protection): everything at rest is encrypted with keys the computer's keystore
+  // holds; a computer that can't protect them stores nothing and says so
+  if (IS_CLINICAL) {
+    try { unlockProtection(userDataDir(), safeStorage) } catch (e) {
+      if (!(e instanceof KeystoreUnavailable)) throw e
+      console.error('PROTECT', 'no secure keystore: nothing is stored')
+      dialog.showMessageBoxSync({ type: 'error', title: 'PsychScribe', message: 'This computer is not set up to protect patient data.',
+        detail: 'PsychScribe needs the computer\'s secure keystore to protect consultations, and it is not available. Nothing has been recorded or saved. Please contact your IT team.' })
+      app.exit(1)
+      return
+    }
+  }
+  const store = openStore(join(userDataDir(), 'yogurt.db'), IS_CLINICAL ? encryptedOpener() : undefined)
   storeRef = store
+  // clinical: audio a crash or an older build left unencrypted is encrypted now (never a folder still recording)
+  if (IS_CLINICAL) void sweepPlainAudio(join(userDataDir(), 'meetings'), (id) => activeMeeting()?.id === id).then((n) => { if (n) console.info('PROTECT', `encrypted ${n} audio files left from before`) })
   store.markInterrupted()
   const settingsFile = join(userDataDir(), 'settings.json')
   initMeetings(store, () => loadSettings(settingsFile))
@@ -899,6 +916,11 @@ app.whenReady().then(() => {
   })
   let finishing = false, discardUnsaved = false
   busyNow = () => !!activeMeeting() || queue.busy() || setup.state.phase === 'checking' || setup.state.phase === 'downloading'
+  // clinical: transcribing again reads an encrypted recording through a short-lived plaintext copy, removed after
+  async function* fromPlainCopy(enc: string): AsyncGenerator<Float32Array> {
+    const copy = await plainCopy(enc)
+    try { yield* copy.path.endsWith('.wav') ? uploadedAudio(copy.path) : helperDecode(audioHelperPath(), copy.path) } finally { await copy.done() }
+  }
   const savedTranscriptions = createSavedTranscriptions({
     store, ready: () => !!setup.installed()?.asr, recording: () => !!activeMeeting() || !!resumingId || finishing, live: transcriptOpen,
     tracks: async id => {
@@ -906,7 +928,8 @@ app.whenReady().then(() => {
       const tracks: Partial<Record<'me'|'them',AsyncIterable<Float32Array>>> = {}
       for(const track of ['me','them'] as const) {
         const file=trackFile(meetingDir(id),track,audioKinds)
-        if(file?.endsWith('.wav'))tracks[track]=uploadedAudio(file)
+        if(file&&IS_CLINICAL&&file.endsWith(ENC_SUFFIX))tracks[track]=fromPlainCopy(file)
+        else if(file?.endsWith('.wav'))tracks[track]=uploadedAudio(file)
         else if(file)tracks[track]=helperDecode(audioHelperPath(),file)
       }
       return tracks
@@ -940,7 +963,10 @@ app.whenReady().then(() => {
     start: (id) => savedTranscriptions.start(id, true),
   })
   setup.onWhisper(() => void rereads?.run())
-  onMeetingStopSaved((m) => { void recordingFinished(m.id).then(() => transcriptFinished(m.id)).then(() => rereads?.run()).catch((e) => console.error('reading a meeting again failed', e)) })
+  onMeetingStopSaved((m) => { void recordingFinished(m.id).then(() => transcriptFinished(m.id))
+    // clinical: the finished recording is encrypted before anything else reads it again (protection/audioCrypt.ts)
+    .then(() => (IS_CLINICAL ? encryptMeetingAudio(meetingDir(m.id)).then(() => undefined) : undefined))
+    .then(() => rereads?.run()).catch((e) => console.error('reading a meeting again failed', e)) })
   let rereadAtStart = false
   setup.onState((s) => { if (s.phase === 'ready' && !rereadAtStart) { rereadAtStart = true; void rereads?.run() } })
   setup.onState(() => {uploads.resume();savedTranscriptions.resume()})
@@ -977,6 +1003,8 @@ app.whenReady().then(() => {
       clearTimeout(timer)
       await rejoined
       if (finishing || !store.meeting(id)) return { error: 'failed' }
+      // clinical: the recorder adds to the files, so they are plaintext again until this recording stops
+      if (IS_CLINICAL) await decryptMeetingAudio(join(userDataDir(), 'meetings', id))
       const append = await prepareAppend(join(userDataDir(), 'meetings', id))
       // Deleted audio must not restart a retained transcript at zero.
       if (!append.startMs) append.startMs = store.segments(id, { hidden: true }).reduce((end, s) => Math.max(end, s.endMs), Math.max(append.startMs, store.meeting(id)?.durationMs ?? 0))
@@ -988,6 +1016,7 @@ app.whenReady().then(() => {
       return { id }
     } catch (e) {
       console.error('resume recording failed; previous note and recording retained', id, e)
+      if (IS_CLINICAL && !activeMeeting()) void encryptMeetingAudio(join(userDataDir(), 'meetings', id)).catch(() => {})
       return { error: 'failed' }
     } finally {
       clearTimeout(timer); resumingId = null; analysis.release(!started)
