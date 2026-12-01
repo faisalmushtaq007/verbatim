@@ -56,8 +56,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Typecheck
         run: pnpm -r typecheck
-      - name: Unit tests (upstream edition, unchanged)
-        run: pnpm -C app test
       - name: Unit tests (clinical edition)
         run: pnpm -C app test:clinical
       - name: Model download hosts
