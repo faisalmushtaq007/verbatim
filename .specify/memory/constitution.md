@@ -1,22 +1,24 @@
 <!--
 Sync Impact Report
-- Version change: (template) → 1.0.0
-- Principles defined (all new):
-  I. Patient Data Stays on the Device (NON-NEGOTIABLE)
-  II. Documentation Only, Never Clinical Judgement (NON-NEGOTIABLE)
-  III. Clinician Review and Traceability
-  IV. Consent Before Capture
-  V. Protected at Rest, Audited, Time-Limited
-  VI. Evaluation-Gated Models
-  VII. Cross-Platform Fork, Close to Upstream
-- Added sections: Clinical, Legal and Regulatory Constraints; Development Workflow and Quality Gates
+- Version change: 1.0.0 → 2.0.0 (MAJOR: Principle I redefined)
+- Modified principles:
+  I. Patient Data Stays on the Device (NON-NEGOTIABLE): runtime model downloads from
+     the bundled catalog's hosts are now allowed (upstream Yogurt behaviour, including
+     background upgrades); the IT-only offline model bundle requirement is removed.
+     All other outbound traffic remains banned. App updates still via IT only.
+- Modified sections: Development Workflow and Quality Gates (egress test now allows
+  catalog download hosts only)
+- Added sections: none
 - Removed sections: none
 - Templates:
-  ✅ .specify/templates/plan-template.md (Constitution Check gates listed)
-  ✅ .specify/templates/tasks-template.md (tests mandatory for principle-bound work)
-  ✅ .specify/templates/spec-template.md (no change needed: FR/NEEDS CLARIFICATION format fits)
+  ✅ .specify/templates/plan-template.md (Constitution Check I wording)
+  ✅ .specify/templates/tasks-template.md (no change: network tests still mandatory)
+  ✅ .specify/templates/spec-template.md (no change needed)
+  ✅ .specify/templates/checklist-template.md (no change needed)
+  ⚠ specs/001-offline-lockdown/plan.md, research.md, data-model.md, quickstart.md,
+    contracts/model-pack.md, checklists/ still describe the IT model pack; rerun /speckit-plan
   ⚠ README.md still describes upstream Yogurt; rewrite when the fork is renamed
-- Deferred TODOs:
+- Deferred TODOs (unchanged from 1.0.0):
   TODO(PRODUCT_NAME): working name "Psychiatric Consultation Scribe" until the department names it
   TODO(JURISDICTIONS): which states/territories the department operates in (recording-consent law)
   TODO(RETENTION): audio and transcript retention periods, set with the health service's records policy
@@ -35,16 +37,23 @@ to review and copy into the EMR.
 
 - Audio, transcripts, drafts, notes, logs and derived data MUST be stored and processed
   only on the clinician's computer.
-- The app MUST make no network connection at runtime: no model downloads, update checks,
-  calendar links, telemetry, crash reporting, MCP server, phone pairing or third-party
-  imports. Upstream Yogurt features that connect out MUST be removed or disabled at
+- The only permitted runtime network connections are model downloads, as in upstream
+  Yogurt (first-launch setup, background upgrades, retries): only models listed in the
+  app's bundled catalog, only from the catalog's download hosts (and their redirects),
+  each verified against the catalog's pinned SHA-256 before use. Model downloads MUST
+  NOT send any consultation, patient or user data.
+- Every other connection is forbidden: no update checks, calendar links, telemetry,
+  crash reporting, MCP server, phone pairing or third-party imports. Upstream Yogurt
+  features that connect out (other than model downloads) MUST be removed or disabled at
   build time, not only hidden in Settings.
-- Models and app updates MUST be installed through the health service's IT process
-  (offline bundle with pinned SHA-256 checksums).
+- App updates MUST be installed through the health service's IT process. Adding or
+  changing an approved model requires a new app release (catalog change).
 - Logs MUST NOT contain transcript text, note text or patient identifiers.
 
-Rationale: psychiatric records are among the most sensitive health information; a
-local-only guarantee is the product's core promise and simplifies privacy approval.
+Rationale: psychiatric records are among the most sensitive health information;
+keeping every byte of clinical data on the device is the product's core promise.
+Model downloads carry no clinical data and keep setup as simple as upstream Yogurt;
+pinned catalog checksums stop unapproved or tampered models from loading.
 
 ### II. Documentation Only, Never Clinical Judgement (NON-NEGOTIABLE)
 
@@ -148,7 +157,8 @@ ASR and llama.cpp integration maintained for free.
   audit, network access, speaker labelling and note generation; the existing Vitest and
   Playwright suites MUST stay green.
 - A network-egress test MUST verify that a full record → transcribe → draft → sign-off
-  run makes no outbound connections.
+  run makes no outbound connections other than model downloads to the catalog's hosts,
+  and that no request carries clinical data.
 - Test fixtures and the evaluation set MUST contain no real patient data.
 
 ## Governance
@@ -163,4 +173,4 @@ ASR and llama.cpp integration maintained for free.
   changes.
 - Runtime guidance for agents lives in `CLAUDE.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01
+**Version**: 2.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01

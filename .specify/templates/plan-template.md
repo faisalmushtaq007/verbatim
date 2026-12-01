@@ -33,7 +33,7 @@
 
 Each gate must be ✅ or justified in Complexity Tracking (I and II cannot be waived):
 
-- [ ] I. Local only: no runtime network connection added; no clinical text in logs
+- [ ] I. Local only: no runtime network connection added beyond catalog model downloads; no clinical data sent; no clinical text in logs
 - [ ] II. Documentation only: no diagnosis, risk rating, triage or treatment suggestions; no inferred findings
 - [ ] III. Review & traceability: drafts unreviewed until sign-off; statements link to transcript lines
 - [ ] IV. Consent: no capture before recorded consent; withdrawal deletes data

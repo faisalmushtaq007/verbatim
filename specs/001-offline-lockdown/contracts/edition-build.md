@@ -17,9 +17,12 @@ Clinical packaging: `publish: null`; no `yogurt-mcp`, `yogurt-mcp-relay`; no
 
 ## Forbidden markers in clinical output
 
-`huggingface.co`, `granola.ai`, `latest.yml`, `latest-mac.yml`, `electron-updater`,
+`granola.ai`, `latest.yml`, `latest-mac.yml`, `electron-updater`,
 `bonjour`, `yogurt-mcp`, `calendar.google.com`, `outlook.office.com`, `yogurt.so`,
 `github.com/FrigadeHQ`, `AssetInventory` (in shipped helper binaries).
+
+`huggingface.co` / `hf.co` may appear only in the bundled catalog and
+`shared/downloadHosts.ts` output; anywhere else fails the scan.
 
 Allow-list for legitimate occurrences (licence texts, attribution strings) is kept in the
 check script and reviewed in code review.
@@ -28,16 +31,19 @@ check script and reviewed in code review.
 
 | Allowed | Refused |
 |---------|---------|
-| `file:` and app custom schemes | Any `http:`/`https:`/`ws:` to non-loopback hosts |
-| `http://127.0.0.1:<port>` to own helper servers | DNS lookups for non-localhost names |
+| `file:` and app custom schemes | Any `http:`/`https:`/`ws:` to other non-loopback hosts |
+| `http://127.0.0.1:<port>` to own helper servers | DNS lookups for names outside the allowlist |
 | Local sockets/pipes between app and its helpers | Listening on non-loopback interfaces |
+| `https:` `GET` to download-allowlist hosts via `allowlistedFetch` (see `model-downloads.md`) | Allowlisted hosts from any other code path |
 
 Refused attempts: cancelled, counted in `egress.blocked()`, logged as
 `egress blocked host=<hostname>` (no path, query or body).
 
 ## Test hooks
 
-- `egress.blocked()` and `egress.lastHosts()` exposed only to the test harness (fake mode
+- `egress.blocked()`, `egress.lastHosts()` and `egress.allowedHosts()` exposed only to the test harness (fake mode
   IPC), absent from production renderer API.
-- Linux CI job `egress-os`: runs the e2e consultation flow under `unshare -rn` + `strace`
-  and fails on non-loopback `connect`/`listen`.
+- Linux CI job `egress-os`: (a) consultation flow with models pre-seeded under
+  `unshare -rn` + `strace`, fails on non-loopback `connect`/`listen`; (b) real setup
+  download of the smallest catalog models with DNS capture, fails on any name outside the
+  allowlist.

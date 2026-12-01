@@ -1,9 +1,16 @@
-# Feature Specification: Offline Hospital Lockdown
+# Feature Specification: Hospital Lockdown (Model Downloads Only)
 
 **Feature Branch**: `001-offline-lockdown`
 **Created**: 2026-12-01
 **Status**: Draft
 **Input**: User description: "Hospital lockdown: remove every runtime network connection and outward-facing feature from the Yogurt fork; models and updates arrive through hospital IT"
+
+## Clarifications
+
+### Session 2026-12-01
+
+- Q: Can model packs change independently of app releases? → A: No. Approved models are fixed by the app release (bundled catalog). (IT model pack later dropped by the next answer; the catalog-bound approval still applies to downloads.)
+- Q: How are models installed? → A: Exactly like upstream Yogurt: the app downloads the models it picks for the computer on first launch, verifies them against the bundled catalog, and keeps fetching upgrades (bigger notes/speech models, other-language speech models) in the background with retries. Model downloads are the only allowed outbound traffic. Requires amending Constitution Principle I.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -13,60 +20,69 @@ A psychiatrist records, transcribes and drafts notes for a consultation. At no p
 does the app contact any server, other computer or phone, whether or not the computer is
 connected to a network. Features inherited from the meeting-notes app that reach outside
 the computer (calendar links and calendar reading, account imports from another notes
-service, access for other AI apps, phone pairing, update checks, model downloads,
-external help links) are absent from the clinical build.
+service, access for other AI apps, phone pairing, update checks, external help links)
+are absent from the clinical build. The single exception is model downloads (User Story
+2), which carry no patient data.
 
 **Why this priority**: The department's privacy approval depends on a provable
 local-only guarantee (Constitution Principle I). Nothing else can be trialled with real
 patients until this holds.
 
-**Independent Test**: On a computer with network monitoring, complete a full
-consultation (record → transcribe → draft → copy) and confirm zero outbound connections
+**Independent Test**: On a computer with network monitoring and models already
+installed, complete a full consultation (record → transcribe → draft → copy) and confirm
+zero outbound connections other than model downloads to the catalog's download hosts,
 and zero listening network ports other than ones bound to the computer itself.
 
 **Acceptance Scenarios**:
 
 1. **Given** a computer connected to the hospital network, **When** the clinician
    records, transcribes, drafts and copies a note, **Then** no outbound network
-   connection is attempted by the app or any of its helper programs.
+   connection is attempted by the app or any of its helper programs other than model
+   downloads, and no consultation data is ever sent.
 2. **Given** the clinical build is installed, **When** the clinician opens Settings and
    every menu, **Then** no option exists for calendars, imports from other notes
    services, AI app access, phone pairing or update checks.
-3. **Given** the computer has no network at all, **When** the clinician uses the app,
-   **Then** every clinical function works and no "offline" error or warning appears.
+3. **Given** the models are installed and the computer has no network at all, **When**
+   the clinician uses the app, **Then** every clinical function works and no "offline"
+   error appears (pending background model upgrades simply wait).
 4. **Given** the app is running, **When** another device on the same network scans for
    services, **Then** the app is not discoverable and accepts no connections.
 
 ---
 
-### User Story 2 - Hospital IT installs and updates models without the internet (Priority: P1)
+### User Story 2 - Models download automatically on first launch, as in Yogurt (Priority: P1)
 
-Hospital IT places an approved model pack (speech recognition, speaker separation as it
-becomes available, notes model, search model) in a standard location on each computer,
-using their normal software-deployment tools. On launch the app finds the pack, checks
-each file is the approved, unaltered version, and uses the best models the computer can
-run. If the pack is missing or damaged the app explains what IT needs to fix, instead of
-trying to download anything.
+The clinician installs and opens the app. As in upstream Yogurt, the app checks the
+computer's memory and graphics, picks the notes, speech and search models that suit it
+from the list of approved models built into the app release, downloads them with a
+progress bar, and checks each file is the approved, unaltered version. A small starter
+notes model arrives first so the app is usable sooner; larger models and speech models
+for other languages download later in the background, with automatic retries. The
+clinician does nothing beyond waiting.
 
-**Why this priority**: Without downloads the app cannot work until models arrive another
-way; this is required for the local-only build to be usable at all.
+**Why this priority**: The app cannot work without models; this keeps setup as simple
+for the clinician as upstream Yogurt.
 
-**Independent Test**: Install the app with no network, place the model pack, launch, and
-confirm setup completes and a consultation can be transcribed and drafted. Then alter one
-model file and confirm the app refuses it and names the problem.
+**Independent Test**: Install the app on a clean computer with internet, open it, and
+confirm models download, setup completes and a consultation can be transcribed and
+drafted. Then serve one model with altered contents and confirm the app rejects it.
 
 **Acceptance Scenarios**:
 
-1. **Given** a valid model pack in the standard location, **When** the app starts for the
-   first time, **Then** setup completes without network access and selects models suited
-   to the computer's memory and graphics.
-2. **Given** a model file whose contents differ from the approved version, **When** the
-   app starts, **Then** that model is not loaded and the clinician sees a message telling
-   them to contact IT, naming the affected model.
-3. **Given** no model pack is present, **When** the app starts, **Then** it shows a clear
-   "models not installed — contact IT" screen and does not attempt any download.
-4. **Given** IT replaces the pack with a newer approved version, **When** the app next
-   starts, **Then** it uses the new models without the clinician doing anything.
+1. **Given** a clean install with internet, **When** the app starts for the first time,
+   **Then** it downloads and verifies the models suited to the computer's memory and
+   graphics and becomes ready without any choice by the clinician.
+2. **Given** a downloaded file whose contents differ from the approved version, **When**
+   it is verified, **Then** it is discarded, not loaded, and downloaded again; repeated
+   failure shows a message naming the affected model.
+3. **Given** no internet on first launch, **When** the app starts, **Then** it shows that
+   models are waiting to download, keeps retrying, and still allows access to existing
+   consultations.
+4. **Given** the app is ready with a starter model, **When** a better-suited model
+   finishes downloading in the background, **Then** the app switches to it without the
+   clinician doing anything.
+5. **Given** a download is interrupted, **When** the network returns or the app
+   restarts, **Then** the download resumes where it stopped.
 
 ---
 
@@ -115,16 +131,18 @@ confirm both sides are transcribed separately and the app made no outbound conne
 
 ### Edge Cases
 
-- The computer is behind a hospital proxy or firewall that blocks or logs connections:
-  the app behaves identically, since it makes none.
+- The computer is behind a hospital proxy or firewall: model downloads use the system
+  proxy (as upstream); if the firewall blocks the download hosts, the app shows that
+  models cannot be downloaded and keeps retrying; nothing else is affected.
 - An existing upstream install on the same computer already holds meetings, calendar
   links or AI app access settings: the clinical build ignores and does not reuse those
   network-related settings, and does not import data from the upstream app automatically.
-- The model pack is only partly copied (deployment interrupted): incomplete files are
-  treated as damaged and reported, not loaded.
-- The computer is too slow for any model in the pack: the app records and transcribes
-  after the consultation ends (existing behaviour) rather than asking to download a
-  smaller model.
+- A download is partial or corrupted: the file fails its fingerprint check, is never
+  loaded, and is downloaded again.
+- Not enough disk space for a model: the app states how much space to free (existing
+  behaviour) and does not start the download.
+- The computer is too slow to transcribe live: the app records and transcribes after the
+  consultation ends (existing behaviour).
 - The clinician clicks a link in help text: no web page is opened; help content needed
   for clinical use is shown inside the app.
 - The app's internal helper programs talk to each other on the same computer: this is
@@ -135,23 +153,28 @@ confirm both sides are transcribed separately and the app made no outbound conne
 ### Functional Requirements
 
 - **FR-001**: The clinical build MUST make no outbound network connection at runtime,
-  from the app or any helper program it starts.
+  from the app or any helper program it starts, except model downloads (FR-004) to the
+  hosts named in the app's bundled model catalog (and their download redirects).
+  Model downloads MUST NOT send any consultation, patient or user data.
 - **FR-002**: The clinical build MUST NOT include calendar features (calendar links or
   reading the computer's calendars), imports from other notes services, access for other
   AI apps, phone pairing or network discovery; these MUST be absent, not just disabled
   in Settings.
 - **FR-003**: The app MUST NOT check for, download or install app updates; it MUST show
   its version and build identifier in Settings.
-- **FR-004**: The app MUST NOT download models or speech-recognition assets; it MUST load
-  models only from an approved model pack in a standard, documented location per
-  operating system.
-- **FR-005**: The app MUST verify each model file against the approved fingerprint
-  listed in the model pack's manifest before use and MUST refuse files that do not match.
-- **FR-006**: When models are missing or rejected, the app MUST show a plain-language
-  screen naming what is missing and stating that IT must fix it, and MUST still allow
-  access to existing consultations.
+- **FR-004**: The app MUST download models as upstream Yogurt does: on first launch the
+  models picked for the computer, then background upgrades and other-language speech
+  models, with resumable downloads and automatic retries. It MUST download only models
+  listed in the bundled catalog, from the catalog's URLs.
+- **FR-005**: The app MUST verify each downloaded model file against the fingerprint in
+  the approved model list built into the app release before use, and MUST refuse files
+  that do not match. Adding or changing an approved model requires a new app release.
+- **FR-006**: While required models are downloading, unavailable (no internet, blocked
+  host, no disk space) or repeatedly rejected, the app MUST show a plain-language status
+  naming the model and the reason, and MUST still allow access to existing
+  consultations.
 - **FR-007**: The app MUST continue to choose models suited to the computer's memory and
-  graphics, choosing only among models present in the pack.
+  graphics, choosing only among models in the bundled catalog.
 - **FR-008**: Any communication between the app and its own helper programs MUST be
   limited to the same computer and MUST NOT be reachable from other devices.
 - **FR-009**: The app MUST NOT open external web pages or send anything when links are
@@ -161,47 +184,49 @@ confirm both sides are transcribed separately and the app made no outbound conne
 - **FR-011**: Telehealth recording of the clinician's microphone and the call audio, and
   local use of on-screen speaker names from call apps, MUST keep working.
 - **FR-012**: The project MUST include an automated check that runs a full record →
-  transcribe → draft → copy flow and fails if any outbound connection or externally
-  reachable listening port is observed, on each supported operating system.
-- **FR-013**: The app MUST run with the operating system's network turned off, with no
-  errors or warnings about being offline.
-- **FR-014**: The model pack format and standard locations MUST be documented for
-  hospital IT, including how to produce the manifest and verify a pack before deployment.
+  transcribe → draft → copy flow and fails if any outbound connection to a host outside
+  the catalog's download hosts, or any externally reachable listening port, is observed,
+  on each supported operating system.
+- **FR-013**: Once models are installed, the app MUST run with the operating system's
+  network turned off, with no errors about being offline.
+- **FR-014**: The model download hosts MUST be documented for hospital IT so they can be
+  allowed through the hospital firewall.
 
 ### Key Entities
 
-- **Model pack**: The set of approved model files deployed by IT, plus a manifest listing
-  each model's purpose (speech recognition, speaker separation, notes, search), version,
-  size, licence/attribution and fingerprint.
-- **Model pack manifest**: The trusted list the app checks files against; identifies the
-  pack version shown to IT.
+- **Approved model list (catalog)**: Built into each app release; lists each model's
+  purpose (speech recognition, notes, search), download URL, size, licence and
+  fingerprint; the only source of models the app may download and load.
 - **Clinical build**: The distributable version of the app with all outward-facing
-  features removed; identified by version and build identifier.
+  features removed except model downloads; identified by version and build identifier.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
 - **SC-001**: A full consultation flow on each of Windows, Ubuntu and macOS produces
-  0 outbound connection attempts and 0 externally reachable listening ports, verified by
-  independent network monitoring.
-- **SC-002**: 48 hours of continuous running produces 0 outbound connection attempts.
+  0 outbound connection attempts to hosts other than the catalog's download hosts and
+  0 externally reachable listening ports, verified by independent network monitoring.
+- **SC-002**: 48 hours of continuous running produces 0 outbound connection attempts to
+  hosts other than the catalog's download hosts, and 0 update checks.
 - **SC-003**: With the network switched off, 100% of clinical functions (record,
   transcribe, draft, copy, search, review past consultations) complete successfully.
-- **SC-004**: Hospital IT can deploy the model pack to a new computer and have it ready
-  for a consultation in under 15 minutes of hands-on time, using only the provided
-  documentation.
-- **SC-005**: 100% of altered or incomplete model files are rejected in testing, each
-  with a message naming the affected model.
+- **SC-004**: On a new computer with internet, the clinician reaches a ready app with
+  0 setup choices; hands-on time is limited to installing and opening the app.
+- **SC-005**: 100% of altered or incomplete model downloads are rejected in testing and
+  never loaded; repeated failures show a message naming the affected model.
 - **SC-006**: Transcription and draft quality on the evaluation recordings is unchanged
   from the pre-lockdown build when the same models are used.
 
 ## Assumptions
 
-- Hospital IT has a software-deployment tool (or manual process) that can place an
-  installer and a multi-gigabyte model pack on clinicians' computers.
-- The model pack is assembled and approved by the project team, who download models
-  once on a separate, non-clinical machine; licences are checked at that point.
+- Hospital IT has a software-deployment tool (or manual process) that can place the
+  installer on clinicians' computers.
+- Clinical computers can reach the model download hosts (directly or via the system
+  proxy) and have room for multi-gigabyte models; the project team approves models and
+  checks licences when updating the bundled catalog.
+- Constitution Principle I is amended to allow model downloads from catalog hosts; this
+  spec depends on that amendment.
 - Removing calendar, import, AI-app access and phone features is acceptable to the
   department; none are needed for psychiatric consultations.
 - On-screen speaker names from call apps are read locally and are kept; any operating
@@ -209,5 +234,5 @@ confirm both sides are transcribed separately and the app made no outbound conne
 - Upstream Yogurt behaviour for recording, transcription, note drafting and search is
   otherwise unchanged by this feature; encryption, consent and audit are separate
   features.
-- The default standard model location is a read-only, machine-wide folder per operating
-  system that IT controls; clinicians cannot add models themselves.
+- Models are stored in the app's own data folder per user (as upstream); clinicians
+  cannot add models outside the catalog.

@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Offline Hospital Lockdown
+# Specification Quality Checklist: Hospital Lockdown (Model Downloads Only)
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-01
@@ -34,7 +34,9 @@
 - Iteration 1: all items pass. Terms such as "listening port", "manifest" and
   "fingerprint" are kept because hospital IT and privacy reviewers verify against them;
   no languages, frameworks or code structure are named.
-- No clarification markers: defaults chosen and recorded in Assumptions (IT-deployed
-  read-only model folder; calendar, imports, AI-app access and phone pairing removed;
+- No clarification markers: defaults chosen and recorded in Assumptions (calendar, imports, AI-app access and phone pairing removed;
   local call-app speaker names kept).
-- Ready for `/speckit-clarify` (optional) or `/speckit-plan`.
+- Iteration 2 (after clarify 2026-12-01): model installation changed to upstream-style
+  downloads (first launch + background upgrades) restricted to catalog hosts; IT model
+  pack removed; constitution amended to v2.0.0. All items re-checked and still pass.
+- Ready for `/speckit-tasks`.

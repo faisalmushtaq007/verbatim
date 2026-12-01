@@ -1,8 +1,8 @@
-# Data Model: Offline Hospital Lockdown
+# Data Model: Hospital Lockdown (Model Downloads Only)
 
 **Feature**: `001-offline-lockdown` | **Date**: 2026-12-01
 
-No clinical data changes. Entities below are configuration and verification state only.
+No clinical data changes. Entities below are configuration and network-policy state only.
 
 ## Edition
 
@@ -27,7 +27,7 @@ Derived from `Edition` (extends existing `Capabilities` in `shared/platform.ts`)
 | `aiAppAccess` (MCP) | `true` | `false` |
 | `phoneCompanion` | `true` | `false` |
 | `updates` | `true` | `false` |
-| `modelDownloads` | `true` | `false` (model pack only) |
+| `modelDownloads` | `true` | `true` (through `allowlistedFetch` only) |
 | `appleSpeechAssets` | Mac 26+ | `false` |
 | `externalLinks` | `true` | `false` |
 | `recordingCredit` | `true` | `false` |
@@ -35,62 +35,45 @@ Derived from `Edition` (extends existing `Capabilities` in `shared/platform.ts`)
 
 Rule: clinical flags are compile-time constants, so disabled modules are tree-shaken.
 
-## ModelPack
+## Model storage
+
+Unchanged from upstream: `<userData>/models`, `.part` files for resumable downloads, `.ok`
+markers holding the verified SHA-256, catalog-driven choice by `SetupController`. The
+clinical edition's `<userData>` is its own folder (never the upstream `Yogurt` folder).
+
+## DownloadAllowlist (build-time constant, `shared/downloadHosts.ts`)
 
 | Field | Type | Validation |
 |-------|------|-----------|
-| `root` | path | Fixed per OS (see research §3); read-only to clinicians |
-| `manifest` | `PackManifest` | Must parse against `contracts/model-pack.md` schema |
-| `status` | `PackStatus` | See state machine |
+| `catalogUrls` | `Set<string>` | Every model URL in the bundled catalog; `https:` only |
+| `hosts` | `string[]` | Hosts of `catalogUrls` (today `huggingface.co`) + pinned redirect hosts |
+| `maxRedirects` | number | 5 |
 
-## PackManifest (`pack.json`)
+Rules: CI fails if any catalog URL host is not in `hosts`; changes to `hosts` are code-reviewed.
 
-| Field | Type | Validation |
-|-------|------|-----------|
-| `format` | `1` | Exact |
-| `packVersion` | string | Non-empty; shown in About |
-| `createdAt` | ISO date | Valid date |
-| `models[]` | `PackModel[]` | ≥1; ids unique |
+## DownloadRequest (what `allowlistedFetch` may send)
 
-## PackModel
+| Field | Value | Validation |
+|-------|-------|-----------|
+| `method` | `GET` | Anything else refused |
+| `url` | catalog URL, then redirect hops | First hop ∈ `catalogUrls`; every hop `https:` with host ∈ `hosts` |
+| `headers` | `Range` only (app-set) | Other app headers stripped; no cookies/credentials |
+| `body` | none | Refused if present |
+| `redirect` | `manual` | Hops followed by the wrapper, counted |
 
-| Field | Type | Validation |
-|-------|------|-----------|
-| `id` | string | Must exist in the app's bundled catalog (asr, parakeet, models, embedding, vad/lid) |
-| `kind` | `'asr' \| 'parakeet' \| 'llm' \| 'embedding' \| 'aux'` | Matches catalog section |
-| `file` | relative path | Safe relative path (reuse `safeRelPath`); no `..`, no absolute |
-| `sha256` | hex(64) | Must equal manifest value **and** bundled catalog value |
-| `bytes` | integer | Must equal file size |
-| `license` | string | Copied from catalog for IT review |
+Failure: `DownloadHostRefused { host, hop }` — logged as host only; setup shows upstream's
+download-failed state and retries (FR-006).
 
-## VerificationRecord (cache, user data folder)
+## Setup status (upstream, unchanged)
 
-| Field | Type | Notes |
-|-------|------|-------|
-| `path` | string | Absolute model file path |
-| `size`, `mtimeMs` | number | Re-verify when either changes |
-| `sha256` | hex(64) | Value confirmed by hashing |
-| `verifiedAt` | ISO date | Diagnostics only |
-
-## PackStatus state machine
-
-```
-absent ──(pack.json found)──► checking ──(all required ok)──► ready
-   ▲                              │
-   │                              ├──(some optional bad/missing)──► degraded (ready with fewer models; names listed)
-   │                              └──(no usable ASR or no usable LLM)──► unusable
-   └──────────(pack removed)──────────────────────────────────────────────┘
-```
-
-- `ready`/`degraded`: setup proceeds with the hardware-fit choice among usable models.
-- `unusable`/`absent`: "Models not installed — contact IT" screen naming missing/rejected
-  models; past consultations remain readable (FR-006).
-- Rejection reasons: `missing`, `size-mismatch`, `hash-mismatch`, `not-in-catalog`,
-  `unsafe-path`.
+`downloading → ready` (starter model) `→ upgrading (background) → ready`; failures
+(`no internet`, `host refused`, `disk space`, `checksum twice`) keep past consultations
+readable and retry per upstream schedule (1 min, 5 min, then every 10 min).
 
 ## EgressGuardState (runtime, in memory)
 
 | Field | Type | Notes |
 |-------|------|-------|
 | `blocked` | number | Count of refused attempts since start |
+| `allowedHosts` | string[] | Allowlisted hosts contacted since start (tests: empty during a consultation) |
 | `lastHosts` | string[] (≤20) | Host names only, for logs/tests; never paths, queries or bodies |
