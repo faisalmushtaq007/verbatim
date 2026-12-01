@@ -1,3 +1,4 @@
+import { FEATURES } from '../../shared/edition'
 import { execFile } from 'node:child_process'
 import type { Spoken } from '../../shared/spoken'
 
@@ -9,7 +10,8 @@ import type { Spoken } from '../../shared/spoken'
  */
 export type SpeechHost = { platform: string; arch: string; /** the kernel's version, e.g. 25.4.0 (macOS 26 is Darwin 25) */ osRelease: string }
 
-export const appleSpeechAvailable = (h: SpeechHost): boolean => h.platform === 'darwin' && h.arch === 'arm64' && Number(h.osRelease.split('.')[0]) >= 25
+// the clinical edition never asks Apple for its speech model (an Apple download; specs/001-offline-lockdown)
+export const appleSpeechAvailable = (h: SpeechHost): boolean => FEATURES.appleSpeechAssets && h.platform === 'darwin' && h.arch === 'arm64' && Number(h.osRelease.split('.')[0]) >= 25
 
 /** whisper's language names → ISO 639-1 codes (what a locale starts with) */
 const CODES: Record<string, string> = {

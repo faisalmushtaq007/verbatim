@@ -2,6 +2,7 @@ import type { SettingsSection } from '../../../shared/routes'
 import { TRASH_DAYS } from '../../../shared/trash'
 import { sectionFor, sections } from '../settingsSections'
 import { ImportSettings } from '../components/GranolaImport'
+import { BUILD_ID, FEATURES, IS_CLINICAL } from '../../../shared/edition'
 import { AboutYogurt } from '../components/AboutYogurt'
 import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
@@ -251,7 +252,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             <span className="settings-row-arrow"><ChevronRight size={15} aria-hidden="true" className="rtl:-scale-x-100" /></span>
           </button>
           <Updates />
-          <AboutYogurt />
+          {!IS_CLINICAL && <AboutYogurt />}
         </>)}
         {page('recording', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
@@ -321,7 +322,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           </div>
           <h2 className="settings-section-heading">{t('Summary')}</h2>
           <div className="settings-group">
-            <div className="settings-row">
+            {FEATURES.recordingCredit && <div className="settings-row">
               <div className="settings-row-copy">
                 <label htmlFor="recording-credit" className="settings-label">{t('Add “{credit}”', { credit: t('Recorded with {app}', { app: 'Yogurt' }) })}</label>
                 <p id="recording-credit-description" className="settings-description">{t('On copied summaries and saved Markdown files.')}</p>
@@ -335,7 +336,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                     setPrefs(p => p && { ...p, includeRecordingCredit: on })
                   }, 'recording-credit-retry')
                 }}><span className="settings-toggle-knob" /></SettingsToggle>
-            </div>
+            </div>}
             <NotesModel reveal={focus === 'notes-model'} />
           </div>
         </>)}
@@ -367,9 +368,9 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
         </>)}
         {page('connections', () => <>
           {window.yogurt.capabilities.calendar && <CalendarSettings connect={focus === 'calendar'} access={perms?.calendar} onAccessChanged={reload} />}
-          <AiApps />
+          {FEATURES.aiAppAccess && <AiApps />}
 
-          {onMac() && <PhoneSettings />}
+          {FEATURES.phoneCompanion && onMac() && <PhoneSettings />}
         </>)}
         {page('storage', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading" onReady={() => setStorageReady(true)}>
@@ -378,7 +379,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
               setPrefs(p => p && { ...p, keepRecordings: on })
             }} />
           </LoadingContent></div>
-          <ImportSettings reveal={focus === 'import' && storageReady && !!perms} />
+          {FEATURES.granolaImport && <ImportSettings reveal={focus === 'import' && storageReady && !!perms} />}
           <Backup onImported={() => { void window.yogurt.settings.get().then(setPrefs) }} />
           <p className="settings-privacy">{t("Meetings you remove stay in the Trash for {count} days, then they're deleted for good.", { count: TRASH_DAYS })}</p>
           <p className="settings-privacy"><Lock size={12} aria-hidden="true" />{t('Yogurt stores your meetings, notes and audio on this computer.')}</p>
@@ -698,6 +699,9 @@ function Updates() {
         <div className="settings-row">
           <div className="settings-row-copy" aria-live="polite">
             <p data-testid="updates-version" className="settings-label">{t('Version {version}', { version: status?.version ?? '' })}</p>
+            {/* clinical edition only, in Australian English: not in the translation tables */}
+            {IS_CLINICAL && <p data-testid="build-id" className="settings-description">Build {BUILD_ID}</p>}
+            {IS_CLINICAL && <p data-testid="updates-it" className="settings-description">Updates are installed by your IT team.</p>}
             {said && <p data-testid="updates-state" data-state={status?.state} className="settings-description">{said}</p>}
             {blocked && <p className="settings-description">{t('You can restart once the recording stops.')}</p>}
           </div>

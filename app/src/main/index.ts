@@ -1,6 +1,11 @@
 import { importPhoneRecording } from './companion/phoneImport'
 import { loadWindowState, placeWindow, saveWindowState } from './windowState'
 import { trustSystemCertificates } from './systemCerts'
+import { appIdentity, EDITION, FEATURES, IS_CLINICAL } from '../shared/edition'
+import { createOpenLink } from './links'
+import { allowlistedFetch } from './egress/allowlistedFetch'
+import { netRequestFetch } from './egress/netRequestFetch'
+import { allowedHosts as egressAllowedHosts, blocked as egressBlocked, CLINICAL_CHROMIUM_SWITCHES, installNodeGuard, installSessionGuard, lastHosts as egressLastHosts } from './egress/guard'
 import { createSavedTranscriptions } from './savedTranscription'
 import { transcriptionBusy } from '../shared/transcription'
 import { hookAudioUploads } from './audioUploadIpc'
@@ -36,9 +41,9 @@ import licenses from '../../../catalog/licenses.json'
 import { loadCatalog } from './catalog'
 import { readSysInfo, toHardware, type GpuProbe } from './hardware'
 import { downloadDeps } from './downloader'
-import { proxyAwareFetch, proxySwitches } from './proxyFetch'
+import { proxyAwareFetch, proxySwitches, type Fetch } from './proxyFetch'
 import { wavOf } from './fakeCapture'
-import { askFakeNotifications, chatMeetings, fakeAccess, fakeDownloadDeps, fakeHardware, fakeHelper, fakeNow, installFakeHooks, manyMeetings, mediaCalls, waitForFakeAudioMetadata } from './fake'
+import { askFakeNotifications, chatMeetings, fakeAccess, fakeDownloadDeps, fakeInnerFetch, fakeHardware, fakeHelper, fakeNow, installFakeHooks, manyMeetings, mediaCalls, waitForFakeAudioMetadata } from './fake'
 import { createPermissions } from './permissions'
 import { hookPreferences, onboardingShowing } from './preferences'
 import { loginItemOn, openedAtLogin, setLoginItem, syncLoginItem } from './loginItem'
@@ -107,12 +112,27 @@ import { companionWanted } from './companion/gate'
 import { copyFile, mkdir, rename } from 'node:fs/promises'
 import type { NoteSaveResult, StartResult } from '../shared/types'
 
+/** every link out of the app (links.ts): web pages in upstream, only the system's settings pages in the clinical edition */
+const openLink = createOpenLink({ clinical: !FEATURES.externalLinks, open: (url) => shell.openExternal(url) })
+
+// Clinical edition (specs/001-offline-lockdown): before anything else runs, every connection except loopback, local
+// pipes and model downloads to the allowlisted hosts fails closed; Chromium's background services are switched off
+if (IS_CLINICAL) {
+  installNodeGuard()
+  for (const [name, value] of CLINICAL_CHROMIUM_SWITCHES) app.commandLine.appendSwitch(name, value)
+  // the e2e harness reads the counters (fake mode only; never in the renderer's API)
+  if (isFake()) {
+    const g = globalThis as Record<string, unknown>
+    g.__fake__ = { ...(g.__fake__ as object | undefined), egress: { blocked: egressBlocked, lastHosts: egressLastHosts, allowedHosts: egressAllowedHosts } }
+  }
+}
+
 // the transcript's player streams each meeting's audio from here; seeking needs stream support (before ready)
 protocol.registerSchemesAsPrivileged([{ scheme: AUDIO_SCHEME, privileges: { standard: true, secure: true, stream: true } }])
 
-app.setName('Yogurt')
+app.setName(appIdentity(EDITION).name)
 // Windows shows notifications only for an app with this id (the installer's shortcut carries the same one, electron-builder appId)
-if (process.platform === 'win32') app.setAppUserModelId('so.yogurt.app')
+if (process.platform === 'win32') app.setAppUserModelId(appIdentity(EDITION).appId)
 app.setPath('userData', userDataDir())
 // before anything goes online: a company's own HTTPS certificate, installed in the system, is trusted too (#115)
 const systemCerts = trustSystemCertificates()
@@ -160,8 +180,8 @@ app.on('second-instance', (_e, argv) => {
 
 /** Links open in the user's browser, never inside the app window. */
 function openExternally(url: string) {
-  // fake mode opens nothing (tests), unless a person trying it by hand asks for links (YOGURT_FAKE_OPEN_LINKS=1)
-  if ((!isFake() || process.env.YOGURT_FAKE_OPEN_LINKS === '1') && /^https:\/\//.test(url)) void shell.openExternal(url)
+  // fake mode opens nothing unless a test asks (YOGURT_FAKE_OPEN_LINKS); the clinical edition opens no web page (links.ts)
+  if ((!isFake() || process.env.YOGURT_FAKE_OPEN_LINKS === '1') && /^https:\/\//.test(url)) openLink(url)
 }
 
 let updateWidgetVisibility = () => {}
@@ -223,6 +243,9 @@ function createWindow() {
   presentMain()
 }
 
+/** clinical: model downloads only from the catalog's URLs and allowlisted hosts (egress/allowlistedFetch.ts); upstream: as before */
+const guardDownloads = (f: Fetch): Fetch => (IS_CLINICAL ? allowlistedFetch(f) : f)
+
 /** First-run downloads: speech, speaker and notes models. Fake mode swaps in instant downloads and a fixed Mac. */
 /** Windows and Linux: what graphics the notes engine can use; null when it can't tell (or crashed checking: it then runs without them) */
 let probeGpu: () => Promise<GpuProbe | null> = async () => null
@@ -240,11 +263,15 @@ function createSetup(): SetupController {
     getHardware: isFake() ? () => fakeHardware(platform) : async () => toHardware(await readSysInfo(userDataDir()), process.platform === 'darwin' ? undefined : await probeGpu()),
     // the one in this build: new models come with app updates
     getCatalog: async () => loadCatalog({ bundled: bundledCatalog, licenses }),
-    download: isFake() ? fakeDownloadDeps({ stepMs: Number(process.env.YOGURT_FAKE_STEP_MS ?? 5), notesMs: Number(process.env.YOGURT_FAKE_NOTES_MODEL_MS ?? 0), notesFailOnce: process.env.YOGURT_FAKE_NOTES_MODEL_FAIL_ONCE === '1' }) : downloadDeps(proxyAwareFetch({
+    download: isFake() && process.env.YOGURT_FAKE_REAL_FETCH === '1'
+      // clinical e2e: the real allowlist over a stand-in network (fake.ts), so the wrapper itself is what gets tested
+      ? { ...downloadDeps(allowlistedFetch(fakeInnerFetch())), hashFile: async () => 'FAKE' }
+      : isFake() ? fakeDownloadDeps({ stepMs: Number(process.env.YOGURT_FAKE_STEP_MS ?? 5), notesMs: Number(process.env.YOGURT_FAKE_NOTES_MODEL_MS ?? 0), notesFailOnce: process.env.YOGURT_FAKE_NOTES_MODEL_FAIL_ONCE === '1' }) : downloadDeps(guardDownloads(proxyAwareFetch({
       // behind a system proxy (Clash, v2rayN, a company's) the downloads go through it, as the browser does (#199)
       resolveProxy: (url) => session.defaultSession.resolveProxy(url),
-      systemFetch: (url, init) => net.fetch(url, init),
-    })),
+      // clinical: Chromium's network without following redirects, so the allowlist sees every hop (egress/netRequestFetch.ts)
+      systemFetch: IS_CLINICAL ? netRequestFetch : (url, init) => net.fetch(url, init),
+    }))),
     ...(isFake() ? { sha256Override: 'FAKE' } : {}),
     // Windows and Linux: speech models timed on this computer (asr/speedCheck.ts); a Mac never is
     ...(platform === 'darwin' ? {} : { speed: { ...speedStore(speedFile()), measure: isFake() ? fakeMeasure() : (model: string, o?: { cpu?: boolean }) => measureSpeed(model, { binary: whisperServerPath(), vadModel: vadModelPath(), clip: speedClipPath() ?? '', cpu: o?.cpu, pidFile: timingPid() }) } }),
@@ -297,7 +324,7 @@ const permissions = createPermissions({
   // Requested before is not proof that permission was granted.
   notifications: () => isFake() ? fakeAccess.notifications : notificationPermission.status(),
   askNotifications: async () => isFake() ? askFakeNotifications() : notificationPermission.request(),
-  open: (url) => { if (isFake()) systemSettings.push(url); else void shell.openExternal(url) },
+  open: (url) => { if (isFake()) systemSettings.push(url); else openLink(url) },
   axAsked: () => !!loadSettings(join(userDataDir(), 'settings.json')).axAsked,
   setAxAsked: () => updateSettings(join(userDataDir(), 'settings.json'), { axAsked: true }),
   platform, micBlocked: () => micBlocked,
@@ -618,6 +645,12 @@ function startDetection() {
 }
 
 app.whenReady().then(() => {
+  // clinical: the renderer, Chromium-side requests (net module included) go through the session; only app schemes, loopback and
+  // permitted model downloads pass (Linux's spellchecker would otherwise fetch dictionaries from Google)
+  if (IS_CLINICAL) {
+    installSessionGuard(session.defaultSession, [AUDIO_SCHEME])
+    session.defaultSession.setSpellCheckerDictionaryDownloadURL('http://127.0.0.1:1/')
+  }
   if (!primary) return
   console.info('APP', `trusting ${systemCerts} certificates from the system on top of the built-in ones`)
   // #147: which start this was (login, an AI app, an update, the person), so a log says what opened Yogurt
@@ -1033,7 +1066,7 @@ app.whenReady().then(() => {
   })
   // the mic picker under the note's bar: the mics, the chosen one, and switching while recording
   hookMics({ helper: micListHelper(process.platform) === 'system' || isFake() ? runHelper : audioHelper.run, settingsFile, send: (channel, payload) => win?.webContents.send(channel, payload) })
-  hookShare({ store, window: () => win, includeRecordingCredit: () => includesRecordingCredit(loadSettings(settingsFile)) })
+  hookShare({ store, window: () => win, includeRecordingCredit: () => FEATURES.recordingCredit && includesRecordingCredit(loadSettings(settingsFile)) })
   const foldersChanged = () => { win?.webContents.send('folders:changed'); folderSuggestions.refresh() }
   hookFolders({ store, changed: foldersChanged })
   // every meeting to one file and back; what an import adds shows up on home
@@ -1430,7 +1463,7 @@ app.whenReady().then(() => {
     if (was === 'notDetermined') return requestCalendarAccess()
     if (was === 'denied') {
       if (isFake()) settingsOpened++
-      else void shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars')
+      else openLink('x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars')
     }
     return was
   })

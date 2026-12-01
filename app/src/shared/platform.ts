@@ -1,3 +1,4 @@
+import { FEATURES } from './edition'
 import { PERMISSION_KINDS } from '../main/permissions'
 import type { PermissionKind } from './types'
 
@@ -27,7 +28,8 @@ export type Capabilities = {
 export function capabilities(platform: string): Capabilities {
   const mac = platform === 'darwin'
   // Linux reads call names through AT-SPI, Windows through UI Automation (yogurt-system call-watch), the same WatchLine JSON as the Mac
-  return { calendar: true, calendarLink: !mac, callNames: mac || platform === 'linux' || platform === 'win32', permissionPrompts: mac, mediaPause: mac }
+  // the clinical edition has no calendar at all (specs/001-offline-lockdown FR-002); names from calls stay
+  return { calendar: FEATURES.calendar, calendarLink: FEATURES.calendarLink && !mac, callNames: mac || platform === 'linux' || platform === 'win32', permissionPrompts: mac, mediaPause: mac }
 }
 
 /** permission kinds Windows has a Settings page for (main/permissions.ts WINDOWS_SETTINGS has their links) */

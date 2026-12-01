@@ -3,6 +3,7 @@ import { userDataDir } from './paths'
 import { basename, dirname, join } from 'node:path'
 import type { Hardware } from '@yogurt/picker'
 import { DiskSpaceError, type DownloadDeps } from './downloader'
+import { REDIRECT_HOSTS } from '../shared/downloadHosts'
 import type { Helper } from './calendar'
 import type { Reading } from './detectSignals'
 import type { Store } from './store'
@@ -22,6 +23,27 @@ export const fakeHardware = async (platform = 'darwin'): Promise<Hardware> => ({
 })
 
 /** Fake mode: files appear after four quick progress steps (a notes model takes notesMs longer); the hash always matches */
+/**
+ * Clinical e2e (YOGURT_FAKE_REAL_FETCH=1): a stand-in network behind the real allowlistedFetch. Catalog URLs answer like
+ * Hugging Face (302 to its CDN, then the bytes); the embedding model's URL redirects off the allowlist instead, which
+ * the wrapper must refuse. Nothing here touches the real network.
+ */
+export const fakeInnerFetch = (o: { offList?: (url: string) => boolean } = {}) => {
+  const offList = o.offList ?? (process.env.YOGURT_FAKE_OFF_LIST === 'all' ? () => true : (url: string) => /embeddinggemma/i.test(url))
+  return async (url: string): Promise<Response> => {
+    const u = new URL(url)
+    if (u.hostname === 'huggingface.co') {
+      const to = offList(url) ? 'https://evil.example/steal' : `https://${REDIRECT_HOSTS[0]}/fake/${encodeURIComponent(u.pathname)}`
+      return new Response(null, { status: 302, headers: { location: to } })
+    }
+    if (u.hostname === REDIRECT_HOSTS[0]) {
+      const body = 'fake model bytes'
+      return new Response(body, { status: 200, headers: { 'content-length': String(body.length) } })
+    }
+    throw new Error(`fake network: nothing at ${u.hostname}`)
+  }
+}
+
 export const fakeDownloadDeps = (opts: { freeDiskGB?: number; stepMs?: number; notesMs?: number; notesFailOnce?: boolean } = {}): DownloadDeps => {
   let failNotes = opts.notesFailOnce
   return {

@@ -1281,8 +1281,13 @@ if args.count >= 2, args[1] == "speech-locales" || args[1] == "speech-install" {
       if args.count >= 3, let locale = speechLocale(args[2], in: await SpeechTranscriber.supportedLocales) {
         let t = SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults], attributeOptions: [.audioTimeRange])
         let had = await SpeechTranscriber.installedLocales.contains { $0.identifier(.bcp47) == locale.identifier(.bcp47) }
+        // the clinical edition never downloads Apple's speech model (specs/001-offline-lockdown): built with -D CLINICAL_EDITION
+        #if !CLINICAL_EDITION
         if !had, let req = try? await AssetInventory.assetInstallationRequest(supporting: [t]) { try? await req.downloadAndInstall() }
         _ = try? await AssetInventory.reserve(locale: locale)
+        #else
+        _ = (t, had)
+        #endif
         ok = await SpeechTranscriber.installedLocales.contains { $0.identifier(.bcp47) == locale.identifier(.bcp47) }
       }
       print(#"{"installed":"# + (ok ? "true" : "false") + "}")

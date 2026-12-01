@@ -1,8 +1,12 @@
+import { FEATURES } from '../../../shared/edition'
 import { projectRepository, projectWebsite } from '../../../shared/project'
 import type { UpdateStatus } from '../../../shared/types'
 
-/** Top to bottom. The corner button sits below the last item. */
-export const cornerRows = ['news', 'github', 'discord', 'shortcuts', 'feedback', 'settings', 'trash'] as const
+const ALL_CORNER_ROWS = ['news', 'github', 'discord', 'shortcuts', 'feedback', 'settings', 'trash'] as const
+export type CornerRow = typeof ALL_CORNER_ROWS[number]
+const LINK_ROWS: readonly CornerRow[] = ['news', 'github', 'discord', 'feedback']
+/** Top to bottom. The corner button sits below the last item. The clinical edition has no web links (FR-009). */
+export const cornerRows: readonly CornerRow[] = FEATURES.externalLinks ? ALL_CORNER_ROWS : ALL_CORNER_ROWS.filter(r => !LINK_ROWS.includes(r))
 export const cornerLinks = {
   news: projectWebsite + '/updates',
   github: projectRepository,
