@@ -1,4 +1,5 @@
 <!-- SPECKIT START -->
-For additional context about technologies to be used, project structure,
-shell commands, and other important information, read the current plan
+Current feature plan: `specs/001-offline-lockdown/plan.md`.
+Read it (and `.specify/memory/constitution.md`) for technologies, project structure,
+shell commands and constraints before working on this feature.
 <!-- SPECKIT END -->
