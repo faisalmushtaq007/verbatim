@@ -47,6 +47,8 @@ export type YogurtApi = {
     /** called with each change; returns the way to stop listening */
     onState(cb: (s: SetupState) => void): () => void
     retry(): Promise<void>
+    /** the models this computer uses, by name (Settings) */
+    models(): Promise<import('./installedModels').InstalledModel[]>
     skipUpgrade(): Promise<void>
     downloadUpgrade(): Promise<void>
     removeUpgrade(): Promise<void>

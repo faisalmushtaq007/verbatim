@@ -3,6 +3,7 @@ import { loadWindowState, placeWindow, saveWindowState } from './windowState'
 import { trustSystemCertificates } from './systemCerts'
 import { appIdentity, EDITION, FEATURES, IS_CLINICAL } from '../shared/edition'
 import { createOpenLink } from './links'
+import { installedModels } from '../shared/installedModels'
 import { allowlistedFetch } from './egress/allowlistedFetch'
 import { netRequestFetch } from './egress/netRequestFetch'
 import { allowedHosts as egressAllowedHosts, blocked as egressBlocked, CLINICAL_CHROMIUM_SWITCHES, installNodeGuard, installSessionGuard, lastHosts as egressLastHosts } from './egress/guard'
@@ -730,6 +731,8 @@ app.whenReady().then(() => {
   const setup = createSetup()
   setup.onState((st) => win?.webContents.send('setup:state', st))
   ipcMain.handle('setup:state', () => setup.state)
+  // Settings: the models this computer uses, by name (specs/001-offline-lockdown T047)
+  ipcMain.handle('setup:models', () => installedModels(setup.installed(), bundledCatalog))
   ipcMain.handle('setup:retry', () => setup.retry())
   ipcMain.handle('setup:skip-upgrade', () => setup.skipUpgrade())
   ipcMain.handle('setup:download-upgrade', () => setup.downloadUpgrade())

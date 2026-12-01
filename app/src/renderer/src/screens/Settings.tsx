@@ -3,6 +3,7 @@ import { TRASH_DAYS } from '../../../shared/trash'
 import { sectionFor, sections } from '../settingsSections'
 import { ImportSettings } from '../components/GranolaImport'
 import { BUILD_ID, FEATURES, IS_CLINICAL } from '../../../shared/edition'
+import type { InstalledModel } from '../../../shared/installedModels'
 import { AboutYogurt } from '../components/AboutYogurt'
 import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
@@ -702,6 +703,7 @@ function Updates() {
             {/* clinical edition only, in Australian English: not in the translation tables */}
             {IS_CLINICAL && <p data-testid="build-id" className="settings-description">Build {BUILD_ID}</p>}
             {IS_CLINICAL && <p data-testid="updates-it" className="settings-description">Updates are installed by your IT team.</p>}
+            {IS_CLINICAL && <InstalledModels />}
             {said && <p data-testid="updates-state" data-state={status?.state} className="settings-description">{said}</p>}
             {blocked && <p className="settings-description">{t('You can restart once the recording stops.')}</p>}
           </div>
@@ -713,6 +715,26 @@ function Updates() {
       </div></LoadingContent>
     </>
   )
+}
+
+/**
+ * Clinical edition: the models setup downloaded, by name (specs/001-offline-lockdown T047), so IT can see what this
+ * computer runs. Australian English, outside the translation tables like the other clinical-only lines.
+ */
+function InstalledModels() {
+  const [models, setModels] = useState<InstalledModel[]>()
+  useEffect(() => {
+    let active = true
+    const load = () => { void window.yogurt.setup.models().then((m) => { if (active) setModels(m) }, () => {}) }
+    load()
+    // a better model can arrive in the background: show it once it is in
+    const off = window.yogurt.setup.onState(load)
+    return () => { active = false; off() }
+  }, [])
+  if (!models) return null
+  return <p data-testid="installed-models" className="settings-description">
+    {models.length ? models.map((m) => `${m.role}: ${m.name}`).join(' · ') : 'Models: still setting up'}
+  </p>
 }
 
 /** The recording preference uses the same switch row as the other meeting settings. */

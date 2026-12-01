@@ -9,6 +9,8 @@ test('Settings shows the version and build id, and no update controls', async ()
     await expect(page.getByTestId('updates-version')).toContainText(/^Version \S+/)
     await expect(page.getByTestId('build-id')).toContainText(/-clinical$/)
     await expect(page.getByTestId('updates-it')).toBeVisible()
+    // T047: the models setup downloaded, by name
+    await expect(page.getByTestId('installed-models')).toContainText(/Speech: .+ · .*Notes: /)
     for (const id of ['updates-toggle', 'updates-check', 'updates-restart', 'updates-state']) await expect(page.getByTestId(id)).toHaveCount(0)
   } finally { await app.close() }
 })
