@@ -79,7 +79,7 @@ Examples of foundational tasks (adjust based on your project):
 
 **Independent Test**: [How to verify this story works on its own]
 
-### Tests for User Story 1 (OPTIONAL - only if tests requested) ⚠️
+### Tests for User Story 1 (MANDATORY for storage, encryption, consent, audit, network, speaker labelling and note generation per constitution; otherwise OPTIONAL) ⚠️
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 

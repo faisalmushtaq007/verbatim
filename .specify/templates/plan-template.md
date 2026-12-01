@@ -31,7 +31,15 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+Each gate must be ✅ or justified in Complexity Tracking (I and II cannot be waived):
+
+- [ ] I. Local only: no runtime network connection added; no clinical text in logs
+- [ ] II. Documentation only: no diagnosis, risk rating, triage or treatment suggestions; no inferred findings
+- [ ] III. Review & traceability: drafts unreviewed until sign-off; statements link to transcript lines
+- [ ] IV. Consent: no capture before recorded consent; withdrawal deletes data
+- [ ] V. At rest: encrypted with OS keystore; audit log entries; retention honoured
+- [ ] VI. Evaluation: model/prompt changes scored on the evaluation set (WER, DER, omissions, hallucinations)
+- [ ] VII. Platforms: Windows, Ubuntu, macOS; no Python/extra runtime on the clinician's computer; upstream touch points minimal
 
 ## Project Structure
 
