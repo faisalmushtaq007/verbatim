@@ -51,4 +51,7 @@ ios/YogurtKit/.swiftpm/
 # plans, specs and agent notes stay local
 docs/superpowers/
 AGENTS.md
-CLAUDE.md
+# CLAUDE.md is tracked in the scribe fork: Spec Kit keeps agent context there
+
+# Claude Code local settings (may hold credentials)
+.claude/settings.local.json
