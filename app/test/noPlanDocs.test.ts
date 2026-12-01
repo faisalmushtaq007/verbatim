@@ -9,8 +9,12 @@ const notAllowed = [
   /(^|\/)(AGENTS|CLAUDE)\.md$/i,
 ]
 
+// This fork (the psychiatric scribe) is run with Spec Kit: its root CLAUDE.md points agents at the current feature's
+// plan (specs/<feature>/plan.md, which this check already leaves alone), so it stays tracked.
+const forkAllowed = new Set(['CLAUDE.md'])
+
 export function planDocs(paths: string[]): string[] {
-  return paths.filter((p) => notAllowed.some((re) => re.test(p)))
+  return paths.filter((p) => !forkAllowed.has(p) && notAllowed.some((re) => re.test(p)))
 }
 
 describe('no plan documents in the repo', () => {
