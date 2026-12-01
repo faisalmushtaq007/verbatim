@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { defineConfig } from 'electron-vite'
-import type { Plugin } from 'vite'
+import { normalizePath, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -36,14 +36,16 @@ const RENDERER_STUBS: Record<string, string> = {
   'src/renderer/src/components/PhoneSettings.tsx': 'src/renderer/src/clinical/stubs/PhoneSettings.tsx',
 }
 function clinicalStubs(stubs: Record<string, string>): Plugin {
-  const table = new Map(Object.entries(stubs).map(([from, to]) => [resolve(from), resolve(to)]))
+  // Vite's module ids use forward slashes on every system (C:/… on Windows), and Windows paths ignore case
+  const key = (p: string) => (process.platform === 'win32' ? normalizePath(p).toLowerCase() : normalizePath(p))
+  const table = new Map(Object.entries(stubs).map(([from, to]) => [key(resolve(from)), resolve(to)]))
   return {
     name: 'yogurt-clinical-stubs',
     enforce: 'pre',
     async resolveId(source, importer, options) {
       if (!clinical || !importer) return null
       const hit = await this.resolve(source, importer, { ...options, skipSelf: true })
-      const stub = hit && table.get(hit.id.split('?')[0])
+      const stub = hit && table.get(key(hit.id.split('?')[0]))
       return stub ?? null
     },
   }
