@@ -55,3 +55,6 @@ AGENTS.md
 
 # Claude Code local settings (may hold credentials)
 .claude/settings.local.json
+
+# clinical edition installers (electron-builder.clinical.yml)
+app/dist-clinical/

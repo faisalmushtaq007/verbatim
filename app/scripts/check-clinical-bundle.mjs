@@ -3,6 +3,7 @@
 //   node scripts/check-clinical-bundle.mjs                 scans out/ (after pnpm build:clinical)
 //   node scripts/check-clinical-bundle.mjs --dist <dir>     also scans an unpacked installer (helpers, unpacked modules)
 import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { basename, join, relative } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
@@ -88,7 +89,14 @@ if (dist) {
     const rel = relative(dist, f).replaceAll('\\', '/')
     if (FORBIDDEN_FILES.some((re) => re.test(basename(f)))) problems.push(`${rel}: helper must not ship in the clinical edition`)
     for (const d of FORBIDDEN_MODULE_DIRS) if (rel.includes(`node_modules/${d}/`)) problems.push(`${rel}: package ${d} must not ship`)
-    if (/\/resources\/bin\//.test('/' + rel)) {
+    // the packages inside the app's archive too
+    if (basename(f) === 'app.asar') {
+      const asar = createRequire(import.meta.url)('@electron/asar')
+      for (const entry of asar.listPackage(f).map((e) => e.replaceAll('\\', '/'))) {
+        for (const d of FORBIDDEN_MODULE_DIRS) if (entry.includes(`/node_modules/${d}/`)) { problems.push(`${rel}: package ${d} is inside the archive`); break }
+      }
+    }
+    if (/\/resources\/bin\//i.test('/' + rel)) {
       const bytes = readFileSync(f)
       for (const m of BINARY_MARKERS) if (bytes.includes(m)) problems.push(`${rel}: helper still contains ${m}`)
     }

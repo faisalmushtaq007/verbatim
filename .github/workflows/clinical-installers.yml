@@ -1,0 +1,180 @@
+# Clinical edition installers (specs/001-offline-lockdown): what a clinician downloads, installs and opens; first-time
+# setup then downloads the models by itself. Windows (.exe), Mac (.dmg) and Linux (.AppImage), built here with their
+# helpers and checked: no outward-facing feature or helper inside, and the installed helpers run.
+#   By hand (Actions → Clinical installers → Run workflow): the installers are attached to the run (14 days).
+#   A tag clinical-v* (e.g. clinical-v0.1.0): the same, plus a draft GitHub release with them, for you to publish.
+# Not signed yet: Windows shows a SmartScreen warning and macOS blocks the app until it is allowed in System Settings →
+# Privacy & Security. Signing (an Apple Developer ID and a Windows certificate) removes that; see the end of this file.
+name: Clinical installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['clinical-v*']
+
+env:
+  VULKAN_SDK_VERSION: 1.4.341.1
+  VULKAN_SDK_SHA256_LINUX: 3bf0f762afb6c79bc6a9d9fb5998745ccff928800a29619b501ed9de7fd9789b
+  VULKAN_SDK_SHA256_WINDOWS: bcf2d75aa9556889ab974858666e20b3655b6055a0db704ccb47279ff33b5bfe
+  CARGO_TERM_COLOR: always
+  YOGURT_EDITION: clinical
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: --win
+            unpacked: win-unpacked
+            resources: win-unpacked/resources
+            files: app/dist-clinical/PsychScribe-windows-*.exe
+          - os: ubuntu-22.04
+            platform: --linux
+            unpacked: linux-unpacked
+            resources: linux-unpacked/resources
+            files: app/dist-clinical/PsychScribe-linux-*.AppImage
+          - os: macos-26
+            platform: --mac
+            unpacked: mac-arm64
+            resources: mac-arm64/PsychScribe.app/Contents/Resources
+            files: app/dist-clinical/PsychScribe-mac-*.dmg
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        if: runner.os == 'macOS'
+        # the Mac helpers use macOS 26's speech APIs
+        run: sudo xcode-select -s /Applications/Xcode_26.4.1.app && xcodebuild -version
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Linux build packages
+        if: runner.os == 'Linux'
+        # GitHub's Azure Ubuntu mirror sometimes can't be reached: after a failed try, use Ubuntu's own servers
+        run: |
+          get() { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libpulse-dev pkg-config pulseaudio xvfb >/dev/null; }
+          for i in 1 2 3; do
+            get && exit 0
+            echo "::warning::apt try $i failed; switching to archive.ubuntu.com"
+            echo 'http://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+            sudo sed -i 's#http://azure.archive.ubuntu.com#http://archive.ubuntu.com#g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+            sleep 10
+          done
+          exit 1
+      - name: Rust build cache
+        if: runner.os != 'macOS'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            app/native/*/target
+          key: helpers-clinical-${{ matrix.os }}-${{ hashFiles('app/native/*/Cargo.lock', 'app/native/*/rust-toolchain.toml') }}
+      - name: Vulkan SDK (cached)
+        if: runner.os != 'macOS'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vulkansdk-dl
+          key: vulkansdk-${{ runner.os }}-${{ env.VULKAN_SDK_VERSION }}
+      - name: Vulkan SDK
+        if: runner.os != 'macOS'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vulkansdk-dl" && cd "$RUNNER_TEMP/vulkansdk-dl"
+          v=$VULKAN_SDK_VERSION
+          if [ "$RUNNER_OS" = Windows ]; then f=vulkansdk-windows-X64-$v.exe; sum=$VULKAN_SDK_SHA256_WINDOWS; url=https://sdk.lunarg.com/sdk/download/$v/windows/$f
+          else f=vulkansdk-linux-x86_64-$v.tar.xz; sum=$VULKAN_SDK_SHA256_LINUX; url=https://sdk.lunarg.com/sdk/download/$v/linux/$f; fi
+          [ -f "$f" ] || curl -sSfL --retry 3 -o "$f" "$url"
+          echo "$sum  $f" | sha256sum -c -
+          if [ "$RUNNER_OS" = Windows ]; then
+            ./"$f" --root "C:\\VulkanSDK\\$v" --accept-licenses --default-answer --confirm-command install
+            echo "VULKAN_SDK=C:\\VulkanSDK\\$v" >> "$GITHUB_ENV"
+            echo "C:\\VulkanSDK\\$v\\Bin" >> "$GITHUB_PATH"
+          else
+            mkdir -p "$RUNNER_TEMP/vulkansdk" && tar -xJf "$f" -C "$RUNNER_TEMP/vulkansdk"
+            echo "VULKAN_SDK=$RUNNER_TEMP/vulkansdk/$v/x86_64" >> "$GITHUB_ENV"
+            echo "$RUNNER_TEMP/vulkansdk/$v/x86_64/bin" >> "$GITHUB_PATH"
+          fi
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm -r typecheck
+      - name: Clinical unit tests
+        run: pnpm -C app test:clinical
+      - name: Model download hosts
+        run: pnpm -C app check:download-hosts
+      - name: Build (helpers, whisper-server, app) for the clinical edition
+        # YOGURT_EDITION=clinical (set above): the Mac helper is built without Apple's speech model download
+        run: pnpm -C app build
+      - name: Package (unsigned)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          cd app
+          set -- --config electron-builder.clinical.yml ${{ matrix.platform }} --publish never
+          [ "$RUNNER_OS" = macOS ] && set -- "$@" -c.dmg.sign=false
+          pnpm exec electron-builder "$@"
+      # kept before the checks below, so the installer can be looked at even when one of them fails
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psychscribe-${{ runner.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+          retention-days: 14
+      - name: Nothing outward-facing inside the installer
+        run: |
+          cd app
+          node scripts/check-clinical-bundle.mjs --dist dist-clinical/${{ matrix.unpacked }}
+      - name: The app holds only the built code, and its notes engine loads
+        timeout-minutes: 5
+        run: |
+          cd app
+          archive=dist-clinical/${{ matrix.resources }}/app.asar
+          node scripts/asar-check.mjs "$archive"
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a pnpm exec electron scripts/engine-smoke.cjs "$archive"
+          else pnpm exec electron scripts/engine-smoke.cjs "$archive"; fi
+      - name: The packaged helpers run (Windows, Linux)
+        if: runner.os != 'macOS'
+        timeout-minutes: 5
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then pulseaudio --start --exit-idle-time=-1; fi
+          node app/scripts/helpers-smoke.mjs --clinical --resources "app/dist-clinical/${{ matrix.resources }}"
+      - name: The packaged Mac helper has no Apple speech model download
+        if: runner.os == 'macOS'
+        run: |
+          bin="app/dist-clinical/${{ matrix.resources }}/bin"
+          test -x "$bin/yogurt-audio" && test -x "$bin/whisper-server" && test -x "$bin/parakeet-server"
+          if grep -q AssetInventory "$bin/yogurt-audio"; then echo "::error::yogurt-audio still downloads Apple's speech model"; exit 1; fi
+          if ls "$bin" | grep -q '^yogurt-mcp'; then echo "::error::the AI apps relay must not ship"; exit 1; fi
+
+  release:
+    # a clinical-v* tag: a draft release with the three installers; publishing it is a person's choice
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: psychscribe-*
+          merge-multiple: true
+          path: installers
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la installers
+          gh release create "${{ github.ref_name }}" installers/* --repo "${{ github.repository }}" --draft --prerelease \
+            --title "PsychScribe ${{ github.ref_name }}" \
+            --notes "Clinical edition installers (unsigned). Install, open, and first-time setup downloads the models by itself. IT: allow outbound HTTPS to huggingface.co and us.aws.cdn.hf.co."
+
+# Signing, when the certificates exist (not yet):
+# - Mac: an Apple Developer ID certificate and notarization, as release.yml does for Yogurt (CSC_LINK, APPLE_ID, …).
+# - Windows: a code-signing certificate (Azure Artifact Signing, as preview.yml does, or a hospital-provided one).
