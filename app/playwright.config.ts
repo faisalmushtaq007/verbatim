@@ -21,5 +21,6 @@ process.env.TZ ??= `Etc/GMT${toNoon > 0 ? '-' : '+'}${Math.abs(toNoon)}`
 export default defineConfig({
   testDir: 'e2e', timeout: 60_000, retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['dot']] : 'list',
-  testIgnore: process.env.CI ? ['**/zz-*.spec.ts', '**/zz-fixtures/**'] : [],
+  // the clinical edition's specs run on its own build (playwright.clinical.config.ts)
+  testIgnore: [...(process.env.CI ? ['**/zz-*.spec.ts', '**/zz-fixtures/**'] : []), '**/clinical/**'],
 })

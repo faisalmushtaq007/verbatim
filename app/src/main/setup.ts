@@ -85,6 +85,10 @@ const DISK_HEADROOM_GB = 10
 export function friendly(err: unknown): string {
   if (err instanceof DiskSpaceError) return t('The download needs {gb} GB more free space.', { gb: err.needGB })
   if (err instanceof ChecksumError) return t('The downloaded file is damaged.')
+  // the clinical edition's allowlist or egress guard refused an address (egress/allowlistedFetch.ts, egress/guard.ts)
+  const code = (err as { code?: unknown } | null)?.code
+  // clinical edition only, in Australian English (constitution: outputs in Australian English); not in the translation tables
+  if (code === 'DOWNLOAD_HOST_REFUSED' || code === 'EGRESS_BLOCKED') return 'Download blocked by network settings. Ask your IT team to allow model downloads.'
   const msg = err instanceof Error ? err.message : String(err)
   if (/fetch failed|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|net::ERR|network|socket|HTTP \d|receiving data/i.test(msg)) {
     return t('Download interrupted. Check your connection and try again.')

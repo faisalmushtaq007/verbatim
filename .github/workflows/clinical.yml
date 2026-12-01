@@ -1,0 +1,129 @@
+# The clinical edition (specs/001-offline-lockdown): built with YOGURT_EDITION=clinical, it must carry no outward-facing
+# feature and make no connection except model downloads to the allowlisted hosts. Every push and pull request on the
+# three systems; the Linux OS-level checks too. A 5 h soak runs weekly and by hand; the real setup download by hand.
+name: Clinical edition
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md', 'LICENSE', 'ios/**']
+  pull_request:
+    paths-ignore: ['docs/**', '**/*.md', 'LICENSE', 'ios/**']
+  schedule:
+    - cron: '0 2 * * 6'
+  workflow_dispatch:
+    inputs:
+      setup:
+        description: Also run a real first-run download and check every name it looks up
+        type: boolean
+        default: false
+
+concurrency:
+  group: clinical-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clinical:
+    if: github.event_name != 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        if: runner.os == 'macOS'
+        run: sudo xcode-select -s /Applications/Xcode_26.4.1.app && xcodebuild -version
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Linux build and test packages
+        if: runner.os == 'Linux'
+        # GitHub's Azure Ubuntu mirror sometimes can't be reached: after a failed try, use Ubuntu's own servers (as ci.yml)
+        run: |
+          get() { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libpulse-dev pkg-config pulseaudio strace >/dev/null; }
+          for i in 1 2 3; do
+            get && exit 0
+            echo "::warning::apt try $i failed; switching to archive.ubuntu.com"
+            echo 'http://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+            sudo sed -i 's#http://azure.archive.ubuntu.com#http://archive.ubuntu.com#g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+            sleep 10
+          done
+          exit 1
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm -r typecheck
+      - name: Unit tests (clinical edition)
+        run: pnpm -C app test:clinical
+      - name: Model download hosts
+        run: pnpm -C app check:download-hosts
+      - name: Build the clinical edition
+        env:
+          YOGURT_NO_WHISPER: '1'
+        run: pnpm -C app build:clinical
+      - name: Bundle scan
+        run: pnpm -C app check:clinical-bundle
+      - name: Install Playwright
+        if: runner.os == 'Linux'
+        run: pnpm -C app exec playwright install-deps
+      - name: Let Electron start (Linux)
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Electron binary
+        # once, before the tests: two workers downloading it at the same time broke a launch (Windows, ETXTBSY on Linux)
+        run: node node_modules/electron/install.js
+      - name: End-to-end (clinical)
+        shell: bash
+        env:
+          YOGURT_BACKGROUND: '0'
+        run: |
+          cd app
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a pnpm exec playwright test -c playwright.clinical.config.ts; else pnpm exec playwright test -c playwright.clinical.config.ts; fi
+      - name: OS-level egress, consultation with no network (Linux)
+        if: runner.os == 'Linux'
+        run: cd app && scripts/egress-os.sh consult
+      - name: OS-level egress, real setup download (Linux, by hand)
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.setup
+        run: sudo apt-get install -y -qq dnsmasq >/dev/null && cd app && scripts/egress-os.sh setup
+      - name: Keep the test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clinical-e2e-${{ runner.os }}
+          path: app/test-results
+          retention-days: 7
+
+  soak:
+    # SC-002 in CI: GitHub's hosted runners stop a job after 6 h, so this runs 5 h weekly (or by hand). The full 48 h
+    # run is a release step (specs/001-offline-lockdown/quickstart.md step 8) or a self-hosted runner: soak 48.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Linux build and test packages
+        # GitHub's Azure Ubuntu mirror sometimes can't be reached: after a failed try, use Ubuntu's own servers (as ci.yml)
+        run: |
+          get() { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libpulse-dev pkg-config pulseaudio strace dnsmasq >/dev/null; }
+          for i in 1 2 3; do
+            get && exit 0
+            echo "::warning::apt try $i failed; switching to archive.ubuntu.com"
+            echo 'http://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+            sudo sed -i 's#http://azure.archive.ubuntu.com#http://archive.ubuntu.com#g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+            sleep 10
+          done
+          exit 1
+      - run: pnpm install --frozen-lockfile
+      - env:
+          YOGURT_NO_WHISPER: '1'
+        run: pnpm -C app build:clinical
+      - run: pnpm -C app exec playwright install-deps && sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: cd app && scripts/egress-os.sh soak 5

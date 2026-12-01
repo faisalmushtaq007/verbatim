@@ -122,6 +122,10 @@ jobs:
         env:
           YOGURT_NO_WHISPER: '1'
         run: pnpm -C app build
+      - name: The upstream build is not the clinical edition
+        shell: bash
+        # specs/001-offline-lockdown: YOGURT_EDITION unset builds upstream Yogurt, unchanged
+        run: grep -q 'electron-updater' app/out/main/index.js && ! grep -rq -- '-clinical"' app/out
       - name: The helpers run
         shell: bash
         run: |

@@ -10,7 +10,13 @@
     "test": "vitest run",
     "e2e": "node scripts/native.mjs && electron-vite build && playwright test",
     "native": "node scripts/native.mjs",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "build:clinical": "node scripts/clinical.mjs build",
+    "dist:clinical": "electron-builder --config electron-builder.clinical.yml",
+    "check:clinical-bundle": "node scripts/check-clinical-bundle.mjs",
+    "check:download-hosts": "node scripts/check-download-hosts.mjs",
+    "e2e:clinical": "node scripts/clinical.mjs build && playwright test -c playwright.clinical.config.ts",
+    "test:clinical": "node scripts/clinical.mjs test test/clinicalEdition.test.ts test/edition.test.ts test/downloadHosts.test.ts test/egress test/links.test.ts test/logPrivacy.test.ts test/asr/serverBind.test.ts test/catalog.test.ts"
   },
   "dependencies": {
     "@ennuicastr/webrtcaec3.js": "0.3.0",

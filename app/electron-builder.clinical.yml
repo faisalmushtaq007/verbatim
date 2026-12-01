@@ -1,0 +1,78 @@
+# Clinical edition installers (specs/001-offline-lockdown, contracts/edition-build.md).
+# Build the bundle first with YOGURT_EDITION=clinical (pnpm build:clinical), then: pnpm dist:clinical.
+# Everything not set here comes from electron-builder.yml; lists set here replace the base ones.
+extends: ./electron-builder.yml
+# provisional names until the department names the product (constitution TODO(PRODUCT_NAME))
+appId: au.psychscribe.app
+productName: PsychScribe
+# no update feed: app updates come only from hospital IT redeploying the installer
+publish: null
+extraMetadata:
+  name: psychscribe
+directories:
+  output: dist-clinical
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  # outward-facing packages the clinical bundle never loads (the stubs replace their importers)
+  - "!**/node_modules/electron-updater/**"
+  - "!**/node_modules/bonjour-service/**"
+  - "!**/node_modules/ical.js/**"
+extraResources:
+  # the helpers, without the AI apps relay (yogurt-mcp, yogurt-mcp-relay)
+  - from: resources/bin
+    to: bin
+    filter: ["**/*", "!yogurt-mcp*"]
+  - from: resources/vad
+    to: vad
+  - { from: resources, to: ., filter: ["tray.png", "tray@2x.png", "tray-titled.png", "tray-titled@2x.png"] }
+  - from: resources/licenses
+    to: licenses
+  - { from: resources/speed, to: speed }
+  - from: resources/about/Credits.html
+    to: Credits.html
+mac:
+  files:
+    - out/**
+    - package.json
+    - "!**/node_modules/@node-llama-cpp/{linux,win,mac-x64}*/**"
+    - "!**/node_modules/node-llama-cpp/bins/{linux,win,mac-x64}*/**"
+    - "!**/node_modules/electron-updater/**"
+    - "!**/node_modules/bonjour-service/**"
+    - "!**/node_modules/ical.js/**"
+  artifactName: PsychScribe-mac-${arch}.${ext}
+  # no zip: that target only exists for the self-updater
+  target:
+    - target: dmg
+      arch: [arm64]
+  extendInfo:
+    NSMicrophoneUsageDescription: PsychScribe records the consultation so it can write the transcript and draft notes. Nothing leaves your Mac.
+    NSAudioCaptureUsageDescription: PsychScribe records the sound of telehealth calls so it can write down what others say. Nothing leaves your Mac.
+    NSCalendarsFullAccessUsageDescription: PsychScribe doesn't use your calendar.
+    NSCalendarsUsageDescription: PsychScribe doesn't use your calendar.
+    NSLocalNetworkUsageDescription: PsychScribe doesn't use the local network.
+    NSBonjourServices: []
+win:
+  files:
+    - out/**
+    - package.json
+    - "!**/node_modules/@node-llama-cpp/{linux,mac,win-arm64}*/**"
+    - "!**/node_modules/node-llama-cpp/bins/{linux,mac,win-arm64}*/**"
+    - "!**/node_modules/electron-updater/**"
+    - "!**/node_modules/bonjour-service/**"
+    - "!**/node_modules/ical.js/**"
+  artifactName: PsychScribe-windows-${arch}.${ext}
+linux:
+  files:
+    - out/**
+    - package.json
+    - "!**/node_modules/@node-llama-cpp/{mac,win,linux-arm,linux-riscv}*/**"
+    - "!**/node_modules/node-llama-cpp/bins/{mac,win,linux-arm,linux-riscv}*/**"
+    - "!**/node_modules/electron-updater/**"
+    - "!**/node_modules/bonjour-service/**"
+    - "!**/node_modules/ical.js/**"
+  executableName: psychscribe
+  artifactName: PsychScribe-linux-${arch}.${ext}
+dmg:
+  title: PsychScribe
