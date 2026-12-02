@@ -6,7 +6,7 @@ import { dataFolderName, EDITION } from '../shared/edition'
 
 /**
  * One profile folder however Yogurt is started (dev, packaged): ~/Library/Application Support/Yogurt. YOGURT_USER_DATA
- * uses a separate one (tests). The clinical edition has its own (PsychScribe) and never reads an upstream profile.
+ * uses a separate one (tests). The clinical edition has its own (Verbatim) and never reads an upstream profile.
  */
 export const userDataDir = (): string => process.env.YOGURT_USER_DATA ?? join(electron.app.getPath('appData'), dataFolderName(EDITION))
 

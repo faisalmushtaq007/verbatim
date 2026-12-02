@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 test('no keystore: nothing is created and the app ends', () => {
-  const userData = mkdtempSync(join(tmpdir(), 'psychscribe-nokeystore-'))
+  const userData = mkdtempSync(join(tmpdir(), 'verbatim-nokeystore-'))
   const electron = createRequire(import.meta.url)('electron') as unknown as string
   const r = spawnSync(electron, [join(import.meta.dirname, '../../../out/main/index.js')], {
     env: { ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_KEYSTORE: 'none', YOGURT_USER_DATA: userData, YOGURT_BACKGROUND: '1' },

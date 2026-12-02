@@ -221,7 +221,7 @@ function createWindow() {
   const place = placeWindow(remember ? loadWindowState(stateFile) : null, screen.getAllDisplays().map((d) => d.workArea), { width: 1100, height: 760, minWidth: 720, minHeight: 520 })
   win = new BrowserWindow({
     x: place.x, y: place.y, width: place.width, height: place.height, minWidth: 720, minHeight: 520,
-    title: 'Yogurt',
+    title: appIdentity(EDITION).name,
     ...windowChrome(process.platform, nativeTheme.shouldUseDarkColors),
     show: false,
     // hidden pages would otherwise pause timers and animations
@@ -784,8 +784,8 @@ app.whenReady().then(() => {
       if (!(e instanceof KeystoreUnavailable)) throw e
       console.error('PROTECT', 'no secure keystore: nothing is stored')
       // (fake mode: no modal, so a test can see the app end on its own)
-      if (!isFake()) dialog.showMessageBoxSync({ type: 'error', title: 'PsychScribe', message: 'This computer is not set up to protect patient data.',
-        detail: 'PsychScribe needs the computer\'s secure keystore to protect consultations, and it is not available. Nothing has been recorded or saved. Please contact your IT team.' })
+      if (!isFake()) dialog.showMessageBoxSync({ type: 'error', title: appIdentity(EDITION).name, message: 'This computer is not set up to protect patient data.',
+        detail: `${appIdentity(EDITION).name} needs the computer\'s secure keystore to protect consultations, and it is not available. Nothing has been recorded or saved. Please contact your IT team.` })
       app.exit(1)
       return
     }

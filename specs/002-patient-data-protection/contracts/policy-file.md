@@ -4,9 +4,9 @@ Location (admin-writable, user-readable):
 
 | OS | Path |
 |----|------|
-| Windows | `%ProgramData%\PsychScribe\policy.json` |
-| macOS | `/Library/Application Support/PsychScribe/policy.json` |
-| Linux | `/etc/psychscribe/policy.json` |
+| Windows | `%ProgramData%\Verbatim\policy.json` |
+| macOS | `/Library/Application Support/Verbatim/policy.json` |
+| Linux | `/etc/verbatim/policy.json` |
 
 ```json
 {

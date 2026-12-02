@@ -48,7 +48,7 @@ export function featuresFor(edition: Edition): FeatureSet {
 export const FEATURES: FeatureSet = featuresFor(EDITION)
 
 /** The profile folder's name: the clinical edition never reads or writes an upstream Yogurt profile */
-export const dataFolderName = (edition: Edition): string => (edition === 'clinical' ? 'PsychScribe' : 'Yogurt')
-/** The app's name and Windows app id per edition (the clinical ones are provisional until the department names it) */
+export const dataFolderName = (edition: Edition): string => (edition === 'clinical' ? 'Verbatim' : 'Yogurt')
+/** The app's name and Windows app id per edition: the clinical edition is Verbatim */
 export const appIdentity = (edition: Edition): { name: string; appId: string } =>
-  edition === 'clinical' ? { name: 'PsychScribe', appId: 'au.psychscribe.app' } : { name: 'Yogurt', appId: 'so.yogurt.app' }
+  edition === 'clinical' ? { name: 'Verbatim', appId: 'au.verbatim.app' } : { name: 'Yogurt', appId: 'so.yogurt.app' }

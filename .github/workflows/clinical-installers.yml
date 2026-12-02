@@ -29,17 +29,17 @@ jobs:
             platform: --win
             unpacked: win-unpacked
             resources: win-unpacked/resources
-            files: app/dist-clinical/PsychScribe-windows-*.exe
+            files: app/dist-clinical/Verbatim-windows-*.exe
           - os: ubuntu-22.04
             platform: --linux
             unpacked: linux-unpacked
             resources: linux-unpacked/resources
-            files: app/dist-clinical/PsychScribe-linux-*.AppImage
+            files: app/dist-clinical/Verbatim-linux-*.AppImage
           - os: macos-26
             platform: --mac
             unpacked: mac-arm64
-            resources: mac-arm64/PsychScribe.app/Contents/Resources
-            files: app/dist-clinical/PsychScribe-mac-*.dmg
+            resources: mac-arm64/Verbatim.app/Contents/Resources
+            files: app/dist-clinical/Verbatim-mac-*.dmg
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     defaults:
@@ -123,7 +123,7 @@ jobs:
       # kept before the checks below, so the installer can be looked at even when one of them fails
       - uses: actions/upload-artifact@v4
         with:
-          name: psychscribe-${{ runner.os }}
+          name: verbatim-${{ runner.os }}
           path: ${{ matrix.files }}
           if-no-files-found: error
           retention-days: 14
@@ -163,7 +163,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: psychscribe-*
+          pattern: verbatim-*
           merge-multiple: true
           path: installers
       - name: Draft release
@@ -172,7 +172,7 @@ jobs:
         run: |
           ls -la installers
           gh release create "${{ github.ref_name }}" installers/* --repo "${{ github.repository }}" --draft --prerelease \
-            --title "PsychScribe ${{ github.ref_name }}" \
+            --title "Verbatim ${{ github.ref_name }}" \
             --notes "Clinical edition installers (unsigned). Install, open, and first-time setup downloads the models by itself. IT: allow outbound HTTPS to huggingface.co and us.aws.cdn.hf.co."
 
 # Signing, when the certificates exist (not yet):

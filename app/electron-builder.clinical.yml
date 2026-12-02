@@ -2,13 +2,13 @@
 # Build the bundle first with YOGURT_EDITION=clinical (pnpm build:clinical), then: pnpm dist:clinical.
 # Everything not set here comes from electron-builder.yml; lists set here replace the base ones.
 extends: ./electron-builder.yml
-# provisional names until the department names the product (constitution TODO(PRODUCT_NAME))
-appId: au.psychscribe.app
-productName: PsychScribe
+# Verbatim: the clinical edition's name (constitution PRODUCT_NAME); its art is in build-clinical (scripts/clinical-icons.py)
+appId: au.verbatim.app
+productName: Verbatim
 # no update feed: app updates come only from hospital IT redeploying the installer
 publish: null
 extraMetadata:
-  name: psychscribe
+  name: verbatim
 directories:
   output: dist-clinical
   buildResources: build
@@ -27,6 +27,8 @@ extraResources:
   - from: resources/vad
     to: vad
   - { from: resources, to: ., filter: ["tray.png", "tray@2x.png", "tray-titled.png", "tray-titled@2x.png"] }
+  # Verbatim's own tray art (tray.ts looks here first)
+  - { from: resources/clinical, to: clinical }
   - from: resources/licenses
     to: licenses
   - { from: resources/speed, to: speed }
@@ -41,17 +43,18 @@ mac:
     - "!**/node_modules/electron-updater/**"
     - "!**/node_modules/bonjour-service/**"
     - "!**/node_modules/ical.js/**"
-  artifactName: PsychScribe-mac-${arch}.${ext}
+  icon: build-clinical/icon.icns
+  artifactName: Verbatim-mac-${arch}.${ext}
   # no zip: that target only exists for the self-updater
   target:
     - target: dmg
       arch: [arm64]
   extendInfo:
-    NSMicrophoneUsageDescription: PsychScribe records the consultation so it can write the transcript and draft notes. Nothing leaves your Mac.
-    NSAudioCaptureUsageDescription: PsychScribe records the sound of telehealth calls so it can write down what others say. Nothing leaves your Mac.
-    NSCalendarsFullAccessUsageDescription: PsychScribe doesn't use your calendar.
-    NSCalendarsUsageDescription: PsychScribe doesn't use your calendar.
-    NSLocalNetworkUsageDescription: PsychScribe doesn't use the local network.
+    NSMicrophoneUsageDescription: Verbatim records the consultation so it can write the transcript and draft notes. Nothing leaves your Mac.
+    NSAudioCaptureUsageDescription: Verbatim records the sound of telehealth calls so it can write down what others say. Nothing leaves your Mac.
+    NSCalendarsFullAccessUsageDescription: Verbatim doesn't use your calendar.
+    NSCalendarsUsageDescription: Verbatim doesn't use your calendar.
+    NSLocalNetworkUsageDescription: Verbatim doesn't use the local network.
     NSBonjourServices: []
 win:
   files:
@@ -62,7 +65,8 @@ win:
     - "!**/node_modules/electron-updater/**"
     - "!**/node_modules/bonjour-service/**"
     - "!**/node_modules/ical.js/**"
-  artifactName: PsychScribe-windows-${arch}.${ext}
+  icon: build-clinical/icon.ico
+  artifactName: Verbatim-windows-${arch}.${ext}
 linux:
   files:
     - out/**
@@ -72,7 +76,8 @@ linux:
     - "!**/node_modules/electron-updater/**"
     - "!**/node_modules/bonjour-service/**"
     - "!**/node_modules/ical.js/**"
-  executableName: psychscribe
-  artifactName: PsychScribe-linux-${arch}.${ext}
+  icon: build-clinical/icons
+  executableName: verbatim
+  artifactName: Verbatim-linux-${arch}.${ext}
 dmg:
-  title: PsychScribe
+  title: Verbatim

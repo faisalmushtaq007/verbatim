@@ -1,3 +1,4 @@
+import { IS_CLINICAL } from '../shared/edition'
 import { app, Menu, nativeImage, nativeTheme, powerMonitor, systemPreferences, Tray, type MenuItemConstructorOptions } from 'electron'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -20,7 +21,10 @@ function systemTrayTime(start: number, dated: boolean): string {
 }
 
 function iconPath(name = 'tray'): string {
+  // Verbatim (clinical) has its own tray art in resources/clinical (scripts/clinical-icons.py)
+  const own = IS_CLINICAL ? [process.resourcesPath && join(process.resourcesPath, 'clinical', `${name}.png`), join(__dirname, `../../resources/clinical/${name}.png`)] : []
   const candidates = [
+    ...own,
     process.resourcesPath && join(process.resourcesPath, `${name}.png`),
     join(__dirname, `../../resources/${name}.png`),
   ].filter((x): x is string => !!x)
