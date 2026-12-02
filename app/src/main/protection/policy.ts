@@ -32,9 +32,9 @@ export const DEFAULT_POLICY: Policy = {
 }
 
 export function policyPath(platform: string = process.platform, env: Record<string, string | undefined> = process.env): string {
-  if (platform === 'win32') return join(env.ProgramData ?? 'C:\\ProgramData', 'PsychScribe', 'policy.json')
-  if (platform === 'darwin') return '/Library/Application Support/PsychScribe/policy.json'
-  return '/etc/psychscribe/policy.json'
+  if (platform === 'win32') return join(env.ProgramData ?? 'C:\\ProgramData', 'Verbatim', 'policy.json')
+  if (platform === 'darwin') return '/Library/Application Support/Verbatim/policy.json'
+  return '/etc/verbatim/policy.json'
 }
 
 const days = (v: unknown, max: number): number | undefined =>

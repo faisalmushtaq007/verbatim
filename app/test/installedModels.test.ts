@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import catalog from '../../catalog/catalog.json'
 import { installedModels } from '../src/shared/installedModels'
 
-const file = (url: string) => '/home/x/.config/PsychScribe/models/sub/' + url.split('/').pop()
+const file = (url: string) => '/home/x/.config/Verbatim/models/sub/' + url.split('/').pop()
 
 describe('installed models, by name (T047)', () => {
   it('names each role from the catalog by file name', () => {
@@ -18,7 +18,7 @@ describe('installed models, by name (T047)', () => {
 
   it('shows the better notes model once it is in, and Windows paths work', () => {
     const [small, big] = catalog.models
-    const got = installedModels({ asr: 'C:\\Users\\a\\PsychScribe\\models\\' + catalog.asr[1].url.split('/').pop(), llm: file(small.builds[0].url), recommendedLlm: file(big.builds[0].url) }, catalog)
+    const got = installedModels({ asr: 'C:\\Users\\a\\Verbatim\\models\\' + catalog.asr[1].url.split('/').pop(), llm: file(small.builds[0].url), recommendedLlm: file(big.builds[0].url) }, catalog)
     expect(got.find((m) => m.role === 'Notes')?.id).toBe(big.id)
     expect(got.find((m) => m.role === 'Speech')?.id).toBe(catalog.asr[1].id)
   })

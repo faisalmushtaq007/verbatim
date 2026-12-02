@@ -3,6 +3,7 @@
  * language's table and falls back to the English. Tables live in shared/locales/<id>.json; en.json
  * holds only the English plural forms. Blanks are {name}; a value with plural forms picks one by {count}.
  */
+import { branded } from './brand'
 export type Locale = { id: string; name: string; english: string; rtl?: boolean }
 export type Entry = string | Partial<Record<Intl.LDMLPluralRule, string>>
 export type Table = Record<string, Entry>
@@ -99,7 +100,7 @@ export function onLanguage(l: () => void) {
 }
 
 /** The text in the current language */
-export const t = (text: string, vars?: Vars) => translate(tables, current, text, vars)
+export const t = (text: string, vars?: Vars) => branded(translate(tables, current, text, vars))
 /** Marks text to translate where it's shown (lists and constants); returns it unchanged */
 export const msg = (text: string) => text
 

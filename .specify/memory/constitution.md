@@ -12,9 +12,9 @@ Sync Impact Report
   ✅ .specify/templates/plan-template.md (Constitution Check V line never mentioned the lock; no change)
   ✅ .specify/templates/spec-template.md, tasks-template.md, checklist-template.md (no change needed)
   ✅ specs/002-patient-data-protection/plan.md (Constitution Check V now passes; deviation row removed)
-  ⚠ README.md still describes upstream Yogurt; rewrite when the fork is renamed
+  ✅ README.md rewritten for Verbatim (2026-12-02)
 - Deferred TODOs (unchanged):
-  TODO(PRODUCT_NAME): working name "Psychiatric Consultation Scribe" until the department names it
+  PRODUCT_NAME resolved 2026-12-02: the clinical edition is "Verbatim" (app id au.verbatim.app)
   TODO(JURISDICTIONS): which states/territories the department operates in (recording-consent law)
   TODO(RETENTION): retention defaults set in feature 002 (audio 30 days, transcripts/drafts 1 year,
     audit 7 years) pending the health service's records policy

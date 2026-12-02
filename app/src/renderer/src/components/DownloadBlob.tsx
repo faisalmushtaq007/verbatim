@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { createMotion, setReal, shapeAt, stepMotion, SET_SECONDS } from '../../../shared/downloadBlob';
-import { MARK, MARK_FIT } from '../../../shared/logo';
+import { BRAND_MARK as MARK, BRAND_MARK_FIT as MARK_FIT } from '../../../shared/logo';
 import { useReducedMotion } from '../motion';
 /** Dock icon art: only the purple mass is filtered; the white mark stays crisp. */
 export function DownloadBlob({ fraction, paused = false, onShown }: {

@@ -11,7 +11,7 @@ Compile-time identity of the build.
 | Field | Type | Notes |
 |-------|------|-------|
 | `id` | `'upstream' \| 'clinical'` | From `YOGURT_EDITION` at build; default `upstream` |
-| `productName` | string | Clinical: working name `PsychScribe` (TODO product name) |
+| `productName` | string | Clinical: `Verbatim` |
 | `appId` | string | Distinct per edition so installs coexist |
 | `dataFolderName` | string | Clinical never reads upstream `Yogurt` folder |
 | `buildId` | string | `<git short sha>-<edition>`, shown in Settings → About |

@@ -26,8 +26,8 @@ describe('department policy (contracts/policy-file.md)', () => {
   })
 
   it('machine-wide paths per system', () => {
-    expect(policyPath('win32', { ProgramData: 'C:\\ProgramData' })).toBe(join('C:\\ProgramData', 'PsychScribe', 'policy.json'))
-    expect(policyPath('darwin')).toBe('/Library/Application Support/PsychScribe/policy.json')
-    expect(policyPath('linux')).toBe('/etc/psychscribe/policy.json')
+    expect(policyPath('win32', { ProgramData: 'C:\\ProgramData' })).toBe(join('C:\\ProgramData', 'Verbatim', 'policy.json'))
+    expect(policyPath('darwin')).toBe('/Library/Application Support/Verbatim/policy.json')
+    expect(policyPath('linux')).toBe('/etc/verbatim/policy.json')
   })
 })

@@ -18,6 +18,8 @@ describe('edition (specs/001-offline-lockdown data-model FeatureSet)', () => {
     expect(dataFolderName('upstream')).toBe('Yogurt')
     expect(appIdentity('clinical').appId).not.toBe(appIdentity('upstream').appId)
     expect(appIdentity('upstream')).toEqual({ name: 'Yogurt', appId: 'so.yogurt.app' })
+    expect(appIdentity('clinical')).toEqual({ name: 'Verbatim', appId: 'au.verbatim.app' })
+    expect(dataFolderName('clinical')).toBe('Verbatim')
   })
 
   it('follows YOGURT_EDITION at build time', () => {

@@ -8,7 +8,7 @@ const main = join(import.meta.dirname, '../../out/main/index.js')
 export const zoom = { bundleId: 'us.zoom.xos', name: 'zoom.us' }
 
 export async function launch(env: Record<string, string> = {}, o: { home?: boolean } = {}) {
-  const userData = mkdtempSync(join(tmpdir(), 'psychscribe-e2e-'))
+  const userData = mkdtempSync(join(tmpdir(), 'verbatim-e2e-'))
   const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   if (o.home !== false) await expect(page.getByTestId('home')).toBeVisible()
