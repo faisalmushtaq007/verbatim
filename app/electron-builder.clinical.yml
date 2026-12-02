@@ -123,5 +123,7 @@ deb:
   artifactName: verbatim_${version}_amd64.${ext}
   maintainer: Verbatim IT support
   category: Office
-  # the keystore (Secret Service) and the microphone (PulseAudio or PipeWire's pulse server)
-  depends: [libsecret-1-0, libpulse0, libnotify4, libnss3, libxss1, libxtst6, xdg-utils, libatspi2.0-0, libuuid1]
+  # replaces electron-builder's list, so it repeats Electron's own needs (GTK, GBM, ALSA, NSS…; checked with ldd on a clean
+  # Ubuntu 22.04), plus the keystore (Secret Service), the microphone (PulseAudio or PipeWire's pulse server) and Vulkan
+  # for the notes engine on a GPU (it falls back to the processor without one)
+  depends: [libgtk-3-0, libgbm1, libasound2, libnss3, libnotify4, libxss1, libxtst6, xdg-utils, libatspi2.0-0, libuuid1, libsecret-1-0, libpulse0, libvulkan1]
