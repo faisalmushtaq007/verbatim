@@ -11,7 +11,7 @@
  *  - statements drawn only from the patient's (or another person's) words say so
  * Logs counts only, never text.
  */
-import { CLINICIAN_TO_COMPLETE, NOT_DISCUSSED, parseDraft, serializeDraft, type DraftSection, type Statement } from '../../shared/draftMarkers'
+import { CLINICIAN_TO_COMPLETE, NOT_DISCUSSED, parseDraft, serializeDraft, type DraftSection, type Flag, type Statement } from '../../shared/draftMarkers'
 import { flatSections, type NoteTemplate } from './noteTemplate'
 import { clinicianCertain, type LineRole } from './roles'
 import { unsupportedJudgements } from './judgementLexicon'
@@ -72,7 +72,7 @@ export function checkDraft(md: string, ctx: CheckContext): { md: string; result:
         if (!certain) { result.removedClinicianOnly++; continue }
       }
       if (unsupportedJudgements(st.text, sourceText).length) { result.removedInference++; continue }
-      const flags = st.flags.filter((f) => f === 'check')
+      const flags: Flag[] = st.flags.filter((f) => f === 'check')
       if (!sources.length) { flags.unshift('?'); result.unsourced++ }
       if (t.clinicianOnly && sources.length && overlap(st.text, sourceText) < PARAPHRASE_MIN && !flags.includes('check')) { flags.push('check'); result.check++ }
       let text = st.text
