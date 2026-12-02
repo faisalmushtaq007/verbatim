@@ -44,10 +44,15 @@ export const fakeInnerFetch = (o: { offList?: (url: string) => boolean } = {}) =
   }
 }
 
-export const fakeDownloadDeps = (opts: { freeDiskGB?: number; stepMs?: number; notesMs?: number; notesFailOnce?: boolean } = {}): DownloadDeps => {
+/**
+ * failAs (YOGURT_FAKE_SETUP_MODELS, feature 006 e2e): every model download fails the way a hospital network can,
+ * offline (the allowlist or network refuses the host), checksum (the bytes don't match) or disk (no room).
+ */
+export const fakeDownloadDeps = (opts: { freeDiskGB?: number; stepMs?: number; notesMs?: number; notesFailOnce?: boolean; failAs?: string } = {}): DownloadDeps => {
   let failNotes = opts.notesFailOnce
   return {
     async download(_url, dir, fileName, onProgress, signal) {
+      if (opts.failAs === 'offline') throw Object.assign(new Error('fake network: the model hosts are blocked'), { code: 'DOWNLOAD_HOST_REFUSED' })
       if (basename(dir) === 'llm' && failNotes) { failNotes = false; throw new DiskSpaceError(4) }
       const step = (opts.stepMs ?? 20) + (basename(dir) === 'llm' ? (opts.notesMs ?? 0) / 4 : 0)
       for (const f of [0.25, 0.5, 0.75, 1]) {
@@ -57,8 +62,8 @@ export const fakeDownloadDeps = (opts: { freeDiskGB?: number; stepMs?: number; n
       mkdirSync(dirname(join(dir, fileName)), { recursive: true })
       writeFileSync(join(dir, fileName), 'fake')
     },
-    async hashFile() { return 'FAKE' },
-    async freeDiskGB() { return opts.freeDiskGB ?? 1000 },
+    async hashFile() { return opts.failAs === 'checksum' ? 'ALTERED' : 'FAKE' },
+    async freeDiskGB() { return opts.failAs === 'disk' ? 0 : opts.freeDiskGB ?? 1000 },
   }
 }
 

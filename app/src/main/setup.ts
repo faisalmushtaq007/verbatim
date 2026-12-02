@@ -2,6 +2,7 @@ import { asrCandidates, parakeetKeepsUp, pick, pickAsr, pickBySpeed, speedKey, t
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { downloadReason } from './firstRun/checks'
 import { ChecksumError, DiskSpaceError, ensureFile, fileNameFor, isVerified, partialDownloadGB, type DownloadDeps } from './downloader'
 import type { SetupState } from '../shared/types'
 import { t } from '../shared/i18n'
@@ -422,7 +423,7 @@ export class SetupController {
         const r = await this.timeSpeech(speed, candidates, get, asrItem, hw.gpu.kind !== 'none')
         speed.save({ key, ...r.result, ...(pkRtf !== undefined ? { parakeet: pkRtf } : {}), at: Date.now() })
         // every model downloaded corrupted: nothing to transcribe with
-        if (!r.path) return this.set({ phase: 'error', fraction: this._state.fraction, message: tooSlow(hw.os) })
+        if (!r.path) return this.set({ phase: 'error', fraction: this._state.fraction, message: tooSlow(hw.os), reason: 'CHECKSUM' })
         asrPath = r.path
         how = { ...(r.result.cpu ? { asrCpu: true } : {}), ...(r.result.afterMeeting ? { asrAfterMeeting: true } : {}) }
         if (r.result.afterMeeting) console.warn(`speed check: no speech model keeps up live here; ${r.result.model} transcribes meetings after they end`)
@@ -454,7 +455,7 @@ export class SetupController {
       if (pk) this.startSpeech({ pk, existing, speed, key, pkRtf, whisperTimed, candidates, asrItem, hw, big: asrItem(asr.model) })
     } catch (err) {
       console.error('setup failed', err)
-      this.set({ phase: 'error', fraction: this._state.fraction, message: friendly(err) })
+      this.set({ phase: 'error', fraction: this._state.fraction, message: friendly(err), reason: downloadReason(err) })
     }
   }
 
@@ -569,7 +570,7 @@ export class SetupController {
       if (!already && !this.paths?.recommendedLlm) console.info('NOTES', `downloading the notes model ${first.fileName}`)
       for (let i = 0; !this.paths?.recommendedLlm; i++) {
         shown = -1
-        this.set({ ...this._state, notesError: undefined, ...(already ? {} : { notesDownloading: true, notesFraction: 0, notesTotalBytes: first.bytes, notesEtaSec: undefined }) })
+        this.set({ ...this._state, notesError: undefined, notesReason: undefined, ...(already ? {} : { notesDownloading: true, notesFraction: 0, notesTotalBytes: first.bytes, notesEtaSec: undefined }) })
         try {
           const path = await this.fetch(first, already ? undefined : progress)
           if (this.paths) this.paths = { ...this.paths, llm: path }
@@ -582,7 +583,7 @@ export class SetupController {
             const wake = () => { clearTimeout(timer); this.retryNotes = undefined; resolve() }
             const timer = setTimeout(wake, waits[Math.min(i, waits.length - 1)])
             this.retryNotes = wake
-            this.set({ ...this._state, notesError: friendly(err), notesDownloading: undefined, notesEtaSec: undefined })
+            this.set({ ...this._state, notesError: friendly(err), notesReason: downloadReason(err), notesDownloading: undefined, notesEtaSec: undefined })
           })
         }
       }

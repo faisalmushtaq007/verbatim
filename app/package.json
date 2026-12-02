@@ -12,11 +12,11 @@
     "native": "node scripts/native.mjs",
     "typecheck": "tsc -p .",
     "build:clinical": "node scripts/clinical.mjs build",
-    "dist:clinical": "electron-builder --config electron-builder.clinical.yml",
+    "dist:clinical": "node scripts/clinical-dist.mjs",
     "check:clinical-bundle": "node scripts/check-clinical-bundle.mjs",
     "check:download-hosts": "node scripts/check-download-hosts.mjs",
     "e2e:clinical": "node scripts/clinical.mjs build && playwright test -c playwright.clinical.config.ts",
-    "test:clinical": "node scripts/clinical.mjs test test/clinicalEdition.test.ts test/edition.test.ts test/downloadHosts.test.ts test/egress test/links.test.ts test/logPrivacy.test.ts test/asr/serverBind.test.ts test/catalog.test.ts test/installedModels.test.ts test/protection test/notes test/letters",
+    "test:clinical": "node scripts/clinical.mjs test test/clinicalEdition.test.ts test/edition.test.ts test/downloadHosts.test.ts test/egress test/links.test.ts test/logPrivacy.test.ts test/asr/serverBind.test.ts test/catalog.test.ts test/installedModels.test.ts test/protection test/notes test/letters test/firstRun",
     "test:encrypted-store": "vitest run -c vitest.encrypted.config.ts",
     "eval:check": "node scripts/eval-notes.mjs --replay",
     "eval:notes": "node scripts/eval-notes.mjs --model"

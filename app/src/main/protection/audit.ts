@@ -19,6 +19,8 @@ export const AUDIT_ACTIONS = [
   'speaker.relabelled', 'note.regenerated',
   // feature 004: letters (counts only, never content or addressee)
   'letter.drafted', 'letter.signed_off', 'letter.copied',
+  // feature 006: first-run setup (the step id at most; never names or paths)
+  'setup.completed', 'setup.step_failed', 'setup.test_confirmed',
 ] as const
 export type AuditAction = typeof AUDIT_ACTIONS[number]
 

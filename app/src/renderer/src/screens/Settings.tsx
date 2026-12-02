@@ -2,9 +2,10 @@ import type { SettingsSection } from '../../../shared/routes'
 import { TRASH_DAYS } from '../../../shared/trash'
 import { sectionFor, sections } from '../settingsSections'
 import { ImportSettings } from '../components/GranolaImport'
-import { BUILD_ID, FEATURES, IS_CLINICAL } from '../../../shared/edition'
+import { BUILD_ID, FEATURES, IS_CLINICAL, IS_PILOT, PILOT_LABEL } from '../../../shared/edition'
 import type { InstalledModel } from '../../../shared/installedModels'
 import { AboutYogurt } from '../components/AboutYogurt'
+import { SetupCheck } from '../components/SetupCheck'
 import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -383,6 +384,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           {FEATURES.granolaImport && <ImportSettings reveal={focus === 'import' && storageReady && !!perms} />}
           {!IS_CLINICAL && <Backup onImported={() => { void window.yogurt.settings.get().then(setPrefs) }} />}
           {IS_CLINICAL && <AuditLog />}
+          {IS_CLINICAL && <SetupCheck />}
           <p className="settings-privacy">{t("Meetings you remove stay in the Trash for {count} days, then they're deleted for good.", { count: TRASH_DAYS })}</p>
           <p className="settings-privacy"><Lock size={12} aria-hidden="true" />{t('Yogurt stores your meetings, notes and audio on this computer.')}</p>
         </>)}
@@ -703,6 +705,7 @@ function Updates() {
             <p data-testid="updates-version" className="settings-label">{t('Version {version}', { version: status?.version ?? '' })}</p>
             {/* clinical edition only, in Australian English: not in the translation tables */}
             {IS_CLINICAL && <p data-testid="build-id" className="settings-description">Build {BUILD_ID}</p>}
+            {IS_PILOT && <p data-testid="pilot-banner" role="note" className="settings-description vsetup-pilot">{PILOT_LABEL}: an unsigned test build. Don't record real consultations with it.</p>}
             {IS_CLINICAL && <p data-testid="updates-it" className="settings-description">Updates are installed by your IT team.</p>}
             {IS_CLINICAL && <InstalledModels />}
             {said && <p data-testid="updates-state" data-state={status?.state} className="settings-description">{said}</p>}

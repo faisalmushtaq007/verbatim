@@ -124,6 +124,23 @@ export type YogurtApi = {
     copy(letterId: string): Promise<'copied' | 'failed'>
     onChanged(fn: (meetingId: string) => void): () => void
   }
+  /** clinical edition (feature 006): first-run setup and "Check setup again" (contracts/setup-ipc.md) */
+  firstRun: {
+    state(): Promise<SetupView>
+    onState(fn: (s: SetupView) => void): () => void
+    check(step: SetupStepId): Promise<SetupView>
+    recheckAll(): Promise<SetupView>
+    setName(name: string): Promise<{ ok: true; name: string } | { ok: false; reason: 'NAME_INVALID' }>
+    policy(): Promise<PolicyView>
+    test: {
+      start(o: { confirmedAlone: boolean }): Promise<{ ok: true } | { ok: false; reason: 'TEST_UNCONFIRMED' | 'TEST_BUSY' | 'MIC_DENIED' }>
+      stop(): Promise<{ transcript: string; heard: boolean }>
+      skip(): Promise<SetupView>
+      discard(): Promise<void>
+    }
+    finish(): Promise<{ ok: boolean; next?: SetupStepId }>
+    itSummary(step: SetupStepId): Promise<string | null>
+  }
   /** clinical edition: the audit log (Settings → Audit log) */
   audit: {
     status(): Promise<{ ok: boolean; entries: number; problem?: string }>
@@ -452,6 +469,10 @@ export type SetupState = {
   /** 0 to 1 over what ready waits for */
   fraction: number
   message?: string
+  /** clinical first-run setup (feature 006): why it failed, as a reason code IT can act on */
+  reason?: import('./setup').ReasonCode
+  /** the same for the first notes model's download */
+  notesReason?: import('./setup').ReasonCode
   /** Speech is ready, but the first notes-model download failed. Recording and transcription still work. */
   notesError?: string
   /** First notes-model progress (0 to 1), retained on failure until retry or completion. */
@@ -612,3 +633,25 @@ export type DraftSourceView = { marker: string; text: string; role: string | nul
 export type RoleChoice = { role: 'clinician' | 'patient' | 'other' | 'unassigned'; otherRole?: 'carer' | 'family' | 'interpreter' | 'student' | 'other' }
 /** a line's role: mic (two tracks, certain), suggested (the model guessed), confirmed (the clinician said) */
 export type LineRoleView = RoleChoice & { segmentId: number; speakerKey: string; status: 'mic' | 'suggested' | 'confirmed' }
+
+/** feature 006: what the setup screen shows */
+export type SetupView = {
+  record: import('./setup').SetupRecord
+  next: SetupStepId | null
+  /** finished (Finish pressed) and nothing required has failed since: recording may start */
+  complete: boolean
+  buildKind: import('./edition').BuildKind
+  /** the name the field starts with: the Mac's full name where the computer has one, else empty */
+  suggestedName: string
+  /** a check is running now */
+  checking?: SetupStepId
+}
+export type SetupStepId = import('./setup').SetupStepId
+export type PolicySource = 'department' | 'default'
+export type PolicyView = {
+  path: string
+  found: boolean
+  valid: boolean
+  problems: string[]
+  settings: Array<{ key: string; label: string; value: string; source: PolicySource }>
+}

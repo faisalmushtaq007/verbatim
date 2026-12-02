@@ -11,6 +11,8 @@ const gitSha = (() => { try { return execSync('git rev-parse --short HEAD', { st
 const define = {
   __CLINICAL__: JSON.stringify(clinical),
   __BUILD_ID__: JSON.stringify(`${gitSha}-${clinical ? 'clinical' : 'upstream'}`),
+  // specs/006-installer-first-run: a signed clinical release, or an unsigned pilot (the default)
+  __BUILD_KIND__: JSON.stringify(process.env.VERBATIM_BUILD === 'release' ? 'release' : 'pilot'),
 }
 
 /**

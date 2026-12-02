@@ -6,6 +6,7 @@
  */
 declare const __CLINICAL__: boolean | undefined
 declare const __BUILD_ID__: string | undefined
+declare const __BUILD_KIND__: string | undefined
 
 export type Edition = 'upstream' | 'clinical'
 
@@ -52,3 +53,15 @@ export const dataFolderName = (edition: Edition): string => (edition === 'clinic
 /** The app's name and Windows app id per edition: the clinical edition is Verbatim */
 export const appIdentity = (edition: Edition): { name: string; appId: string } =>
   edition === 'clinical' ? { name: 'Verbatim', appId: 'au.verbatim.app' } : { name: 'Yogurt', appId: 'so.yogurt.app' }
+
+/**
+ * Clinical builds (specs/006-installer-first-run research §2): a signed 'release' for clinical use, or an unsigned
+ * 'pilot' that says so everywhere. Fixed at build time (VERBATIM_BUILD), so it cannot be switched on a computer.
+ * Upstream Yogurt is always 'release'.
+ */
+export type BuildKind = 'pilot' | 'release'
+export const buildKindFor = (edition: Edition, stamped: unknown): BuildKind => (edition === 'clinical' && stamped !== 'release' ? 'pilot' : 'release')
+export const BUILD_KIND: BuildKind = buildKindFor(EDITION, typeof __BUILD_KIND__ === 'string' ? __BUILD_KIND__ : undefined)
+export const IS_PILOT: boolean = BUILD_KIND === 'pilot'
+/** shown after the name in the title bar and installer of a pilot build */
+export const PILOT_LABEL = 'Pilot – not for clinical use'

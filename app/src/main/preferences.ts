@@ -7,6 +7,7 @@ import type { OnboardingPlan } from '../shared/types'
 import { cleanJargon } from '../shared/jargon'
 import { isLocale, setLanguage } from '../shared/i18n'
 import { SPOKEN, type Spoken } from '../shared/spoken'
+import { IS_CLINICAL } from '../shared/edition'
 
 const isKind = (k: unknown): k is PermissionKind => PERMISSION_KINDS.includes(k as PermissionKind)
 
@@ -39,7 +40,9 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
   ipcMain.handle('onboarding:plan', () => (plan ??= (async () => {
     if (d.slowStartMs) await new Promise((r) => setTimeout(r, d.slowStartMs))
     const s = loadSettings(d.file)
-    if (!d.ask || s.welcomed) return { intro: false, steps: [] }
+    // Verbatim has its own first-run setup (feature 006, firstRun/): upstream's intro, permission, calendar and import
+    // screens never show (FR-022)
+    if (IS_CLINICAL || !d.ask || s.welcomed) return { intro: false, steps: [] }
     const p = await firstRunPlan({ granola: d.usedGranola && !s.granolaPromptHidden, ask: d.ask, welcomed: !!s.welcomed, introSeen: !!s.introSeen, status: await d.permissions.status(), kinds, ...(d.calendarLinked ? { calendarLink: { linked: d.calendarLinked() } } : {}) })
     firstRunShowing = p.intro || p.steps.length > 0 || !!p.granola
     return p

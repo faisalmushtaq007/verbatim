@@ -1,3 +1,5 @@
+// first: VERBATIM_SMOKE swaps in a temporary profile before anything reads it (smoke.ts)
+import { SMOKE } from './smoke'
 import { importPhoneRecording } from './companion/phoneImport'
 import { loadWindowState, placeWindow, saveWindowState } from './windowState'
 import { trustSystemCertificates } from './systemCerts'
@@ -22,6 +24,14 @@ import type { Llm } from './notes/enhance'
 import { createAudit, dbTail, refOf, type Audit, type AuditAction } from './protection/audit'
 import { auditKey } from './protection/state'
 import { loadPolicy } from './protection/policy'
+import { createFirstRun, hookFirstRun, SetupIncomplete, type FirstRun } from './firstRun'
+import { signerFor } from '../shared/setup'
+import { policyView } from './firstRun/policyView'
+import { createTestRecording, hookTestRecording } from './firstRun/testRecording'
+import { checkPermissions } from './firstRun/checks'
+import { itSummary, isSetupStep } from '../shared/setup'
+import { BUILD_KIND } from '../shared/edition'
+import { DOWNLOAD_HOSTS } from '../shared/downloadHosts'
 import { userInfo } from 'node:os'
 import { installedModels } from '../shared/installedModels'
 import { allowlistedFetch } from './egress/allowlistedFetch'
@@ -90,9 +100,9 @@ import { deleteMeeting } from './deleteMeeting'
 import { emptyTrash, moveToTrash, purgeTrash } from './trash'
 import { isId, text, rewriteNote } from './ipcArgs'
 import { hookMics } from './mics'
-import { activeCapture, audioHelperPath, hookCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
+import { activeCapture, audioHelperPath, hookCapture, startCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
 import { createWidget } from './widget'
-import { liveSilentMs, hookTranscription, transcribing, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, transcriptOpen, transcriptPartials } from './asr'
+import { liveSilentMs, hookTranscription, transcribing, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, transcriptOpen, transcriptPartials, transcribeClip } from './asr'
 import { hookCallNames, type Watch } from './callNames'
 import { helperWatch, killAllWatches } from './callNames/watch'
 import { macFullName } from './user'
@@ -136,6 +146,9 @@ import type { DraftSourceView, NoteSaveResult, StartResult } from '../shared/typ
 
 /** the computer's account name: who recorded consent, signed off, or did an audited action */
 const osUser = (): string => { try { return userInfo().username } catch { return 'unknown' } }
+/** Verbatim's first-run setup (feature 006): set in the clinical branch once protection is open */
+let firstRun: FirstRun | undefined
+const signerName = (): string => signerFor(firstRun?.displayName(), osUser)
 
 /** every link out of the app (links.ts): web pages in upstream, only the system's settings pages in the clinical edition */
 const openLink = createOpenLink({ clinical: !FEATURES.externalLinks, open: (url) => shell.openExternal(url) })
@@ -171,12 +184,13 @@ process.on('unhandledRejection', (err) => console.error('unhandled rejection', e
 process.on('uncaughtException', (err) => console.error('uncaught exception', err))
 
 // Linux on Wayland: once more through XWayland, so the widget and the card can float (display.ts)
-const x11 = x11Relaunch(process.platform, process.argv, process.env, process.execPath)
+// the smoke run (smoke.ts) stays in this process: CI reads its one line
+const x11 = SMOKE ? null : x11Relaunch(process.platform, process.argv, process.env, process.execPath)
 /**
  * One Yogurt at a time: a second launch hands its arguments to the running one (second-instance) and quits. It does
  * nothing else on the way out (#156: an AI app's --hidden start ran the whole start-up, and wrote its own mcp.pipe).
  */
-const primary = !x11 && app.requestSingleInstanceLock()
+const primary = SMOKE || (!x11 && app.requestSingleInstanceLock())
 if (x11) { stripAppImageEnv(); app.relaunch(x11); app.exit(0) }
 else if (!primary) app.quit()
 let win: BrowserWindow | undefined
@@ -291,7 +305,7 @@ function createSetup(): SetupController {
     download: isFake() && process.env.YOGURT_FAKE_REAL_FETCH === '1'
       // clinical e2e: the real allowlist over a stand-in network (fake.ts), so the wrapper itself is what gets tested
       ? { ...downloadDeps(allowlistedFetch(fakeInnerFetch())), hashFile: async () => 'FAKE' }
-      : isFake() ? fakeDownloadDeps({ stepMs: Number(process.env.YOGURT_FAKE_STEP_MS ?? 5), notesMs: Number(process.env.YOGURT_FAKE_NOTES_MODEL_MS ?? 0), notesFailOnce: process.env.YOGURT_FAKE_NOTES_MODEL_FAIL_ONCE === '1' }) : downloadDeps(guardDownloads(proxyAwareFetch({
+      : isFake() ? fakeDownloadDeps({ stepMs: Number(process.env.YOGURT_FAKE_STEP_MS ?? 5), notesMs: Number(process.env.YOGURT_FAKE_NOTES_MODEL_MS ?? 0), notesFailOnce: process.env.YOGURT_FAKE_NOTES_MODEL_FAIL_ONCE === '1', failAs: process.env.YOGURT_FAKE_SETUP_MODELS }) : downloadDeps(guardDownloads(proxyAwareFetch({
       // behind a system proxy (Clash, v2rayN, a company's) the downloads go through it, as the browser does (#199)
       resolveProxy: (url) => session.defaultSession.resolveProxy(url),
       // clinical: Chromium's network without following redirects, so the allowlist sees every hop (egress/netRequestFetch.ts)
@@ -768,6 +782,7 @@ app.whenReady().then(() => {
   }
   if (!isFake()) killStale(timingPid())
   const setup = createSetup()
+  let clinicalKeystore: SafeStorageLike | undefined
   setup.onState((st) => win?.webContents.send('setup:state', st))
   ipcMain.handle('setup:state', () => setup.state)
   // Settings: the models this computer uses, by name (specs/001-offline-lockdown T047)
@@ -780,6 +795,7 @@ app.whenReady().then(() => {
   if (IS_CLINICAL) {
     // fake mode (tests) never touches the computer's real keystore; YOGURT_FAKE_KEYSTORE=none tests a computer without one
     const keystore: SafeStorageLike = isFake() ? fakeKeystore(process.env.YOGURT_FAKE_KEYSTORE !== 'none') : safeStorage
+    clinicalKeystore = keystore
     try { unlockProtection(userDataDir(), keystore) } catch (e) {
       if (!(e instanceof KeystoreUnavailable)) throw e
       console.error('PROTECT', 'no secure keystore: nothing is stored')
@@ -809,7 +825,58 @@ app.whenReady().then(() => {
     sourcesTable(store.db)
     lettersTables(store.db)
     // the backstop under every start route: no consent, no capture
-    setStartGuard((kind, id) => { if (!consentMayStart(store.db, kind, id)) throw new ConsentRequired() })
+    // Verbatim's first-run setup (feature 006): progress in settings, failures and completion audited (step ids only)
+    // fake mode: YOGURT_FAKE_MIC and __fake__.permission(['mic', …]) set the microphone on every platform, not only the Mac's
+    const setupPermissions = isFake()
+      ? { status: async () => ({ ...(await permissions.status()), mic: fakeAccess.mic }) }
+      : permissions
+    firstRun = createFirstRun({
+      settingsFile: join(userDataDir(), 'settings.json'), keystore: clinicalKeystore!, permissions: setupPermissions, kinds: supportedKinds(caps),
+      models: setup, appVersion: app.getVersion(), catalogVersion: Number((bundledCatalog as { version?: number }).version ?? 0),
+      policy: () => policyView(isFake() && process.env.YOGURT_POLICY_FILE ? process.env.YOGURT_POLICY_FILE : undefined),
+      // the step id rides as a count key (audit counts are names and numbers only, never text)
+      audit: (action, id, counts) => auditOf?.(action, null, { ...(id ? { [id]: 1 } : {}), ...counts }),
+      suggestName: () => (platform === 'darwin' ? macName() : (loadSettings(join(userDataDir(), 'settings.json')).myName ?? '').trim()),
+      send: (v) => win?.webContents.send('first-run:changed', v),
+    })
+    // tests: clinical e2e start with setup done unless they test setup itself (YOGURT_FAKE_SETUP=fresh)
+    if (isFake() && process.env.YOGURT_FAKE_SETUP !== 'fresh' && firstRun.view().next !== null) firstRun.markDoneForTests()
+    hookFirstRun(firstRun)
+    void firstRun.launch()
+    const fr = firstRun
+    const firstRunPolicy = () => policyView(isFake() && process.env.YOGURT_POLICY_FILE ? process.env.YOGURT_POLICY_FILE : undefined)
+    ipcMain.handle('first-run:policy', () => firstRunPolicy())
+    // the summary IT can act on: version, system, step, reason, fix; never a name, path or clinical text (FR-019)
+    ipcMain.handle('first-run:it-summary', (_e, step: unknown) => {
+      if (!isSetupStep(step)) return null
+      const at = fr.view().record.steps[step]?.checkedAt ?? Date.now()
+      return itSummary(step, fr.view().record, {
+        app: appIdentity(EDITION).name, version: app.getVersion(), buildKind: BUILD_KIND,
+        os: os.type(), osVersion: os.release(), arch: os.arch(),
+        checkedAt: new Date(at).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'long' }),
+        policyProblems: step === 'policy' ? firstRunPolicy().problems : undefined,
+        modelHosts: DOWNLOAD_HOSTS,
+      })
+    })
+    // the test recording: the microphone into a throwaway folder, read once in memory, deleted (FR-015)
+    const testRecording = createTestRecording({
+      dir: join(userDataDir(), 'setup-test'),
+      startCapture: isFake()
+        ? () => { let fn: ((t: 'me' | 'them', ms: number, s: Float32Array) => void) | undefined; setTimeout(() => fn?.('me', 0, new Float32Array(16_000).fill(0.1)), 20); return { on: (_e: 'pcm', f: typeof fn) => { fn = f }, stop: async () => {} } }
+        : (dir) => startCapture(dir, { mic: loadSettings(join(userDataDir(), 'settings.json')).mic ?? null }),
+      transcribe: isFake() ? async () => process.env.YOGURT_FAKE_TEST_SAYS ?? 'Testing, one, two, three.' : transcribeClip,
+      busy: () => !!activeMeeting(),
+      micAllowed: async () => checkPermissions(await setupPermissions.status(), { kinds: supportedKinds(caps) }).status === 'passed',
+      audit: (action) => auditOf?.(action),
+      result: (r) => { fr.setTest(r) },
+    })
+    testRecording.sweep()
+    hookTestRecording(testRecording, () => fr.view())
+    // the backstop under every start route: setup finished, then consent recorded; no capture otherwise
+    setStartGuard((kind, id) => {
+      if (!firstRun?.complete()) throw new SetupIncomplete()
+      if (!consentMayStart(store.db, kind, id)) throw new ConsentRequired()
+    })
     // a new consultation's pending consent is saved against it once it exists
     onMeetingStart((m) => {
       const p = takePendingConsent()
@@ -1314,7 +1381,7 @@ app.whenReady().then(() => {
     // feature 004: letters from the signed-off note; prose letters wait on the notes model queue like drafts
     hookLetters(ipcMain, createLetters({
       db: store.db, meeting: (id) => store.meeting(id), note: (id) => store.notes(id)?.enhanced, signedOff: (id) => signedOff(store.db, id),
-      policy: () => departmentPolicy, user: () => osUser(), audit: (action, id, counts) => auditOf?.(action, id, counts), draftSources: draftSourceViews,
+      policy: () => departmentPolicy, user: () => signerName(), audit: (action, id, counts) => auditOf?.(action, id, counts), draftSources: draftSourceViews,
       run: (id, job) => new Promise((resolve, reject) => {
         queue.enqueue(async (signal) => { try { resolve(await job(await model.llm(signal), signal)) } catch (e) { reject(e) } }, 'enhance', id).catch(reject)
       }),
@@ -1331,7 +1398,7 @@ app.whenReady().then(() => {
     })
     ipcMain.handle('signoff:sign', async (_e, id: unknown) => {
       if (!isId(id) || !store.meeting(id) || activeMeeting()?.id === id) return null
-      const s = signOff(store.db, id, osUser())
+      const s = signOff(store.db, id, signerName())
       auditOf?.('note.signed_off', id)
       // the recording goes now; the transcript and the note stay until their retention period
       if ((await deleteAudio(id)).length) auditOf?.('retention.audio_deleted', id)
@@ -1557,7 +1624,7 @@ app.whenReady().then(() => {
     })
   }
   if (IS_CLINICAL) hookConsent({
-    store, policy: () => departmentPolicy, user: () => osUser(),
+    store, policy: () => departmentPolicy, user: () => signerName(),
     // withdrawal: capture stops at once, its model jobs are dropped, then everything about it is deleted for good
     withdraw: async (id) => {
       console.info('PROTECT', 'consent withdrawn: stopping and deleting')
