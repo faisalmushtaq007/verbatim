@@ -4,7 +4,7 @@ import type { WidgetLayout } from '../shared/widgetMorph'
 import { contextBridge, ipcRenderer } from 'electron'
 import { capabilities, platformOf } from '../shared/platform'
 import { phoneCompanionOn, type CompanionStatus } from '../shared/companion'
-import type { AutoExportState, ChatView, ConversationSummary, ConversationView, NoteView, PromptAction, SetupState, UpdateStatus, WidgetView, YogurtApi } from '../shared/types'
+import type { AutoExportState, ChatView, ConversationSummary, ConversationView, NoteView, PromptAction, SetupState, SetupView, UpdateStatus, WidgetView, YogurtApi } from '../shared/types'
 
 const api: YogurtApi = {
   reportRendererError: report => ipcRenderer.send('renderer:error', report),
@@ -99,6 +99,22 @@ const api: YogurtApi = {
     delete: (id) => ipcRenderer.invoke('letters:delete', id),
     copy: (id) => ipcRenderer.invoke('share:copy-letter', id),
     onChanged: (fn) => { const f = (_e: unknown, id: string) => fn(id); ipcRenderer.on('letters:changed', f); return () => { ipcRenderer.off('letters:changed', f) } },
+  },
+  firstRun: {
+    state: () => ipcRenderer.invoke('first-run:state'),
+    onState: (fn) => { const f = (_e: unknown, v: SetupView) => fn(v); ipcRenderer.on('first-run:changed', f); return () => { ipcRenderer.off('first-run:changed', f) } },
+    check: (step) => ipcRenderer.invoke('first-run:check', step),
+    recheckAll: () => ipcRenderer.invoke('first-run:recheck-all'),
+    setName: (name) => ipcRenderer.invoke('first-run:set-name', name),
+    policy: () => ipcRenderer.invoke('first-run:policy'),
+    test: {
+      start: (o) => ipcRenderer.invoke('first-run:test-start', { confirmedAlone: o?.confirmedAlone === true }),
+      stop: () => ipcRenderer.invoke('first-run:test-stop'),
+      skip: () => ipcRenderer.invoke('first-run:test-skip'),
+      discard: () => ipcRenderer.invoke('first-run:test-discard'),
+    },
+    finish: () => ipcRenderer.invoke('first-run:finish'),
+    itSummary: (step) => ipcRenderer.invoke('first-run:it-summary', step),
   },
   audit: {
     status: () => ipcRenderer.invoke('audit:status'),

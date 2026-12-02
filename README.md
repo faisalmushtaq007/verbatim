@@ -39,6 +39,8 @@ shorten these). An audit log records actions with counts only, never content. Se
 
 ## For IT
 
+- **[Deployment guide](docs/it-deployment.md)**: installers (MSI, pkg, deb), silent install, upgrade and removal,
+  the hosts to allow, prerequisites, and what each clinician's first-run setup checks.
 - Department settings (retention, consent wording, note template, letter layouts) live in a machine-wide policy file:
   `%ProgramData%\Verbatim\policy.json` (Windows), `/Library/Application Support/Verbatim/policy.json` (macOS),
   `/etc/verbatim/policy.json` (Linux). See

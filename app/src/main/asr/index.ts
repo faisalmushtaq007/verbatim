@@ -72,6 +72,9 @@ let speechLocales: SpeechLocales = { available: false, supported: [], installed:
 let speechDeps: { ui: () => string; last: () => string | null; install: (locale: string) => Promise<boolean> } | undefined
 /** the spoken language picked (English only or Multi-language), read each time it matters */
 let spokenNow: () => Spoken = () => 'en'
+let clipReader: ((samples: Float32Array) => Promise<string>) | undefined
+/** a short clip of the microphone (16 kHz mono), read once by the speech model; nothing is stored (feature 006 test recording) */
+export const transcribeClip = (samples: Float32Array): Promise<string> => (clipReader ? clipReader(samples) : Promise.reject(new Error('transcription is not running')))
 const installing = new Set<string>()
 /**
  * The locale Apple's speech listens in for a new meeting, or null for whisper only. A wanted locale whose model is not on the
@@ -260,6 +263,15 @@ export function hookTranscription(p: {
   void loadAec3()
   queuedListener = p.queued
   spokenNow = p.spoken ?? (() => 'en')
+  // Verbatim's setup test recording (feature 006): one short clip from memory, read by whisper, nothing saved
+  clipReader = async (samples) => {
+    const model = p.modelPath()
+    if (!model) throw new Error('the speech model is not set up yet')
+    const srv = serverFor(model, p.pidFile, p.server, { keepCpu: !!p.cpuOnly?.() })
+    const read = createTranscriber({ url: () => srv.url(), language: () => whisperLanguage(spokenNow()) })
+    const lines = await read({ track: 'me', startMs: 0, samples })
+    return lines.map((l) => l.text.trim()).filter(Boolean).join(' ')
+  }
   if (p.speech && appleSpeechAvailable(p.speech.host)) {
     const sp = p.speech
     speechDeps = { ui: sp.ui, last: sp.last, install: sp.install ?? ((l) => installSpeechLocale(sp.binary, l)) }

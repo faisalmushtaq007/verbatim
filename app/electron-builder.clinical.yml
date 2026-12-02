@@ -9,6 +9,8 @@ productName: Verbatim
 publish: null
 extraMetadata:
   name: verbatim
+  # the deb's Homepage field (required by its packager)
+  homepage: https://github.com/faisalmushtaq007/yogurt
 directories:
   output: dist-clinical
   buildResources: build
@@ -45,8 +47,10 @@ mac:
     - "!**/node_modules/ical.js/**"
   icon: build-clinical/icon.icns
   artifactName: Verbatim-mac-${arch}.${ext}
-  # no zip: that target only exists for the self-updater
+  # no zip: that target only exists for the self-updater. pkg for managed deployment (MDM, `installer -pkg`), dmg by hand
   target:
+    - target: pkg
+      arch: [arm64]
     - target: dmg
       arch: [arm64]
   extendInfo:
@@ -67,6 +71,12 @@ win:
     - "!**/node_modules/ical.js/**"
   icon: build-clinical/icon.ico
   artifactName: Verbatim-windows-${arch}.${ext}
+  # msi for managed deployment (Intune, SCCM, Group Policy), the exe by hand; both per machine (specs/006 research §1)
+  target:
+    - target: msi
+      arch: [x64]
+    - target: nsis
+      arch: [x64]
 linux:
   files:
     - out/**
@@ -79,5 +89,39 @@ linux:
   icon: build-clinical/icons
   executableName: verbatim
   artifactName: Verbatim-linux-${arch}.${ext}
+  # deb for managed deployment (apt), the AppImage by hand
+  target:
+    - target: deb
+      arch: [x64]
+    - target: AppImage
+      arch: [x64]
 dmg:
   title: Verbatim
+# IT deploys and upgrades Verbatim for every user of the computer (docs/it-deployment.md); clinicians never need admin
+msi:
+  perMachine: true
+  oneClick: false
+  # fixed for good: Windows Installer upgrades in place only while this stays the same
+  upgradeCode: E820C302-C7D2-5629-951C-1340E76BE655
+  createDesktopShortcut: false
+  runAfterFinish: false
+nsis:
+  oneClick: false
+  perMachine: true
+  allowElevation: true
+  allowToChangeInstallationDirectory: false
+  # no models-folder page (models download per user in setup); keeps the "old uninstaller failed" carry-on
+  include: build-clinical/installer-clinical.nsh
+  # never true: uninstalling would delete every consultation
+  deleteAppDataOnUninstall: false
+pkg:
+  installLocation: /Applications
+  allowAnywhere: false
+  allowCurrentUserHome: false
+  isRelocatable: false
+deb:
+  artifactName: verbatim_${version}_amd64.${ext}
+  maintainer: Verbatim IT support
+  category: Office
+  # the keystore (Secret Service) and the microphone (PulseAudio or PipeWire's pulse server)
+  depends: [libsecret-1-0, libpulse0, libnotify4, libnss3, libxss1, libxtst6, xdg-utils, libatspi2.0-0, libuuid1]

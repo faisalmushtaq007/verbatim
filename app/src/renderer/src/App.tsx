@@ -5,6 +5,7 @@ import { StartRecording } from './components/StartRecording'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { rememberScrollPositions } from './useScrollMemory'
 import { Onboarding } from './screens/Onboarding'
+import { ClinicalSetup } from './screens/ClinicalSetup'
 import { Note } from './screens/Note'
 import { Home } from './screens/Home'
 import { Settings } from './screens/Settings'
@@ -22,9 +23,24 @@ import { Folder } from './screens/Folder'
 import { AskRecordingWait, watchRecordingWait } from './askAvailability'
 import { useFolderRead } from './folders'
 import { isSettingsRoute } from '../../shared/routes'
-import type { LibrarySource, MeetingView, OnboardingPlan, SetupState } from '../../shared/types'
+import type { LibrarySource, MeetingView, OnboardingPlan, SetupState, SetupView } from '../../shared/types'
 import { IS_CLINICAL } from '../../shared/edition'
 import { ConsentHost } from './components/ConsentDialog'
+
+/** Verbatim's setup view; the default edition calls no hooks here (IS_CLINICAL is fixed at build time) */
+function useClinicalSetup(): SetupView | undefined {
+  if (!IS_CLINICAL) return undefined
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- the edition never changes while the app runs
+  const [view, setView] = useState<SetupView>()
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  useEffect(() => {
+    let active = true
+    const stop = window.yogurt.firstRun.onState(v => setView(v))
+    void window.yogurt.firstRun.state().then(v => { if (active) setView(cur => cur ?? v) })
+    return () => { active = false; stop() }
+  }, [])
+  return view
+}
 
 export function App() {
   const [setupFailed, setSetupFailed] = useState(false)
@@ -97,11 +113,14 @@ export function App() {
     return () => { active = false; stop() }
   }, [setupAttempt])
 
+  // Verbatim (feature 006): its own first-run setup, before anything else; recording waits for it
+  const firstRun = useClinicalSetup()
+  const clinicalSetupDue = IS_CLINICAL && !firstRun?.complete
   // first run: the intro and the questions still to ask; nothing on later launches
   const [plan, setPlan] = useState<OnboardingPlan>()
   useEffect(() => { void window.yogurt.onboarding.plan().then(setPlan, () => setPlan({ intro: false, steps: [] })) }, [])
   const firstRunDone = !!plan && !plan.intro && !plan.granola && plan.steps.length === 0
-  const ready = setup?.phase === 'ready' && firstRunDone
+  const ready = setup?.phase === 'ready' && firstRunDone && !clinicalSetupDue
   // the launch screen: up while Yogurt starts, and once it has shown, long enough to be seen
   // a later launch also waits for the models on disk to be checked
   const booted = !!setup && !!plan && !(setup.phase === 'checking' && firstRunDone)
@@ -235,13 +254,14 @@ export function App() {
   const startupError = !setup && setupFailed
   const launching = mac && !startupError && (!booted || holding)
   const boot = mac ? null : <BootScreen />
-  const starting = !setup || !plan || holding
+  const starting = !setup || !plan || holding || (IS_CLINICAL && !firstRun)
   const inWorkspace = !starting && ready
   const page = starting
     ? <><TitleBar />{startupError ? <ReadError testId="setup-read-error" retry={() => setSetupAttempt(n => n + 1)} /> : boot}</>
     : ready ? <Workspace route={route} meeting={meeting} folders={folders} go={go} back={settings || history.current.length ? back : undefined} forward={future.current.length ? forward : undefined} search={openSearch} shortcuts={openShortcuts} dismissDialogs={dismissDialogs}
         settingsSidebar={settings && <SettingsSidebar onFilter={setIndexSettings} focus={settingsFocus} go={go} back={back} />}
         collapsed={!settings && sidebarCollapsed} sidebarMotion={!settings && sidebarMotion} toggleSidebar={toggleSidebar}>{screen}</Workspace>
+    : clinicalSetupDue && firstRun ? <><TitleBar /><ClinicalSetup view={firstRun} download={setup} /></>
     : <><TitleBar />{setup.phase === 'checking' && firstRunDone ? boot : <Onboarding state={setup} plan={plan} onDone={() => setPlan({ intro: false, steps: [] })} />}</>
   return <AskRecordingWait value={recordingWait}>
     {mac && <MacLaunch active={launching} />}

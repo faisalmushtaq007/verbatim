@@ -32,3 +32,60 @@
   }
 }
 .wordmark-clinical { display: inline-flex; align-items: center; gap: .32em; flex: none; line-height: 1; font-weight: 650; letter-spacing: -.02em; color: var(--heading); }
+
+/* Verbatim's first-run setup (feature 006, screens/ClinicalSetup.tsx) */
+.vsetup { position: fixed; inset: 0; display: grid; place-items: center; padding: 56px 24px 24px; background: var(--bg); overflow: auto; }
+.vsetup-card { width: min(860px, 100%); background: var(--float); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-soft); }
+.vsetup-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 24px; border-bottom: 1px solid var(--line); }
+.vsetup-pilot { font-size: 12px; font-weight: 600; color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); border-radius: 999px; padding: 3px 10px; }
+.vsetup-body { display: grid; grid-template-columns: 220px 1fr; min-height: 420px; }
+.vsetup-steps { list-style: none; margin: 0; padding: 16px 10px; border-right: 1px solid var(--line); background: var(--chrome); border-bottom-left-radius: 14px; }
+.vsetup-steps button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border-radius: 8px; font-size: 14px; color: var(--ink); text-align: left; }
+.vsetup-steps button:disabled { color: var(--muted); cursor: default; }
+.vsetup-steps button[aria-current='step'] { background: var(--accent-soft); font-weight: 600; }
+.vsetup-steps button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.vsetup-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; border: 2px solid var(--line); }
+.vsetup-dot-passed { background: var(--status-live); border-color: var(--status-live); }
+.vsetup-dot-failed { background: var(--danger); border-color: var(--danger); }
+.vsetup-dot-skipped { background: var(--muted); border-color: var(--muted); }
+.vsetup-dot-stale, .vsetup-dot-running { border-color: var(--accent); }
+.vsetup-dot-running { animation: vsetup-pulse 1s ease-in-out infinite; }
+@keyframes vsetup-pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .vsetup-dot-running { animation: none; } }
+.vsetup-panel { padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; }
+.vsetup-title { font-size: 20px; font-weight: 650; color: var(--heading); letter-spacing: -.01em; }
+.vsetup-text { color: var(--written); line-height: 1.5; max-width: 56ch; }
+.vsetup-ok { color: var(--status-live); font-weight: 550; }
+.vsetup-note { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.vsetup-error { color: var(--danger); font-size: 13px; }
+.vsetup-problem { background: color-mix(in srgb, var(--danger) 8%, var(--float)); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; line-height: 1.45; }
+.vsetup-problem li { margin-left: 16px; list-style: disc; }
+.vsetup-fix { color: var(--written); font-size: 13px; }
+.vsetup-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.vsetup-primary, .vsetup-secondary { height: 34px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 14px; }
+.vsetup-primary { background: var(--primary); color: var(--primary-ink); }
+.vsetup-primary:hover:not(:disabled) { background: var(--primary-hover); }
+.vsetup-secondary { background: var(--control); color: var(--ink); }
+.vsetup-secondary:hover:not(:disabled) { background: var(--control-hover); }
+.vsetup-primary:disabled, .vsetup-secondary:disabled { opacity: .45; cursor: default; }
+.vsetup-primary:focus-visible, .vsetup-secondary:focus-visible, .vsetup-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.vsetup-link { align-self: flex-start; color: var(--accent); font-weight: 600; font-size: 13px; }
+.vsetup-progress { display: flex; flex-direction: column; gap: 6px; }
+.vsetup-bar { height: 8px; border-radius: 999px; background: var(--control); overflow: hidden; }
+.vsetup-bar span { display: block; height: 100%; background: var(--accent); transition: width var(--dur-base) var(--ease-out); }
+.vsetup-form { display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
+.vsetup-form label { font-size: 13px; font-weight: 600; color: var(--heading); }
+.vsetup-form input { height: 36px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; background: var(--bg); color: var(--ink); }
+.vsetup-form input:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+.vsetup-form input[aria-invalid] { border-color: var(--danger); }
+.vsetup-policy { width: 100%; border-collapse: collapse; font-size: 13px; }
+.vsetup-policy th, .vsetup-policy td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.vsetup-policy th { font-weight: 600; color: var(--heading); width: 30%; }
+.vsetup-policy td:nth-child(2) { color: var(--written); }
+.vsetup-badge { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.vsetup-badge-department { background: var(--accent-soft); color: var(--accent); }
+.vsetup-badge-default { background: var(--control); color: var(--muted); }
+.vsetup-check { display: flex; align-items: center; gap: 10px; font-weight: 550; color: var(--heading); }
+.vsetup-check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.vsetup-level { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.vsetup-quote { border-left: 3px solid var(--accent); padding: 6px 12px; color: var(--written); background: var(--card); border-radius: 0 8px 8px 0; }
