@@ -9,7 +9,9 @@ import { KeystoreUnavailable, type SafeStorageLike } from './protection/keys'
 import { fakeKeystore } from './protection/fakeKeystore'
 import { ConsentRequired, consentFor, consentTable, mayStart as consentMayStart, saveConsent, takePending as takePendingConsent } from './protection/consent'
 import { hookConsent } from './protection/consentIpc'
-import { purgeConsultation } from './protection/purge'
+import { purgeAudio, purgeConsultation } from './protection/purge'
+import { signedOff, signOff, signOffTable } from './protection/signoff'
+import { runRetention } from './protection/retention'
 import { createAudit, dbTail, refOf, type Audit, type AuditAction } from './protection/audit'
 import { auditKey } from './protection/state'
 import { loadPolicy } from './protection/policy'
@@ -793,6 +795,7 @@ app.whenReady().then(() => {
     onMeetingStart((m) => auditOf?.('recording.started', m.id))
     onMeetingStopSaved((m) => auditOf?.('recording.stopped', m.id))
     consentTable(store.db)
+    signOffTable(store.db)
     // the backstop under every start route: no consent, no capture
     setStartGuard((kind, id) => { if (!consentMayStart(store.db, kind, id)) throw new ConsentRequired() })
     // a new consultation's pending consent is saved against it once it exists
@@ -1221,7 +1224,33 @@ app.whenReady().then(() => {
   ipcMain.handle('notes:get', (_e, id: unknown) => (isId(id) ? notes.view(id) : undefined))
   const saveEdit = (id: unknown, side: unknown, md: unknown, revision: unknown): NoteSaveResult => {
     if (!isId(id) || typeof md !== 'string' || !Number.isSafeInteger(revision) || Number(revision) < 1 || (side !== 'mine' && side !== 'enhanced')) return { revision: Number(revision) || 0, status: 'failed', retained: false }
+    // clinical: a signed-off note is final (specs/002 FR-017)
+    if (IS_CLINICAL && signedOff(store.db, id)) return { revision: Number(revision), status: 'failed' } as NoteSaveResult
     return side === 'mine' ? notes.setMine(id, md, Number(revision)) : notes.setEnhanced(id, md, Number(revision))
+  }
+  if (IS_CLINICAL) {
+    const isAudioName = (n: string) => /\.(m4a|ogg|wav|opus)(\.enc)?$/i.test(n)
+    const deleteAudio = (id: string) => purgeAudio(id, { dirOf: meetingDir }, isAudioName)
+    ipcMain.handle('signoff:get', (_e, id: unknown) => (isId(id) ? signedOff(store.db, id) ?? null : null))
+    ipcMain.handle('signoff:sign', async (_e, id: unknown) => {
+      if (!isId(id) || !store.meeting(id) || activeMeeting()?.id === id) return null
+      const s = signOff(store.db, id, osUser())
+      auditOf?.('note.signed_off', id)
+      // the recording goes now; the transcript and the note stay until their retention period
+      if ((await deleteAudio(id)).length) auditOf?.('retention.audio_deleted', id)
+      win?.webContents.send('meetings:changed')
+      return s
+    })
+    // retention: before anything is shown at start, then hourly
+    const retain = () => runRetention({
+      db: store.db, policy: departmentPolicy, now: Date.now,
+      busy: (id) => activeMeeting()?.id === id || id === resumingId || stopSavePending(id),
+      deleteAudio, purge: (id) => purgeConsultation(id, { db: store.db, deleteMeeting: (m) => store.deleteMeeting(m), dirOf: meetingDir }),
+      audit: (action, id) => auditOf?.(action, id),
+    }).then((r) => { if (r.audio || r.consultations) { console.info('PROTECT', `retention: ${r.audio} recordings, ${r.consultations} consultations deleted`); win?.webContents.send('meetings:changed') } })
+      .catch((e) => console.error('PROTECT', 'retention failed', e))
+    void retain()
+    setInterval(() => void retain(), 60 * 60_000).unref()
   }
   ipcMain.handle('notes:set-mine', (_e, id: unknown, md: unknown, revision: unknown) => saveEdit(id, 'mine', md, revision))
   ipcMain.handle('notes:set-enhanced', (_e, id: unknown, md: unknown, revision: unknown) => saveEdit(id, 'enhanced', md, revision))

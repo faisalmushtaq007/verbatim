@@ -87,6 +87,11 @@ export type YogurtApi = {
     /** a start (new consultation) or a resume (meetingId) is waiting for consent */
     onNeeded(fn: (need: { start?: { title?: string; folderId?: string }; meetingId?: string }) => void): () => void
   }
+  /** clinical edition: note sign-off (reviewed and final; its recording is deleted) */
+  signOff: {
+    get(id: string): Promise<{ at: number; by: string } | null>
+    sign(id: string): Promise<{ at: number; by: string } | null>
+  }
   /** clinical edition: the audit log (Settings → Audit log) */
   audit: {
     status(): Promise<{ ok: boolean; entries: number; problem?: string }>

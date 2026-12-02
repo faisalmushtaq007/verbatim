@@ -80,3 +80,36 @@ export function WithdrawConsent({ id }: { id: string }) {
     </Modal>}
   </>
 }
+
+/** whether a note is signed off (clinical): editors go read-only, the Sign off button becomes a label */
+export function useSignedOff(id: string, clinical: boolean) {
+  const [signed, setSigned] = useState<{ at: number; by: string } | null>(null)
+  useEffect(() => {
+    if (!clinical) return
+    let on = true
+    void window.yogurt.signOff.get(id).then((s) => { if (on) setSigned(s) }, () => {})
+    return () => { on = false }
+  }, [id, clinical])
+  return [signed, setSigned] as const
+}
+
+/** "Sign off": the note is reviewed and final; its recording is deleted now */
+export function SignOffAction({ id, signed, onSigned }: { id: string; signed: { at: number; by: string } | null; onSigned(s: { at: number; by: string }): void }) {
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  if (signed) return <span data-testid="signed-off" className="settings-description">Signed off {new Date(signed.at).toLocaleDateString()}</span>
+  const sign = async () => {
+    setBusy(true)
+    try { const s = await window.yogurt.signOff.sign(id); if (s) { onSigned(s); setAsking(false) } } finally { setBusy(false) }
+  }
+  return <>
+    <button type="button" data-testid="sign-off" className="workspace-button" onClick={() => setAsking(true)}>Sign off</button>
+    {asking && <Modal testId="sign-off-dialog" role="alertdialog" title="Sign off this note?" busy={busy} onCancel={() => setAsking(false)}
+      description="This note is reviewed and final: it can no longer be edited here. Its recording will be deleted now.">
+      <div className="modal-actions">
+        <button data-testid="sign-off-confirm" type="button" disabled={busy} className="modal-button primary" onClick={() => void sign()}>Sign off</button>
+        <ModalClose data-dialog-cancel type="button" disabled={busy} className="workspace-button">Cancel</ModalClose>
+      </div>
+    </Modal>}
+  </>
+}

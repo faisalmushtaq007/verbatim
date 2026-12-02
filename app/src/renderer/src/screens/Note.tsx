@@ -45,7 +45,7 @@ import { FolderChip, FolderPicker, type FolderSuggestion } from '../components/F
 import { FolderName } from '../components/FolderDialogs'
 import { Swap } from '../components/Swap'
 import { StopIcon } from '../components/StopIcon'
-import { WithdrawConsent } from '../components/ConsentDialog'
+import { SignOffAction, useSignedOff, WithdrawConsent } from '../components/ConsentDialog'
 import { IS_CLINICAL } from '../../../shared/edition'
 
 const RECORDING_CONTROL_TREATMENT: 'neutral-icons' | 'accent-icons' | 'word' = 'neutral-icons'
@@ -74,6 +74,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   onResumeRequested?: () => void
 }) {
   const [meetingReadFailed, setMeetingReadFailed] = useState(false)
+  // clinical (specs/002): a signed-off note is final; the hook is harmless upstream (it never asks there)
+  const [signed, setSigned] = useSignedOff(id, IS_CLINICAL)
   const [notesReadFailed, setNotesReadFailed] = useState(false)
   const retryMeeting = useRef<() => void>(() => {})
   const retryNotes = useRef<() => void>(() => {})
@@ -416,6 +418,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
             </div>
             <div data-testid={recording ? 'rec-bar' : 'note-bar'} className="note-header-actions">
               {IS_CLINICAL && <WithdrawConsent id={m.id} />}
+              {IS_CLINICAL && !recording && m.state !== 'prepared' && <SignOffAction id={m.id} signed={signed} onSigned={setSigned} />}
               <div className="note-recorder-controls">
                 {recording && !finishing && <>
                   <LevelBars height={14} testId="note-wave" paused={!!m.paused} restOpacity={0.7} className={m.paused ? 'text-muted' : 'text-accent'} />
@@ -486,10 +489,11 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
           <div ref={panels} className="note-panels">
           <NoteReadingPane active={primary === 'notes'} summary={shown === 'enhanced'} generating={shown === 'enhanced' && ['waiting', 'rewriting', 'handoff', 'reset', 'streaming'].includes(summaryState)} resetting={shown === 'enhanced' && summaryState === 'reset'} writing={shown === 'enhanced' && summaryState === 'streaming'} scroll={readingScroll}>
                 {shown === 'mine' ? <Editor
+                  editable={!signed}
                   focus={primary === 'notes' && at?.ms === null ? at : undefined} testId="note-mine" label={t('My notes')} className="min-h-[40vh]" markdown={notes.mine} placeholder={t('You can add notes here to guide the summary.')}
                   onChange={(md) => { typing.current = true; const next = { ...current.current!, mine: md }; current.current = next; setNotes(next); mineSave.change(md) }}
                   onBlur={() => { typing.current = false; mineSave.flush() }}
-                /> : manualSummary && notes.status === 'idle' ? <ManualSummary disabled={!generation || !!generation.reason} onGenerate={requestRewrite} /> : <Enhanced key={id} presentation={summaryState} focus={primary === 'notes' && at?.ms === null ? at : undefined} notes={notes} disabled={starting} onChange={(md) => { setEditedHere(true); const next = { ...current.current!, enhanced: md }; current.current = next; setNotes(next); enhancedSave.change(md) }} onBlur={enhancedSave.flush} onRetry={requestRewrite} />}
+                /> : manualSummary && notes.status === 'idle' ? <ManualSummary disabled={!generation || !!generation.reason} onGenerate={requestRewrite} /> : <Enhanced key={id} presentation={summaryState} focus={primary === 'notes' && at?.ms === null ? at : undefined} notes={notes} disabled={starting || !!signed} onChange={(md) => { setEditedHere(true); const next = { ...current.current!, enhanced: md }; current.current = next; setNotes(next); enhancedSave.change(md) }} onBlur={enhancedSave.flush} onRetry={requestRewrite} />}
           </NoteReadingPane>
           {(primary === 'transcript' || transcriptVisited) && <section hidden={primary !== 'transcript'} id="note-transcript-panel" role="tabpanel" aria-labelledby="note-transcript-tab" className="note-content note-transcript-pane">
             <Transcript notice={recording && waitingForTranscript ? { kind: m.transcriptionState === 'manual' ? 'manual-call' : 'after-call' } :
