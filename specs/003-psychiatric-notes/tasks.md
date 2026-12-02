@@ -59,12 +59,12 @@ US1 note format · US2 no clinical judgement · US3 sources · US4 speaker roles
 **Goal**: the clinical draft uses the template, numbered role-labelled lines, sources, AU English.
 **Independent Test**: fake-model e2e shows the department's sections in order, "Not discussed" and "To be completed by clinician" where due.
 
-- [ ] T013 [P] [US1] Unit test `app/test/notes/psychPrompt.test.ts`: prompt lists the template sections in order (with subsections), numbers lines `L1…` with roles and `(suggested)`, numbers typed notes `N1…`, states the forbidden categories, the fixed texts, AU English, and the marker format
-- [ ] T014 [US1] Implement `app/src/main/notes/psychPrompt.ts` (`psychNotePrompt({ template, lines, notes, language })`, `numberLines(segments, roles)`)
-- [ ] T015 [US1] Clinical branch in `app/src/main/notes/enhance.ts`: where `enhancePrompt` is used for the final draft (~line 420), use `psychNotePrompt` when `IS_CLINICAL`, then `checkDraft`, then write `draft_sources` (T017); skip the "Next steps" follow-up for clinical drafts; keep long-consultation part summaries but number lines within parts
-- [ ] T016 [P] [US1] Implement `app/src/main/notes/auEnglish.ts` (US→AU spelling outside quotes; unknown drug-like word → `⟦check⟧` using a small AU generic-names list) and apply it in `checkDraft`; unit test `app/test/notes/auEnglish.test.ts`
-- [ ] T017 [US1] `draft_sources` table and writer in `app/src/main/notes/roles.ts` (or `sources.ts`): map `L<n>` → segment id and role, `N<n>` → typed-note range, rebuilt per draft
-- [ ] T018 [US1] Fake notes model: in `app/src/main/notes/fake.ts`, when the prompt is the psych prompt return a fixed psych draft with markers (sections, a "Not discussed", MSE "To be completed by clinician") for e2e
+- [X] T013 [P] [US1] Unit test `app/test/notes/psychPrompt.test.ts`: prompt lists the template sections in order (with subsections), numbers lines `L1…` with roles and `(suggested)`, numbers typed notes `N1…`, states the forbidden categories, the fixed texts, AU English, and the marker format
+- [X] T014 [US1] Implement `app/src/main/notes/psychPrompt.ts` (`psychNotePrompt({ template, lines, notes, language })`, `numberLines(segments, roles)`)
+- [X] T015 [US1] Clinical branch in `app/src/main/notes/enhance.ts`: where `enhancePrompt` is used for the final draft (~line 420), use `psychNotePrompt` when `IS_CLINICAL`, then `checkDraft`, then write `draft_sources` (T017); skip the "Next steps" follow-up for clinical drafts; keep long-consultation part summaries but number lines within parts
+- [X] T016 [P] [US1] Implement `app/src/main/notes/auEnglish.ts` (US→AU spelling outside quotes; unknown drug-like word → `⟦check⟧` using a small AU generic-names list) and apply it in `checkDraft`; unit test `app/test/notes/auEnglish.test.ts`
+- [X] T017 [US1] `draft_sources` table and writer in `app/src/main/notes/roles.ts` (or `sources.ts`): map `L<n>` → segment id and role, `N<n>` → typed-note range, rebuilt per draft
+- [X] T018 [US1] Fake notes model: in `app/src/main/notes/fake.ts`, when the prompt is the psych prompt return a fixed psych draft with markers (sections, a "Not discussed", MSE "To be completed by clinician") for e2e
 - [ ] T019 [P] [US1] E2E `app/e2e/clinical/notes/draft.spec.ts`: record (consent) → stop → summary shows the template headings in order, "Not discussed" and "To be completed by clinician"; no "Next steps" section
 
 ---

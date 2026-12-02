@@ -15,6 +15,7 @@ import { CLINICIAN_TO_COMPLETE, NOT_DISCUSSED, parseDraft, serializeDraft, type 
 import { flatSections, type NoteTemplate } from './noteTemplate'
 import { clinicianCertain, type LineRole } from './roles'
 import { unsupportedJudgements } from './judgementLexicon'
+import { auSpelling, unknownDrugLike } from './auEnglish'
 
 export type DraftLine = { text: string; role: LineRole }
 export type CheckContext = { template: NoteTemplate; lines: Map<string, DraftLine>; notes: Map<string, string> }
@@ -75,7 +76,8 @@ export function checkDraft(md: string, ctx: CheckContext): { md: string; result:
       const flags: Flag[] = st.flags.filter((f) => f === 'check')
       if (!sources.length) { flags.unshift('?'); result.unsourced++ }
       if (t.clinicianOnly && sources.length && overlap(st.text, sourceText) < PARAPHRASE_MIN && !flags.includes('check')) { flags.push('check'); result.check++ }
-      let text = st.text
+      let text = auSpelling(st.text)
+      if (unknownDrugLike(text).length && !flags.includes('check')) { flags.push('check'); result.check++ }
       const who = !t.clinicianOnly ? whose(sources, ctx) : undefined
       if (who && !attributed.test(text)) text = `${who} reports ${/^[A-Z][a-z]/.test(text) ? text[0].toLowerCase() + text.slice(1) : text}`
       kept.push({ text, sources, flags })

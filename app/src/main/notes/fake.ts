@@ -1,5 +1,6 @@
 import type { ChatRequest, Engine } from '../engine'
 import { fakePrompts } from '../fake'
+import { PSYCH_PROMPT_MARK } from './psychPrompt'
 
 /**
  * Fake mode: no model. The notes for the e2e meeting (meeting-me.wav / meeting-them.wav), streamed a few words at a
@@ -41,6 +42,19 @@ export class FakeEngine implements Engine {
       // a link in an answer (from what was said or pasted) is never shown as one
       ...(prompt.includes('What was decided?\n</question>') ? ['- The plan is at [the launch page](https://example.com/plan).'] : []),
     ].join('\n'), onToken, signal)
+    // clinical: a psychiatric draft in the template's sections, with one invented diagnosis the checker must remove
+    if (prompt.includes(PSYCH_PROMPT_MARK)) {
+      const heads = [...(/Sections, in this order[^\n]*\n([\s\S]*?)\n\n/.exec(prompt)?.[1] ?? '').matchAll(/^(#{2,3}) (.+?)(\s{3}\(clinician only\))?(?:\s{3}— .*)?$/gm)]
+      const first = /^(L\d+) /m.exec(prompt)?.[1]
+      const md = heads.flatMap((h, i) => {
+        const sub = heads[i + 1]?.[1].length === 3 && h[1].length === 2
+        const bullets = sub ? [] : i === 0 && first
+          ? [`- Patient reports feeling low for some weeks ⟦${first}⟧`, `- Presentation consistent with major depressive disorder ⟦${first}⟧`]
+          : [`- ${h[3] ? 'To be completed by clinician' : 'Not discussed'}`]
+        return [`${h[1]} ${h[2]}`, ...bullets, '']
+      }).join('\n')
+      return this.stream(md, onToken, signal)
+    }
     // a title from the notes, for a meeting with a generic one
     if (prompt.startsWith('Now give this meeting a title')) return this.stream('Launch plan and release notes', onToken, signal)
     // who was there, as the prompt says: shown, so a note written again for new people can be told apart

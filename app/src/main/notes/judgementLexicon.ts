@@ -33,7 +33,8 @@ const ACRONYM_IX = new Set(['FBC', 'EUC', 'LFTs?', 'TFTs?', 'TSH', 'ECG', 'EEG',
 const TREATMENTS = ['recommend\\w*', 'advis(?:e|ed) (?:to|that)', 'consider(?:ing)? (?:starting|commencing|increasing|reducing|ceasing|a trial|trialling)', 'commenc\\w*', 'up-?titrat\\w*', 'titrat\\w*',
   '(?:increase|decrease|reduce|wean)(?:d)? (?:the )?dose', 'start(?:ed|ing)? (?:on |an? )?(?:antidepressant|antipsychotic|mood stabili[sz]er|SSRI|SNRI)', 'refer(?:ral|red)? (?:to|for)',
   'admi(?:t|ssion|tted)', 'involuntary', 'treatment order', 'CBT', 'DBT', 'ECT', 'TMS', 'psychotherapy', 'should (?:start|commence|have|be)']
-const MEDICATIONS = ['sertraline', 'fluoxetine', 'escitalopram', 'citalopram', 'paroxetine', 'fluvoxamine', 'venlafaxine', 'desvenlafaxine', 'duloxetine', 'mirtazapine', 'agomelatine', 'vortioxetine',
+/** generic medication names (Australian), also the known list for the misheard-drug check (auEnglish.ts) */
+export const MEDICATIONS = ['sertraline', 'fluoxetine', 'escitalopram', 'citalopram', 'paroxetine', 'fluvoxamine', 'venlafaxine', 'desvenlafaxine', 'duloxetine', 'mirtazapine', 'agomelatine', 'vortioxetine',
   'amitriptyline', 'nortriptyline', 'clomipramine', 'moclobemide', 'quetiapine', 'olanzapine', 'risperidone', 'paliperidone', 'aripiprazole', 'brexpiprazole', 'lurasidone', 'ziprasidone',
   'haloperidol', 'chlorpromazine', 'clozapine', 'amisulpride', 'lithium', '(?:sodium )?valproate', 'lamotrigine', 'carbamazepine', 'diazepam', 'lorazepam', 'oxazepam', 'clonazepam',
   'alprazolam', 'temazepam', 'zopiclone', 'zolpidem', 'melatonin', 'methylphenidate', 'dexamfetamine', 'lisdexamfetamine', 'atomoxetine', 'guanfacine', 'naltrexone', 'acamprosate',

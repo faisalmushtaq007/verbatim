@@ -12,7 +12,9 @@ import { hookConsent } from './protection/consentIpc'
 import { purgeAudio, purgeConsultation } from './protection/purge'
 import { signedOff, signOff, signOffTable } from './protection/signoff'
 import { runRetention } from './protection/retention'
-import { rolesTables } from './notes/roles'
+import { effectiveRoles, rolesTables } from './notes/roles'
+import { saveSources, sourcesTable } from './notes/sources'
+import type { Numbered } from './notes/psychPrompt'
 import { createAudit, dbTail, refOf, type Audit, type AuditAction } from './protection/audit'
 import { auditKey } from './protection/state'
 import { loadPolicy } from './protection/policy'
@@ -70,7 +72,7 @@ import { fakeMeasure, fakeParakeetMeasure, fakeParakeetTry, measureParakeet, mea
 import { killStale, parakeetServerPath, vadModelPath, whisperServerPath } from './asr/server'
 import { asrKillSwitch, parakeetCovers } from './asr/parakeet'
 import { createRereads } from './asr/reread'
-import { openStore, type Store } from './store'
+import { openStore, type Segment, type Store } from './store'
 import { calendars, eventIds, matchesEvent, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
 import { createCalendarLinks } from './calendarLink'
 import { getCalendar } from './calendarLink/get'
@@ -800,6 +802,7 @@ app.whenReady().then(() => {
     consentTable(store.db)
     signOffTable(store.db)
     rolesTables(store.db)
+    sourcesTable(store.db)
     // the backstop under every start route: no consent, no capture
     setStartGuard((kind, id) => { if (!consentMayStart(store.db, kind, id)) throw new ConsentRequired() })
     // a new consultation's pending consent is saved against it once it exists
@@ -975,6 +978,9 @@ app.whenReady().then(() => {
     send: (v) => win?.webContents.send('notes:changed', v),
     // the notes are written: the meeting goes into the library for chat across meetings
     changed: () => { win?.webContents.send('meetings:changed'); void indexer.schedule() },
+    // clinical: a psychiatric note in the department's template, from the lines' roles (feature 003)
+    ...(IS_CLINICAL ? { clinical: (id: string, segs: Segment[]) => ({ template: departmentPolicy.noteTemplate, roles: effectiveRoles(store.db, id, segs),
+      saveSources: (n: Numbered, mine: string) => saveSources(store.db, id, n.lines, n.notes, mine) }) } : {}),
   })
   let finishing = false, discardUnsaved = false
   busyNow = () => !!activeMeeting() || queue.busy() || setup.state.phase === 'checking' || setup.state.phase === 'downloading'
