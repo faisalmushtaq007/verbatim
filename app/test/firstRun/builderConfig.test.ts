@@ -40,6 +40,7 @@ describe('clinical installers (electron-builder.clinical.yml)', () => {
     expect(cfg.mac.artifactName).toBe('Verbatim-mac-${arch}.${ext}')
     expect(cfg.linux.artifactName).toBe('Verbatim-linux-${arch}.${ext}')
     expect(cfg.deb.artifactName).toBe('verbatim_${version}_amd64.${ext}')
-    expect(cfg.deb.depends).toEqual(expect.arrayContaining(['libsecret-1-0', 'libpulse0']))
+    // it replaces electron-builder's list: Electron's own libraries must be there too, or the app can't start
+    expect(cfg.deb.depends).toEqual(expect.arrayContaining(['libgtk-3-0', 'libgbm1', 'libasound2', 'libnss3', 'libsecret-1-0', 'libpulse0']))
   })
 })
