@@ -54,7 +54,9 @@ export function downloadReason(err: unknown): ReasonCode {
   if (code === 'DOWNLOAD_HOST_REFUSED' || code === 'EGRESS_BLOCKED') return 'HOSTS_BLOCKED'
   if (/CERT|SELF_SIGNED|UNABLE_TO_VERIFY|certificate|TLS|SSL/i.test(String(code)) || /certificate|TLS|SSL/i.test(msg)) return 'TLS_FAILED'
   if (/stopped receiving data|stall/i.test(msg)) return 'DOWNLOAD_STALLED'
-  return 'HOSTS_BLOCKED'
+  // only a network failure means the hosts are out of reach; anything else (a helper missing or crashing) is not IT's network
+  if (/^(ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|UND_ERR_\w+)$/.test(String(code)) || /net::ERR_|fetch failed|getaddrinfo/i.test(msg)) return 'HOSTS_BLOCKED'
+  return 'MODELS_SETUP_FAILED'
 }
 
 /**
@@ -62,9 +64,9 @@ export function downloadReason(err: unknown): ReasonCode {
  * place and verified (the better notes model is never required, FR-011). 'running' while the download goes on.
  */
 export function modelsResult(s: SetupState, installed: Installed | undefined, now = Date.now()): StepResult | 'running' {
-  if (s.phase === 'error') return fail(now, s.reason ?? 'HOSTS_BLOCKED')
+  if (s.phase === 'error') return fail(now, s.reason ?? 'MODELS_SETUP_FAILED')
   if (s.phase !== 'ready') return 'running'
   if (installed?.asr && installed.llm) return ok(now)
-  if (s.notesError) return fail(now, s.notesReason ?? 'HOSTS_BLOCKED')
+  if (s.notesError) return fail(now, s.notesReason ?? 'MODELS_SETUP_FAILED')
   return 'running'
 }

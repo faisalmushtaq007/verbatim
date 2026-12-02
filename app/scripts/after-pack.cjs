@@ -1,9 +1,28 @@
+const { readdirSync, rmSync } = require('node:fs')
 const { join } = require('node:path')
 
+/**
+ * The clinical edition (Verbatim) never ships the AI apps relay. electron-builder's `extends` adds the clinical
+ * extraResources to the base ones instead of replacing them, so the base `resources/bin` copy (unfiltered) brings
+ * yogurt-mcp* along whenever it was built; it is removed here, before signing.
+ */
+function dropClinicalOnly(binDir) {
+  let names = []
+  try { names = readdirSync(binDir) } catch { return [] }
+  const gone = names.filter((n) => /^yogurt-mcp/.test(n))
+  for (const n of gone) rmSync(join(binDir, n), { recursive: true, force: true })
+  return gone
+}
+
 module.exports = async context => {
+  const clinical = context.packager?.appInfo?.id === 'au.verbatim.app'
   if (context.electronPlatformName === 'darwin') {
-    require('./mac-uuid.cjs').rewriteApp(join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`))
+    const app = join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`)
+    if (clinical) dropClinicalOnly(join(app, 'Contents', 'Resources', 'bin'))
+    require('./mac-uuid.cjs').rewriteApp(app)
   } else {
+    if (clinical) dropClinicalOnly(join(context.appOutDir, 'resources', 'bin'))
     await require('./linux-launcher.cjs')(context)
   }
 }
+module.exports.dropClinicalOnly = dropClinicalOnly

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
@@ -172,4 +172,17 @@ it('keeps the Linux launcher hook and leaves Windows alone', async () => {
 it('checks packaged UUIDs in both local and CI release paths', () => {
   expect(readFileSync(join(__dirname, '../scripts/release-mac.sh'), 'utf8')).toContain('node scripts/mac-uuid.cjs "$APP"')
   expect(readFileSync(join(__dirname, '../../.github/workflows/release.yml'), 'utf8')).toContain('node app/scripts/mac-uuid.cjs app/dist/mac-arm64/Yogurt.app')
+})
+
+it('drops the AI apps relay from a clinical (Verbatim) package only', async () => {
+  const pack = async (id: string) => {
+    const dir = temp()
+    mkdirSync(join(dir, 'resources', 'bin'), { recursive: true })
+    for (const f of ['yogurt-audio', 'yogurt-mcp', 'yogurt-mcp-relay', 'whisper-server']) writeFileSync(join(dir, 'resources', 'bin', f), 'x')
+    writeFileSync(join(dir, 'app'), 'original binary')
+    await afterPack({ electronPlatformName: 'linux', appOutDir: dir, packager: { executableName: 'app', appInfo: { id } } })
+    return readdirSync(join(dir, 'resources', 'bin')).sort()
+  }
+  expect(await pack('au.verbatim.app')).toEqual(['whisper-server', 'yogurt-audio'])
+  expect(await pack('so.yogurt.app')).toEqual(['whisper-server', 'yogurt-audio', 'yogurt-mcp', 'yogurt-mcp-relay'])
 })

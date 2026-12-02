@@ -58,6 +58,10 @@ describe('models step (research §3, FR-011)', () => {
     expect(downloadReason(Object.assign(new Error('refused'), { code: 'DOWNLOAD_HOST_REFUSED' }))).toBe('HOSTS_BLOCKED')
     expect(downloadReason(Object.assign(new Error('blocked'), { code: 'EGRESS_BLOCKED' }))).toBe('HOSTS_BLOCKED')
     expect(downloadReason(Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND', message: 'getaddrinfo ENOTFOUND' } }))).toBe('HOSTS_BLOCKED')
+    expect(downloadReason(new Error('net::ERR_CONNECTION_REFUSED'))).toBe('HOSTS_BLOCKED')
+    // not the network: a speech helper missing from the install must not send IT to the firewall
+    expect(downloadReason(new Error('whisper-server could not start: spawn /opt/Verbatim/resources/bin/whisper-server ENOENT'))).toBe('MODELS_SETUP_FAILED')
+    expect(downloadReason(new Error('something else'))).toBe('MODELS_SETUP_FAILED')
     expect(downloadReason(Object.assign(new TypeError('fetch failed'), { cause: { code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', message: 'unable to verify the first certificate' } }))).toBe('TLS_FAILED')
     expect(downloadReason(new Error('The download stopped receiving data. Check your internet connection and try again.'))).toBe('DOWNLOAD_STALLED')
   })

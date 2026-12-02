@@ -96,5 +96,6 @@ permissions change); a step that now fails returns the clinician to setup and re
 | `HOSTS_BLOCKED`, `TLS_FAILED`, `DOWNLOAD_STALLED` | See Network: allow the hosts, without TLS inspection, with a long enough proxy timeout |
 | `CHECKSUM` | Check again; if it repeats, something on the network is altering downloads |
 | `DISK_SPACE` | Free the stated space on the drive that holds the user's profile |
+| `MODELS_SETUP_FAILED` | Not the network: the speech or notes engine failed to start. Reinstall from the current installer; if it repeats, contact support with the summary |
 | `POLICY_INVALID` | Fix `policy.json`; the summary lists what is wrong. Defaults apply until then |
 

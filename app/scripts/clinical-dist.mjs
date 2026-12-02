@@ -4,9 +4,9 @@
 // Builds the clinical bundle (YOGURT_EDITION=clinical, with the build kind stamped in), packages, and writes SHA256SUMS.
 // Usage: node scripts/clinical-dist.mjs [--skip-build]
 import { spawnSync } from 'node:child_process'
-import { readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { builderArgs, builderEnv, buildKindOf, isArtefact, missingSigning, sha256Line } from './clinicalDistLib.mjs'
+import { builderArgs, builderEnv, buildKindOf, isArtefact, missingHelpers, missingSigning, sha256Line } from './clinicalDistLib.mjs'
 
 const root = join(import.meta.dirname, '..')
 const out = join(root, 'dist-clinical')
@@ -28,6 +28,12 @@ if (kind === 'release') {
 
 const env = { ...process.env, YOGURT_EDITION: 'clinical', VERBATIM_BUILD: kind }
 if (!process.argv.includes('--skip-build')) run('pnpm', ['run', 'build'], env)
+// an installer without its helpers installs and starts, but can never record or transcribe
+const noHelpers = platform === 'darwin' ? [] : missingHelpers(join(root, 'resources/bin'), platform, existsSync)
+if (noHelpers.length) {
+  console.error(`resources/bin is missing ${noHelpers.join(', ')}: build them first (node scripts/native.mjs, or drop --skip-build).`)
+  process.exit(1)
+}
 run('pnpm', ['exec', 'electron-builder', ...builderArgs(kind, platform)], builderEnv(kind, env))
 
 const artefacts = readdirSync(out).filter(isArtefact).sort()
