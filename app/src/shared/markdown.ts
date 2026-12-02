@@ -4,9 +4,12 @@
  * the enhanced notes, shown darker). JSON both ways keeps it pure, so it is tested without a browser.
  */
 export type Mark = { type: 'bold' | 'italic' | 'mine' | 'code' } | { type: 'link'; attrs: { href: string } }
+  /** clinical drafts (feature 003): a source or flag marker ⟦L3,L7⟧ / ⟦?⟧ / ⟦check⟧, shown as a chip; attrs keep it exact */
+  | { type: 'source'; attrs: { refs: string } }
 export type PMNode = { type: string; attrs?: Record<string, unknown>; content?: PMNode[]; text?: string; marks?: Mark[] }
 
-type Opts = { streaming?: boolean; inlineCode?: boolean }
+/** markers: read ⟦…⟧ as source chips (clinical edition only) */
+type Opts = { streaming?: boolean; inlineCode?: boolean; markers?: boolean }
 
 const HEADING = /^(#{1,3})\s+(.*)$/
 const ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/
@@ -44,6 +47,9 @@ function emphasisClose(text: string, d: string, from: number): number {
 }
 
 const sameMark = (a: Mark, b: Mark) => a.type === b.type && (a.type !== 'link' || (b.type === 'link' && a.attrs.href === b.attrs.href))
+  && (a.type !== 'source' || (b.type === 'source' && a.attrs.refs === b.attrs.refs))
+/** a draft marker's inside: sources (L3, N2) and flags (?, check) */
+const MARKER_AT = /^⟦((?:[LN]\d{1,5}|\?|check)(?:,(?:[LN]\d{1,5}|\?|check))*)⟧/
 
 /** A half-written tag at the very end of streamed text ("<mi", "</min") is hidden until it is whole */
 const PARTIAL_TAG = /<\/?(m(i(n(e)?)?)?)?$/
@@ -80,6 +86,12 @@ function inline(text: string, o: Opts, marks: Mark[] = []): PMNode[] {
         continue
       }
     }
+    if (o.markers && rest[0] === '⟦') {
+      const m = MARKER_AT.exec(rest)
+      if (m) { flush(); out.push({ type: 'text', text: chipText(m[1]), marks: [{ type: 'source', attrs: { refs: m[1] } }] }); i += m[0].length; continue }
+      // a marker still being written is hidden until it is whole
+      if (o.streaming && /^⟦[^⟧\n]*$/.test(rest)) break
+    }
     if (rest.startsWith('<mine>')) {
       const end = findClose(text, '</mine>', i + 6)
       if (end !== -1) { wrap(text.slice(i + 6, end), { type: 'mine' }); i = end + 7; continue }
@@ -115,6 +127,9 @@ function inline(text: string, o: Opts, marks: Mark[] = []): PMNode[] {
   flush()
   return out
 }
+
+/** what a chip shows: the sources ("L3 L7"), or the flag */
+export const chipText = (refs: string): string => refs.split(',').join(' ')
 
 function merge(out: PMNode[], n: PMNode) {
   const prev = out.at(-1)
@@ -159,6 +174,9 @@ export function mdToDoc(md: string, o: Opts = {}): PMNode {
       continue
     }
     stack = []
+    // the template version a clinical draft was written with: kept, never shown (a hidden chip)
+    const tpl = o.markers ? /^<!-- (template:[^>\n]{0,80}) -->$/.exec(line.trim()) : null
+    if (tpl) { content.push({ type: 'paragraph', content: [{ type: 'text', text: 'template', marks: [{ type: 'source', attrs: { refs: tpl[1] } }] }] }); continue }
     const h = HEADING.exec(line.trim())
     if (h) {
       const inner = inline(h[2], o)
@@ -196,6 +214,14 @@ function inlineMd(nodes: PMNode[] = []): string {
   let open: Mark[] = []
   for (const [index, n] of nodes.entries()) {
     if (n.type === 'hardBreak') { out += ' '; continue }
+    const source = n.marks?.find((m) => m.type === 'source')
+    if (source?.type === 'source') {
+      // a chip stands alone: whatever was open closes before it
+      for (let i = open.length - 1; i >= 0; i--) out += CLOSE[open[i].type](open[i])
+      open = []
+      out += source.attrs.refs.startsWith('template:') ? `<!-- ${source.attrs.refs} -->` : `⟦${source.attrs.refs}⟧`
+      continue
+    }
     const extent = (mark: Mark) => {
       let end = index + 1
       while (end < nodes.length && nodes[end].marks?.some(m => sameMark(m, mark))) end++

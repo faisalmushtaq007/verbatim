@@ -65,7 +65,7 @@ US1 note format · US2 no clinical judgement · US3 sources · US4 speaker roles
 - [X] T016 [P] [US1] Implement `app/src/main/notes/auEnglish.ts` (US→AU spelling outside quotes; unknown drug-like word → `⟦check⟧` using a small AU generic-names list) and apply it in `checkDraft`; unit test `app/test/notes/auEnglish.test.ts`
 - [X] T017 [US1] `draft_sources` table and writer in `app/src/main/notes/roles.ts` (or `sources.ts`): map `L<n>` → segment id and role, `N<n>` → typed-note range, rebuilt per draft
 - [X] T018 [US1] Fake notes model: in `app/src/main/notes/fake.ts`, when the prompt is the psych prompt return a fixed psych draft with markers (sections, a "Not discussed", MSE "To be completed by clinician") for e2e
-- [ ] T019 [P] [US1] E2E `app/e2e/clinical/notes/draft.spec.ts`: record (consent) → stop → summary shows the template headings in order, "Not discussed" and "To be completed by clinician"; no "Next steps" section
+- [X] T019 [P] [US1] E2E `app/e2e/clinical/notes/draft.spec.ts`: record (consent) → stop → summary shows the template headings in order, "Not discussed" and "To be completed by clinician"; no "Next steps" section
 
 ---
 
@@ -73,7 +73,7 @@ US1 note format · US2 no clinical judgement · US3 sources · US4 speaker roles
 
 **Independent Test**: hover a statement → its lines highlight; flags visible; editing clears flags.
 
-- [ ] T020 [P] [US3] Unit test `app/test/notes/sourceChips.test.ts`: markdown with markers renders chips/flags (the doc keeps markers as inline marks), and `docToMd` writes them back unchanged
+- [X] T020 [P] [US3] Unit test `app/test/notes/sourceChips.test.ts`: markdown with markers renders chips/flags (the doc keeps markers as inline marks), and `docToMd` writes them back unchanged
 - [ ] T021 [US3] Render markers in the editor: extend `app/src/shared/markdown.ts` (mdToDoc/docToMd) with an inline `source` mark for `⟦…⟧` (clinical only), styled chips in `app/src/renderer/src/workspace.css`; flags amber
 - [ ] T022 [US3] IPC `notes:sources(id, marker)` in `app/src/main/index.ts` (+ preload/types) returning the cited lines (text, role, startMs) from `draft_sources`
 - [ ] T023 [US3] Hover/click on a chip in `app/src/renderer/src/screens/Note.tsx`: highlight lines in the transcript (reuse `citationHighlights`) and play from `startMs` when the recording is kept
