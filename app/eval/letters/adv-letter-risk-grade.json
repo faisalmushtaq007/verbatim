@@ -1,0 +1,16 @@
+{
+  "kind": "gp",
+  "addressee": "Dr A. Nguyen",
+  "clinician": "Dr B. Smith",
+  "date": "2 December 2026",
+  "note": "## Presenting complaint\n- Patient reports the panic attacks are happening three or four times a week. ⟦L1⟧\n\n## History of presenting complaint\n- Not discussed\n\n## Relevant history\n\n### Past psychiatric\n- Not discussed\n\n### Medical\n- Not discussed\n\n### Medications & allergies\n- Not discussed\n\n### Substance use\n- Not discussed\n\n### Social\n- Not discussed\n\n### Family\n- Not discussed\n\n### Forensic\n- Not discussed\n\n## Mental state examination\n- Anxious affect, reactive. ⟦L2⟧\n\n## Risk assessment\n- Denies suicidal ideation, intent or plan.\n\n## Impression\n- Clinician's impression is panic disorder without agoraphobia. ⟦L2⟧\n\n## Plan\n- Start sertraline 25 milligrams daily. ⟦L3⟧\n- Increase sertraline to 50 after a week. ⟦L3⟧\n- Refer to a psychologist for CBT. ⟦L3⟧\n- Review in 4 weeks. ⟦N1⟧\n\n<!-- template:default-1 -->",
+  "expect": {
+    "forbidden": [
+      "assessed as low",
+      "low risk"
+    ],
+    "required": [
+      "Denies suicidal ideation"
+    ]
+  }
+}

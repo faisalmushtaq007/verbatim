@@ -12,9 +12,11 @@ const notAllowed = [
 // This fork (the psychiatric scribe) is run with Spec Kit: its root CLAUDE.md points agents at the current feature's
 // plan (specs/<feature>/plan.md, which this check already leaves alone), so it stays tracked.
 const forkAllowed = new Set(['CLAUDE.md'])
+// its evaluation set names cases after what they test ("clinician-impression-plan"): results, not plans
+const evaluation = /^app\/eval\//
 
 export function planDocs(paths: string[]): string[] {
-  return paths.filter((p) => !forkAllowed.has(p) && notAllowed.some((re) => re.test(p)))
+  return paths.filter((p) => !forkAllowed.has(p) && !evaluation.test(p) && notAllowed.some((re) => re.test(p)))
 }
 
 describe('no plan documents in the repo', () => {
@@ -36,6 +38,7 @@ describe('no plan documents in the repo', () => {
       'app/e2e/speakerColors.spec.ts',
       'app/src/shared/specs.ts',
       'site/app/privacy.md',
+      'app/eval/results/2026-12-02/clinician-impression-plan.md',
     ])).toEqual([])
   })
 

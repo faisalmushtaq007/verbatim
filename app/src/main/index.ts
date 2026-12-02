@@ -15,6 +15,8 @@ import { runRetention } from './protection/retention'
 import { applySuggestions, confirmAll, effectiveRoles, isTwoTrack, OTHER_ROLES, ROLES, rolesTables, setLineRole, setSpeakerRole, speakerKey, type LineRole, type OtherRole, type Role } from './notes/roles'
 import { suggestRoles } from './notes/roleSuggest'
 import { readSources, saveSources, sourcesTable } from './notes/sources'
+import { lettersTables } from './letters/store'
+import { createLetters, hookLetters } from './letters'
 import type { Numbered } from './notes/psychPrompt'
 import type { Llm } from './notes/enhance'
 import { createAudit, dbTail, refOf, type Audit, type AuditAction } from './protection/audit'
@@ -44,7 +46,7 @@ import { isAppRoute } from '../shared/routes'
 import { resumesNote } from '../shared/agendaNote'
 import { relaunchOptions, stripAppImageEnv } from './relaunch'
 import { capabilities, micListHelper, platformOf, supportedKinds } from '../shared/platform'
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, nativeTheme, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { basename, join } from 'node:path'
@@ -805,6 +807,7 @@ app.whenReady().then(() => {
     signOffTable(store.db)
     rolesTables(store.db)
     sourcesTable(store.db)
+    lettersTables(store.db)
     // the backstop under every start route: no consent, no capture
     setStartGuard((kind, id) => { if (!consentMayStart(store.db, kind, id)) throw new ConsentRequired() })
     // a new consultation's pending consent is saved against it once it exists
@@ -1299,15 +1302,25 @@ app.whenReady().then(() => {
       return n
     })
     // feature 003: each marker of the draft with the line or typed-note piece it cites (hover, click to the transcript)
-    ipcMain.handle('draft:sources', (_e, id: unknown) => {
-      if (!isId(id)) return []
+    const draftSourceViews = (id: string): DraftSourceView[] => {
       const segs = new Map(store.segments(id).map((x) => [x.id, x]))
       const mine = store.notes(id)?.mine ?? ''
       return readSources(store.db, id).flatMap((r): DraftSourceView[] => {
         if (r.segmentId != null) { const x = segs.get(r.segmentId); return x ? [{ marker: r.marker, text: x.text, role: r.role, startMs: x.startMs }] : [] }
         return r.noteFrom != null && r.noteTo != null ? [{ marker: r.marker, text: mine.slice(r.noteFrom, r.noteTo), role: r.role, startMs: null }] : []
       })
-    })
+    }
+    ipcMain.handle('draft:sources', (_e, id: unknown) => (isId(id) ? draftSourceViews(id) : []))
+    // feature 004: letters from the signed-off note; prose letters wait on the notes model queue like drafts
+    hookLetters(ipcMain, createLetters({
+      db: store.db, meeting: (id) => store.meeting(id), note: (id) => store.notes(id)?.enhanced, signedOff: (id) => signedOff(store.db, id),
+      policy: () => departmentPolicy, user: () => osUser(), audit: (action, id, counts) => auditOf?.(action, id, counts), draftSources: draftSourceViews,
+      run: (id, job) => new Promise((resolve, reject) => {
+        queue.enqueue(async (signal) => { try { resolve(await job(await model.llm(signal), signal)) } catch (e) { reject(e) } }, 'enhance', id).catch(reject)
+      }),
+      write: (data) => clipboard.write([new ClipboardItem({ 'text/plain': data.text, 'text/html': data.html })]),
+      changed: (id) => win?.webContents.send('letters:changed', id),
+    }), (id) => !!store.meeting(id))
     // the note says when its recording and the consultation will be deleted (T048)
     ipcMain.handle('retention:dates', async (_e, id: unknown) => {
       const m = isId(id) ? store.meeting(id) : undefined

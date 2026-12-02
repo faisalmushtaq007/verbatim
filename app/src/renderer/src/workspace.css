@@ -729,6 +729,22 @@
   color: #7A4B00; background: #FFF4DC; border: 1px solid #F1C46B; }
 @media (prefers-color-scheme: dark) { .unreviewed-banner { color: #F7D08A; background: #3A2A0A; border-color: #6B4E14; } }
 
+/* clinical letters (feature 004): over the note, the letters of this consultation */
+.letters-panel { position: absolute; inset: 0; z-index: 40; overflow: auto; padding: 56px max(24px, calc((100% - 760px) / 2)) 48px; background: var(--bg); }
+.letters-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.letters-head h2 { font-size: 20px; font-weight: 600; }
+.letters-new { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.letters-new select, .letters-new input { min-height: 30px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; }
+.letters-new input { flex: 1; min-width: 200px; }
+.letters-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
+.letters-item { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 12px; color: var(--muted); }
+.letters-item[aria-selected='true'] { color: var(--ink); border-color: var(--muted); }
+.letter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.letter-omitted { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding: 8px 12px; border-radius: 8px;
+  font-size: 13px; border: 1px solid var(--line); background: var(--card); }
+.letter-body { position: relative; }
+.source-card .letter-source-line { color: var(--muted); }
+
 /* clinical (feature 003): who said each line; a suggestion is muted until confirmed */
 .role-badge { appearance: none; margin-inline-end: 4px; padding: 0 6px; border-radius: 5px; font-size: 11px; line-height: 16px; vertical-align: 1px;
   color: var(--ink); background: var(--card); border: 1px solid var(--line); cursor: pointer; }

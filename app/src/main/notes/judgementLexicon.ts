@@ -25,7 +25,9 @@ const INFERENCE = ['consistent with', 'suggestive of', 'in keeping with', 'indic
 const RISK = [
   '(?:low|moderate|medium|high|very high|imminent|significant|elevated|minimal|chronic|acute)(?:\\s+\\w+){0,2}\\s+risk',
   'risk (?:is|was|remains|appears|assessed as|rated as|considered)(?:\\s+\\w+)?\\s+(?:low|moderate|medium|high|imminent|significant|elevated|minimal)',
-  'risk (?:level|rating|category|tier)']
+  'risk (?:level|rating|category|tier)',
+  // "risk is assessed as low", "risk judged to be moderate" (found writing letters, specs/004)
+  'risk (?:is |was |remains |has been )?(?:assessed|rated|considered|judged|estimated|deemed)(?: to be| as)? (?:low|moderate|medium|high|imminent|significant|elevated|minimal)']
 const TRIAGE = ['triage(?:d)?(?: category)?', 'ATS\\s*[1-5]', 'MHTS\\s*[A-G1-5]?', 'category [1-5]']
 const INVESTIGATIONS = ['blood tests?', 'FBC', 'EUC', 'LFTs?', 'TFTs?', 'TSH', 'ECG', 'EEG', 'MRI', 'CT (?:scan|brain|head)', 'urine drug screen', 'UDS', 'lithium level', 'serum level', 'pathology', 'imaging', 'neuropsych(?:ological)? (?:testing|assessment)']
 /** investigations written as acronyms: matched case-sensitively, so ordinary words never trip them */

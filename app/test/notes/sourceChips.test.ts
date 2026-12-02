@@ -45,4 +45,23 @@ describe('source chips', () => {
     const doc = mdToDoc('- Low mood ⟦L2,L', { markers: true, streaming: true })
     expect(JSON.stringify(doc)).not.toContain('⟦')
   })
+
+  it('letters (specs/004): S refs, the restored flag, prose sentences and the layout version', () => {
+    const letter = [
+      'Dear Dr A. Nguyen,',
+      '',
+      '### Plan',
+      '- Refer to a psychologist for CBT ⟦S11,restored⟧',
+      '',
+      'Low mood for two months. ⟦S1⟧ Worse after moving house. ⟦S2,check⟧',
+      '',
+      '<!-- letter:gp-1 -->',
+    ].join('\n')
+    const doc = mdToDoc(letter, { markers: true })
+    expect(chips(doc)).toEqual([
+      { text: 'S11 restored', refs: 'S11,restored' }, { text: 'S1', refs: 'S1' }, { text: 'S2 check', refs: 'S2,check' },
+      { text: 'template', refs: 'letter:gp-1' },
+    ])
+    expect(docToMd(doc)).toBe(letter)
+  })
 })
