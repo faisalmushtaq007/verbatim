@@ -17,7 +17,7 @@ function notesOf(store: Pick<Store, 'notes'>, id: string, side: unknown) {
  * Copy and export. The window only says which meeting and which side; the text is built here from what is saved,
  * and the file goes where the save dialog says, never to a path the window made up.
  */
-export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segments'>; window: () => BrowserWindow | undefined; includeRecordingCredit: () => boolean }) {
+export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segments'>; window: () => BrowserWindow | undefined; includeRecordingCredit: () => boolean; /** clinical: audit (specs/002) */ copied?: (id: string) => void }) {
   ipcMain.handle('share:app-link', (event, x: unknown, y: unknown) => {
     const win = d.window()
     if (process.platform !== 'darwin' || !win || win.isDestroyed() || win.webContents !== event.sender || event.senderFrame !== event.sender.mainFrame) return false
@@ -40,7 +40,7 @@ export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segment
     if (!data.text.trim()) return 'nothing'
     try {
       await clipboard.write([new ClipboardItem({ 'text/plain': data.text, 'text/html': data.html })])
-      return 'copied'
+      { d.copied?.(id); return 'copied' }
     } catch (err) {
       console.error('copy failed', err)
       return 'failed'

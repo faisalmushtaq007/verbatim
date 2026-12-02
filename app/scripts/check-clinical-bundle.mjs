@@ -55,6 +55,7 @@ const files = (dir) => {
   return out
 }
 const problems = []
+let encryptedDriver = false
 const allowed = (file, marker) => ALLOW.some(([re, m]) => m === marker && re.test(file.replaceAll('\\', '/')))
 
 function scanText(file, text) {
@@ -83,11 +84,15 @@ for (const f of files(out)) {
 const allJs = files(out).filter((f) => f.endsWith('.js')).map((f) => readFileSync(f, 'utf8')).join('\n')
 // __BUILD_ID__ is `<sha>-clinical` only in a YOGURT_EDITION=clinical build (electron.vite.config.ts); Settings shows it
 if (!/-clinical["']/.test(allJs)) problems.push('out/: not a clinical build (run pnpm build:clinical)')
+// feature 002: the clinical bundle carries patient data protection (consent gate, encrypted store, audit)
+for (const marker of ['consent:record', 'better-sqlite3-multiple-ciphers', 'audit.integrity_failed', 'signoff:sign'])
+  if (!allJs.includes(marker)) problems.push(`out/: patient data protection missing (no "${marker}")`)
 
 if (dist) {
   for (const f of files(dist)) {
     const rel = relative(dist, f).replaceAll('\\', '/')
     if (FORBIDDEN_FILES.some((re) => re.test(basename(f)))) problems.push(`${rel}: helper must not ship in the clinical edition`)
+    if (/better-sqlite3-multiple-ciphers\/.*\.node$/.test(rel)) encryptedDriver = true
     for (const d of FORBIDDEN_MODULE_DIRS) if (rel.includes(`node_modules/${d}/`)) problems.push(`${rel}: package ${d} must not ship`)
     // the packages inside the app's archive too
     if (basename(f) === 'app.asar') {
@@ -102,6 +107,8 @@ if (dist) {
     }
   }
 }
+
+if (dist && !encryptedDriver) problems.push(`${dist}: the encrypted database driver (better-sqlite3-multiple-ciphers .node) is missing`)
 
 if (problems.length) {
   console.error(`clinical bundle check failed (${problems.length}):\n` + [...new Set(problems)].join('\n'))

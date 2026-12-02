@@ -121,7 +121,7 @@ names only from `DOWNLOAD_HOSTS`.
 - [X] T044 [US2] Implement `app/src/main/egress/allowlistedFetch.ts`: `allowlistedFetch(inner: Fetch): Fetch` per contracts/model-downloads.md and data-model.md `DownloadRequest` (first URL ∈ `CATALOG_URLS`, manual redirects ≤ `MAX_REDIRECTS`, each hop `https:` + `isDownloadHost`, strip app headers except `Range`, add permit header, run inner inside `withDownloadPermit`); export `DownloadHostRefused`
 - [X] T045 [US2] In `app/src/main/index.ts` (~line 243) wrap the real fetch in clinical: `downloadDeps(allowlistedFetch(proxyAwareFetch({...})))`; keep `proxySwitches` and `trustSystemCertificates` as upstream; set a generic User-Agent on the `net.fetch` path in clinical
 - [X] T046 [US2] Map `DownloadHostRefused` in `app/src/main/setup.ts` error classification (~line 89) to a plain-language state "Download blocked by network settings — ask IT to allow model downloads" naming the model; strings via `app/src/shared/i18n` (FR-006)
-- [ ] T047 [US2] Show installed models (catalog id + version) in About: extend `app/src/renderer/src/components/AboutYogurt.tsx` and the IPC it uses to list verified models from `<userData>/models` `.ok` markers
+- [X] T047 [US2] Show installed models (catalog id + version) in About: extend `app/src/renderer/src/components/AboutYogurt.tsx` and the IPC it uses to list verified models from `<userData>/models` `.ok` markers — done in Settings → General instead (About is hidden in clinical): `setup:models` IPC, `src/shared/installedModels.ts`
 
 **Checkpoint**: T039–T043 pass; setup in clinical behaves like upstream.
 

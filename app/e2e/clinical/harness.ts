@@ -48,6 +48,8 @@ export async function consultation(app: ElectronApplication, page: Page, heard =
   await fake(app, 'signals', { micApps: [], events: [] })
   await fake(app, 'signals', { micApps: [zoom], events: [] })
   await (await windowOf(app, '#prompt')).getByTestId('prompt-take-notes').click()
+  // feature 002: consent first (the clinician records it for everyone present)
+  await recordConsent(page)
   await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
   await page.getByRole('tab', { name: 'Transcript', exact: true }).click()
   await expect(page.getByTestId('transcript-line').filter({ hasText: heard })).toBeVisible({ timeout: 30_000 })
@@ -61,4 +63,17 @@ export async function copySummary(page: Page) {
   await page.locator('.note-header').getByRole('button', { name: 'Share', exact: true }).locator('svg').click()
   await page.getByTestId('share-copy-summary').click()
   await expect(page.getByTestId('share-said')).toHaveText('Copied')
+}
+
+/** the consent dialog (feature 002): the patient agreed verbally, plus anyone else given */
+export async function recordConsent(page: Page, others: Array<{ role: string; agreed?: boolean }> = []) {
+  const dialog = page.getByTestId('consent-dialog')
+  await expect(dialog).toBeVisible()
+  for (const o of others) {
+    await dialog.getByTestId('consent-add').click()
+    const row = dialog.getByTestId('consent-person').last()
+    await row.getByTestId('consent-role').selectOption(o.role)
+    if (o.agreed === false) await row.getByTestId('consent-agreed').selectOption('no')
+  }
+  await dialog.getByTestId('consent-save').click()
 }

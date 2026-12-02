@@ -47,6 +47,8 @@ export type YogurtApi = {
     /** called with each change; returns the way to stop listening */
     onState(cb: (s: SetupState) => void): () => void
     retry(): Promise<void>
+    /** the models this computer uses, by name (Settings) */
+    models(): Promise<import('./installedModels').InstalledModel[]>
     skipUpgrade(): Promise<void>
     downloadUpgrade(): Promise<void>
     removeUpgrade(): Promise<void>
@@ -76,6 +78,27 @@ export type YogurtApi = {
     endDrag(): void
     /** the resting pill size, keeping its right edge fixed */
     size(w: number, h: number): void
+  }
+  /** clinical edition: consent before recording (specs/002-patient-data-protection) */
+  consent: {
+    wording(): Promise<{ text: string; version: string }>
+    record(x: { persons: ConsentPersonInput[]; meetingId?: string; start?: { title?: string; folderId?: string } }): Promise<{ ok: true; start?: StartResult } | { ok: false; error: string }>
+    withdraw(id: string): Promise<'withdrawn' | 'missing'>
+    /** a start (new consultation) or a resume (meetingId) is waiting for consent */
+    onNeeded(fn: (need: { start?: { title?: string; folderId?: string }; meetingId?: string }) => void): () => void
+  }
+  /** clinical edition: note sign-off (reviewed and final; its recording is deleted) */
+  signOff: {
+    get(id: string): Promise<{ at: number; by: string } | null>
+    sign(id: string): Promise<{ at: number; by: string } | null>
+    /** when this consultation's recording (null: none left) and the consultation itself will be deleted */
+    retention(id: string): Promise<{ audioUntil: number | null; keptUntil: number } | null>
+  }
+  /** clinical edition: the audit log (Settings → Audit log) */
+  audit: {
+    status(): Promise<{ ok: boolean; entries: number; problem?: string }>
+    /** dates as YYYY-MM-DD, both optional */
+    export(range: { from?: string; to?: string }): Promise<{ ok: boolean; integrity?: boolean; path?: string }>
   }
   meetings: {
     /** consumes the initial recording reminder once, never on Resume */
@@ -430,7 +453,9 @@ export type { CalEvent, CalendarSource, CalendarStatus } from '../main/calendar'
 /** Calendar occurrence with its saved note, if one exists. No inferred or sample meetings. */
 export type AgendaEvent = CalEvent & { note?: { id: string; state: Meeting['state']; source?: string } }
 /** Start notes: the meeting's id, or why it didn't start (gone: the event left the calendar) */
-export type StartResult = { id: string; alreadyRecording?: true; resumeRequested?: true } | { error: 'gone' | 'failed' }
+export type ConsentPersonInput = { role: 'patient' | 'carer' | 'interpreter' | 'student' | 'other'; consented: boolean; method: 'verbal' | 'written' }
+/** consent: the clinical edition is asking for consent first (specs/002); recording starts once it is saved */
+export type StartResult = { id: string; alreadyRecording?: true; resumeRequested?: true } | { error: 'gone' | 'failed' | 'consent' }
 /** one meeting found: parts is a piece of its notes or transcript, hit on the words matched */
 export type SearchResult = {
   meetingId: string; title: string; startedAt: number; attendees: Person[]; folder?: Pick<Folder, 'id' | 'name' | 'color'>

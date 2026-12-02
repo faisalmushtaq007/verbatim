@@ -23,6 +23,8 @@ import { AskRecordingWait, watchRecordingWait } from './askAvailability'
 import { useFolderRead } from './folders'
 import { isSettingsRoute } from '../../shared/routes'
 import type { LibrarySource, MeetingView, OnboardingPlan, SetupState } from '../../shared/types'
+import { IS_CLINICAL } from '../../shared/edition'
+import { ConsentHost } from './components/ConsentDialog'
 
 export function App() {
   const [setupFailed, setSetupFailed] = useState(false)
@@ -248,6 +250,7 @@ export function App() {
       {inWorkspace && searching && <Search inSettings={settings} folder={folder} folders={folders} onOpen={open} onNavigate={go} onShortcuts={openShortcuts} onSettingsChange={() => setSettingsRevision((v) => v + 1)} onClose={() => setSearching(false)} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={settings ? undefined : toggleSidebar} />}
       {inWorkspace && shortcuts && <Shortcuts onClose={() => setShortcuts(false)} />}
       {inWorkspace && <TrashToast go={go} />}
+      {IS_CLINICAL && <ConsentHost />}
     </div>
   </AskRecordingWait>
 }

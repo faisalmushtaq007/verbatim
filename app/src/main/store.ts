@@ -214,8 +214,9 @@ function companionTables(db: DatabaseSync) {
 export class Store {
   /** public only so tests can poke at tables */
   readonly db: DatabaseSync
-  constructor(file: string) {
-    this.db = new DatabaseSync(file)
+  /** open: how the database is opened (the clinical edition passes the encrypted one, protection/db.ts) */
+  constructor(file: string, open: (file: string) => DatabaseSync = (f) => new DatabaseSync(f)) {
+    this.db = open(file)
     this.db.exec(`
       PRAGMA journal_mode = WAL;
       PRAGMA foreign_keys = ON;
@@ -914,4 +915,4 @@ export class Store {
   }
 }
 
-export function openStore(file: string): Store { return new Store(file) }
+export function openStore(file: string, open?: (file: string) => DatabaseSync): Store { return new Store(file, open) }

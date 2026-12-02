@@ -21,6 +21,7 @@ const api: YogurtApi = {
       return () => { ipcRenderer.removeListener('setup:state', on) }
     },
     retry: () => ipcRenderer.invoke('setup:retry'),
+    models: () => ipcRenderer.invoke('setup:models'),
     skipUpgrade: () => ipcRenderer.invoke('setup:skip-upgrade'),
     downloadUpgrade: () => ipcRenderer.invoke('setup:download-upgrade'),
     removeUpgrade: () => ipcRenderer.invoke('setup:remove-upgrade'),
@@ -63,6 +64,22 @@ const api: YogurtApi = {
     drag: (dx, dy) => { ipcRenderer.send('widget:drag', dx, dy) },
     endDrag: () => { ipcRenderer.send('widget:drag-end') },
     size: (w, h) => { ipcRenderer.send('widget:size', w, h) },
+  },
+  // clinical edition (specs/002-patient-data-protection): consent before recording
+  consent: {
+    wording: () => ipcRenderer.invoke('consent:wording'),
+    record: (x) => ipcRenderer.invoke('consent:record', x),
+    withdraw: (id) => ipcRenderer.invoke('consent:withdraw', id),
+    onNeeded: (fn) => { const f = (_e: unknown, need: { start?: { title?: string; folderId?: string }; meetingId?: string }) => fn(need); ipcRenderer.on('consent:needed', f); return () => { ipcRenderer.off('consent:needed', f) } },
+  },
+  signOff: {
+    get: (id) => ipcRenderer.invoke('signoff:get', id),
+    sign: (id) => ipcRenderer.invoke('signoff:sign', id),
+    retention: (id) => ipcRenderer.invoke('retention:dates', id),
+  },
+  audit: {
+    status: () => ipcRenderer.invoke('audit:status'),
+    export: (range) => ipcRenderer.invoke('audit:export', range),
   },
   meetings: {
     takeRecordingReminder: () => ipcRenderer.invoke('meetings:take-recording-reminder'),
