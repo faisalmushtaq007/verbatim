@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseDraft, serializeDraft, stripMarkers } from '../../src/shared/draftMarkers'
+import { outgoingDraft, parseDraft, serializeDraft, stripMarkers } from '../../src/shared/draftMarkers'
 
 const md = `## Presenting complaint
 - Patient reports low mood for six weeks ⟦L3,L7⟧
@@ -37,5 +37,11 @@ describe('draft markers (contracts/draft-markers.md)', () => {
 
   it('ignores junk inside markers and keeps clinical brackets', () => {
     expect(parseDraft('## A\n- Sertraline [sic] 50 mg ⟦L1,X9,⟧')[0].statements[0]).toEqual({ text: 'Sertraline [sic] 50 mg', sources: ['L1'], flags: [] })
+  })
+
+  it('letters (specs/004): S refs and restored read; markers and the layout comment never copied', () => {
+    expect(parseDraft('### Plan\n- Refer for CBT ⟦S11,restored⟧')[0].statements[0]).toEqual({ text: 'Refer for CBT', sources: ['S11'], flags: ['restored'] })
+    const out = outgoingDraft('Dear Dr A,\n\n### Plan\n- Refer for CBT ⟦S11,restored⟧\n\n<!-- letter:gp-1 -->', false)
+    expect(out).toBe('UNREVIEWED DRAFT — not checked by the clinician\n\nDear Dr A,\n\n### Plan\n- Refer for CBT')
   })
 })

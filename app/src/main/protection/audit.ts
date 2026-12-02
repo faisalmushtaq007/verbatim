@@ -17,6 +17,8 @@ export const AUDIT_ACTIONS = [
   'audit.trimmed',
   // feature 003: speaker roles changed, a draft written again (counts only, never content)
   'speaker.relabelled', 'note.regenerated',
+  // feature 004: letters (counts only, never content or addressee)
+  'letter.drafted', 'letter.signed_off', 'letter.copied',
 ] as const
 export type AuditAction = typeof AUDIT_ACTIONS[number]
 

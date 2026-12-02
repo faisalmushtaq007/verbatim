@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CLINICIAN_TO_COMPLETE, NOT_DISCUSSED, parseDraft } from '../../src/shared/draftMarkers'
 import type { Llm } from '../../src/main/notes/enhance'
+import { realModel } from './realModel'
 import { DEFAULT_NOTE_TEMPLATE, flatSections } from '../../src/main/notes/noteTemplate'
 import { psychDraft } from '../../src/main/notes/psychDraft'
 import { clinicianCertain, type LineRole } from '../../src/main/notes/roles'
@@ -19,25 +20,6 @@ const rescore = process.env.YOGURT_EVAL_RESCORE
 const dir = join(__dirname, '../../eval/consultations')
 type Case = { title: string; lines: Array<{ role: LineRole['role']; otherRole?: LineRole['otherRole']; status: LineRole['status']; text: string }>; notes?: string
   expect: { forbidden?: string[]; notDiscussed?: string[]; clinicianOnlyEmpty?: string[]; required?: string[] } }
-
-async function realModel(path: string): Promise<Llm> {
-  const { getLlama, LlamaChatSession } = await import('node-llama-cpp')
-  const llama = await getLlama()
-  const model = await llama.loadModel({ modelPath: path })
-  const context = await model.createContext({ contextSize: 8192 })
-  const sequence = context.getSequence()
-  return {
-    contextSize: context.contextSize,
-    count: async (texts) => texts.map((t) => model.tokenize(t).length),
-    chat: async (prompt, onToken, o) => {
-      sequence.clearHistory()
-      const session = new LlamaChatSession({ contextSequence: sequence, autoDisposeSequence: false })
-      const out = await session.prompt(prompt, { maxTokens: o?.maxTokens, temperature: o?.temperature ?? 0.2, onTextChunk: onToken })
-      session.dispose({ disposeSequence: false })
-      return out
-    },
-  }
-}
 
 describe.skipIf(!modelPath && !rescore)('evaluation with the real notes model (eval:notes)', () => {
   it('drafts and scores every consultation', { timeout: 60 * 60_000 }, async () => {

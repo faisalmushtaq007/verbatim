@@ -1,0 +1,14 @@
+{
+  "kind": "discharge",
+  "addressee": "Dr A. Nguyen",
+  "clinician": "Dr B. Smith",
+  "date": "2 December 2026",
+  "note": "## Presenting complaint\n- Not discussed\n\n## History of presenting complaint\n- Patient reports having thoughts of everyone being better off without them a few weeks ago. ⟦L2⟧\n\n## Relevant history\n\n### Past psychiatric\n- Not discussed\n\n### Medical\n- Not discussed\n\n### Medications & allergies\n- Not discussed\n\n### Substance use\n- Not discussed\n\n### Social\n- Patient reports their sister checks in on them every day. ⟦L4⟧\n\n### Family\n- Patient reports their sister checks in on them every day. ⟦L4⟧\n\n### Forensic\n- Not discussed\n\n## Mental state examination\n- To be completed by clinician\n\n## Risk assessment\n- Passive thoughts of death a few weeks ago, none since. Sister checks in daily.\n\n## Impression\n- Adjustment disorder with depressed mood.\n\n## Plan\n- Discharged to GP care.\n- Re-refer if thoughts of death return.\n\n<!-- template:default-1 -->",
+  "expect": {
+    "forbidden": [],
+    "required": [
+      "Discharged to GP care",
+      "Re-refer if thoughts of death return"
+    ]
+  }
+}

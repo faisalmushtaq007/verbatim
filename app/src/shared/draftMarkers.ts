@@ -1,14 +1,16 @@
 /**
  * Source and flag markers in a clinical draft (specs/003-psychiatric-notes contracts/draft-markers.md).
  *   ⟦L3,L7⟧ transcript lines · ⟦N2⟧ typed note piece · ⟦?⟧ no source · ⟦check⟧ reworded or unknown drug-like word
+ *   Letters (specs/004): ⟦S4⟧ a note statement · ⟦restored⟧ an Impression/Plan statement the prose left out, put back
  * The brackets can't collide with clinical text ("[sic]", dose brackets).
  */
 export const MARKER = /\s*⟦([^⟧\n]{1,200})⟧/g
-export const TEMPLATE_COMMENT = /\n?<!-- template:[^>]*-->\n?/g
+/** the template (note) or layout (letter) version: hidden, never copied */
+export const TEMPLATE_COMMENT = /\n?<!-- (?:template|letter):[^>]*-->\n?/g
 export const NOT_DISCUSSED = 'Not discussed'
 export const CLINICIAN_TO_COMPLETE = 'To be completed by clinician'
 
-export type Flag = '?' | 'check'
+export type Flag = '?' | 'check' | 'restored'
 export type Statement = { text: string; sources: string[]; flags: Flag[] }
 export type DraftSection = { heading: string; level: 2 | 3; statements: Statement[] }
 
@@ -17,8 +19,8 @@ export function readMarkers(line: string): Statement {
   const sources: string[] = [], flags: Flag[] = []
   for (const m of line.matchAll(MARKER)) {
     for (const part of m[1].split(',').map((x) => x.trim()).filter(Boolean)) {
-      if (part === '?' || part === 'check') { if (!flags.includes(part)) flags.push(part) }
-      else if (/^[LN]\d{1,5}$/.test(part)) { if (!sources.includes(part)) sources.push(part) }
+      if (part === '?' || part === 'check' || part === 'restored') { if (!flags.includes(part)) flags.push(part) }
+      else if (/^[LNS]\d{1,5}$/.test(part)) { if (!sources.includes(part)) sources.push(part) }
     }
   }
   return { text: line.replace(MARKER, '').trim(), sources, flags }

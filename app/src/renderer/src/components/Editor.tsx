@@ -3,7 +3,7 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import { Mark } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
-import { docToMd, mdToDoc } from '../../../shared/markdown'
+import { docToMd, hiddenRef, mdToDoc } from '../../../shared/markdown'
 import { citationTargetIndex } from '../../../shared/citations'
 import { EditorToolbar } from './EditorToolbar'
 import { inkKey, StreamingInk } from '../streamingInk'
@@ -29,8 +29,9 @@ const Source = Mark.create({
   parseHTML: () => [{ tag: 'span[data-source]' }],
   renderHTML: ({ HTMLAttributes }) => {
     const refs = String(HTMLAttributes.refs ?? '')
-    const flag = refs.split(',').some((r) => r === '?' || r === 'check')
-    return ['span', { 'data-source': refs, 'data-testid': refs.startsWith('template:') ? undefined : 'source-chip', class: refs.startsWith('template:') ? 'source-template' : `source-chip${flag ? ' source-flag' : ''}`, contenteditable: 'false' }, 0]
+    const flag = refs.split(',').some((r) => r === '?' || r === 'check' || r === 'restored')
+    const hidden = hiddenRef(refs)
+    return ['span', { 'data-source': refs, 'data-testid': hidden ? undefined : 'source-chip', class: hidden ? 'source-template' : `source-chip${flag ? ' source-flag' : ''}`, contenteditable: 'false' }, 0]
   },
 })
 
@@ -41,7 +42,7 @@ function clearEditedMarkers(editor: NonNullable<ReturnType<typeof useEditor>>): 
   const ranges: Array<[number, number]> = []
   $from.parent.forEach((node, offset) => {
     const m = node.marks.find((x) => x.type.name === 'source')
-    if (!m || String(m.attrs.refs).startsWith('template:')) return
+    if (!m || hiddenRef(String(m.attrs.refs))) return
     let from = start + offset
     // the space before a chip goes with it
     const before = editor.state.doc.textBetween(Math.max(start, from - 1), from)

@@ -108,6 +108,22 @@ export type YogurtApi = {
     confirmAll(id: string): Promise<number>
     onChanged(fn: (meetingId: string) => void): () => void
   }
+  /** clinical edition (feature 004): letters from a signed-off note; the main process builds and checks every text */
+  letters: {
+    list(meetingId: string): Promise<LetterView[]>
+    create(meetingId: string, kind: LetterKind, addressee: string): Promise<LetterView | { error: 'not-signed-off' | 'no-note' }>
+    setBody(letterId: string, md: string, revision: number): Promise<{ revision: number; status: 'saved' | 'stale' | 'signed' | 'missing' }>
+    /** "Write as prose": the notes model, then the letter checker. Asks first (error 'edited') unless confirmed */
+    prose(letterId: string, confirmOverwrite?: boolean): Promise<LetterView | { error: 'edited' | 'model' | 'signed' | 'busy' | 'layout' }>
+    restoreAssembled(letterId: string, confirmOverwrite?: boolean): Promise<LetterView | { error: 'edited' | 'signed' }>
+    sources(letterId: string): Promise<LetterSourceView[]>
+    signOff(letterId: string): Promise<LetterView | null>
+    dismissOmitted(letterId: string): Promise<LetterView | null>
+    delete(letterId: string): Promise<boolean>
+    /** copy only (no file): plain and formatted text, the unreviewed warning first until signed off */
+    copy(letterId: string): Promise<'copied' | 'failed'>
+    onChanged(fn: (meetingId: string) => void): () => void
+  }
   /** clinical edition: the audit log (Settings → Audit log) */
   audit: {
     status(): Promise<{ ok: boolean; entries: number; problem?: string }>
@@ -582,6 +598,15 @@ export type McpStatus = { enabled: boolean; changes: boolean; clients: string[];
 export type UpdateStatus = { version: string; available: boolean; on: boolean; state: 'idle' | 'checking' | 'latest' | 'downloading' | 'ready' | 'error'; next?: string; dismissed?: boolean }
 
 /** one marker of a clinical draft (L3, N2): the transcript line or typed-note piece it cites */
+export type LetterKind = 'gp' | 'referrer' | 'discharge'
+export type LetterView = {
+  id: string; meetingId: string; kind: LetterKind; addressee: string; layoutVersion: string; form: 'assembled' | 'prose'
+  body: string; edited: boolean; omitted: number; createdAt: number; signedAt: number | null; signedBy: string | null; revision: number
+  /** a prose version is being written */
+  writing: boolean
+}
+/** a letter chip: the note section and statement, and through the note's own markers the transcript lines */
+export type LetterSourceView = { marker: string; section: string; text: string; lines: DraftSourceView[] }
 export type DraftSourceView = { marker: string; text: string; role: string | null; startMs: number | null }
 
 export type RoleChoice = { role: 'clinician' | 'patient' | 'other' | 'unassigned'; otherRole?: 'carer' | 'family' | 'interpreter' | 'student' | 'other' }

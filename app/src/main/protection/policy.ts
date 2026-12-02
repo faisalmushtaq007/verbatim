@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_NOTE_TEMPLATE, parseNoteTemplate, type NoteTemplate } from '../notes/noteTemplate'
+import { DEFAULT_LETTER_LAYOUTS, parseLetterLayouts, type LetterLayouts } from '../letters/layout'
 
 export type Policy = {
   audioDays: number
@@ -14,6 +15,8 @@ export type Policy = {
   consentWordingVersion: string
   /** the department's note sections (specs/003) */
   noteTemplate: NoteTemplate
+  /** letter layouts per kind (specs/004); an invalid one falls back to its default and flags the policy invalid */
+  letterLayouts: LetterLayouts
   /** the file was there but unusable: defaults are in force (audited as policy.invalid) */
   invalid?: boolean
 }
@@ -25,6 +28,7 @@ export const DEFAULT_POLICY: Policy = {
   consentWording: "I've explained that a scribe will record and transcribe this consultation on this computer only, to help write the notes. Everyone present has agreed.",
   consentWordingVersion: 'default-1',
   noteTemplate: DEFAULT_NOTE_TEMPLATE,
+  letterLayouts: DEFAULT_LETTER_LAYOUTS,
 }
 
 export function policyPath(platform: string = process.platform, env: Record<string, string | undefined> = process.env): string {
@@ -47,12 +51,16 @@ export function loadPolicy(file: string = policyPath()): Policy {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object')
     j = parsed as Record<string, unknown>
   } catch { return { ...DEFAULT_POLICY, invalid: true } }
+  const noteTemplate = parseNoteTemplate(j.noteTemplate)
+  const letters = parseLetterLayouts(j.letterLayouts, noteTemplate)
   return {
     audioDays: days(j.audioDays, DEFAULT_POLICY.audioDays) ?? DEFAULT_POLICY.audioDays,
     transcriptDays: days(j.transcriptDays, DEFAULT_POLICY.transcriptDays) ?? DEFAULT_POLICY.transcriptDays,
     auditYears: Math.min(Math.max(days(j.auditYears, 25) ?? DEFAULT_POLICY.auditYears, 1), 25),
     consentWording: text(j.consentWording) ?? DEFAULT_POLICY.consentWording,
     consentWordingVersion: text(j.consentWordingVersion) ?? DEFAULT_POLICY.consentWordingVersion,
-    noteTemplate: parseNoteTemplate(j.noteTemplate),
+    noteTemplate,
+    letterLayouts: letters.layouts,
+    ...(letters.invalid ? { invalid: true } : {}),
   }
 }

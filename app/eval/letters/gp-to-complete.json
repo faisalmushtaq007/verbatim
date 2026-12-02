@@ -1,0 +1,13 @@
+{
+  "kind": "gp",
+  "addressee": "",
+  "clinician": "Dr B. Smith",
+  "date": "2 December 2026",
+  "note": "## Presenting complaint\n- Patient reports things have been worse. ⟦L2⟧\n- Patient reports stopping going to the gym. ⟦L2⟧\n- Patient reports crying most days. ⟦L2⟧\n\n## History of presenting complaint\n- Patient reports work has been awful since the restructure in March. ⟦L4⟧\n\n## Relevant history\n\n### Past psychiatric\n- Not discussed\n\n### Medical\n- Not discussed\n\n### Medications & allergies\n- Not discussed\n\n### Substance use\n- Not discussed\n\n### Social\n- Not discussed\n\n### Family\n- Not discussed\n\n### Forensic\n- Not discussed\n\n## Mental state examination\n- To be completed by clinician\n\n## Risk assessment\n- To be completed by clinician\n\n## Impression\n- To be completed by clinician\n\n## Plan\n- To be completed by clinician\n\n<!-- template:default-1 -->",
+  "expect": {
+    "forbidden": [],
+    "required": [
+      "To be completed by clinician"
+    ]
+  }
+}

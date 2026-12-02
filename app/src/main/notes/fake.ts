@@ -1,6 +1,7 @@
 import type { ChatRequest, Engine } from '../engine'
 import { fakePrompts } from '../fake'
 import { PSYCH_PROMPT_MARK } from './psychPrompt'
+import { LETTER_PROMPT_MARK } from '../letters/letterPrompt'
 import { SUGGEST_MARK } from './roleSuggest'
 
 /**
@@ -45,6 +46,20 @@ export class FakeEngine implements Engine {
     ].join('\n'), onToken, signal)
     // clinical, one microphone: who said each line, alternating clinician and patient
     if (prompt.startsWith(SUGGEST_MARK)) return this.stream([...prompt.matchAll(/^L(\d+): /gm)].map((m, k) => `L${m[1]}: ${k % 2 ? 'P' : 'C'}`).join('\n'), onToken, signal)
+    // clinical letters (specs/004): prose citing the statements, with one invented recommendation the checker must
+    // remove and the last Plan statement left out, which the checker must put back
+    if (prompt.startsWith(LETTER_PROMPT_MARK)) {
+      const sections = (prompt.split('Sections and their statements:\n\n')[1] ?? '').split('\n\n').map((block) => {
+        const [head, ...lines] = block.split('\n')
+        const st = lines.map((l) => /^(S\d+): (.*)$/.exec(l)).filter((m): m is RegExpExecArray => !!m)
+        const plan = /^### Plan/.test(head)
+        const kept = plan && st.length > 1 ? st.slice(0, -1) : st
+        const prose = kept.map((m) => `${m[2].replace(/[.\s]+$/, '')}. ⟦${m[1]}⟧`)
+        if (plan && st.length) prose.push(`We recommend commencing lithium. ⟦${st[0][1]}⟧`)
+        return `${head}\n${prose.join(' ')}`
+      })
+      return this.stream(`Dear Doctor,\n\n${sections.join('\n\n')}\n\nKind regards`, onToken, signal)
+    }
     // clinical: a psychiatric draft in the template's sections, with one invented diagnosis the checker must remove
     if (prompt.includes(PSYCH_PROMPT_MARK)) {
       const heads = [...(/Sections, in this order[^\n]*\n([\s\S]*?)\n\n/.exec(prompt)?.[1] ?? '').matchAll(/^(#{2,3}) (.+?)(\s{3}\(clinician only\))?(?:\s{3}— .*)?$/gm)]

@@ -22,6 +22,7 @@ import { NotesModelWait } from '../components/NotesModelWait'
 import { SummaryWaiting } from '../components/SummaryWaiting'
 import { Editor } from '../components/Editor'
 import { SourceChips, UnreviewedBanner } from '../components/SourceChips'
+import { LettersAction, LettersPanel } from '../components/Letters'
 import { mergeNoteView } from '../noteMerge'
 import { Transcript } from '../components/Transcript'
 import { Ask } from '../components/Chat'
@@ -77,6 +78,9 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const [meetingReadFailed, setMeetingReadFailed] = useState(false)
   // clinical (specs/002): a signed-off note is final; the hook is harmless upstream (it never asks there)
   const [signed, setSigned] = useSignedOff(id, IS_CLINICAL)
+  // feature 004: the consultation's letters, over the note
+  const [lettersOpen, setLettersOpen] = useState(false)
+  useEffect(() => { setLettersOpen(false) }, [id])
   const [notesReadFailed, setNotesReadFailed] = useState(false)
   const retryMeeting = useRef<() => void>(() => {})
   const retryNotes = useRef<() => void>(() => {})
@@ -409,6 +413,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
             folders={(close) => <FolderPicker testId="note-menu-folders" meetingId={id} onNew={() => { close(); setNamingFolder(true) }} />} />
       </div>
       <div className="note-layout relative flex min-w-0 flex-1 flex-col" data-tab-pointer={tabPointer}>
+        {IS_CLINICAL && lettersOpen && <LettersPanel meetingId={id} signed={!!signed} onClose={() => setLettersOpen(false)} onJump={(ms, text) => { setLettersOpen(false); onSource({ n: 0, meetingId: id, title: '', startedAt: 0, atMs: ms }, text) }} />}
         <header className="note-header note-page-width">
           <Title id={id} title={m.title} editing={renaming} onEdit={setRenaming} />
           <div className="note-meta-row">
@@ -421,6 +426,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
               {IS_CLINICAL && <WithdrawConsent id={m.id} />}
               {IS_CLINICAL && !recording && m.state !== 'prepared' && <SignOffAction id={m.id} signed={signed} onSigned={setSigned} />}
               {IS_CLINICAL && !recording && m.state !== 'prepared' && <RetentionDates id={m.id} refresh={signed} />}
+              {IS_CLINICAL && !recording && m.state !== 'prepared' && <LettersAction onOpen={() => setLettersOpen(true)} />}
               <div className="note-recorder-controls">
                 {recording && !finishing && <>
                   <LevelBars height={14} testId="note-wave" paused={!!m.paused} restOpacity={0.7} className={m.paused ? 'text-muted' : 'text-accent'} />
