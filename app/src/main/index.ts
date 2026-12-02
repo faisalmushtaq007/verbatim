@@ -12,6 +12,7 @@ import { hookConsent } from './protection/consentIpc'
 import { purgeAudio, purgeConsultation } from './protection/purge'
 import { signedOff, signOff, signOffTable } from './protection/signoff'
 import { runRetention } from './protection/retention'
+import { rolesTables } from './notes/roles'
 import { createAudit, dbTail, refOf, type Audit, type AuditAction } from './protection/audit'
 import { auditKey } from './protection/state'
 import { loadPolicy } from './protection/policy'
@@ -798,6 +799,7 @@ app.whenReady().then(() => {
     onMeetingStopSaved((m) => auditOf?.('recording.stopped', m.id))
     consentTable(store.db)
     signOffTable(store.db)
+    rolesTables(store.db)
     // the backstop under every start route: no consent, no capture
     setStartGuard((kind, id) => { if (!consentMayStart(store.db, kind, id)) throw new ConsentRequired() })
     // a new consultation's pending consent is saved against it once it exists

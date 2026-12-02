@@ -1,0 +1,31 @@
+{
+  "title": "Treatment invented",
+  "mode": "telehealth",
+  "lines": [
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "How are the current medications going?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "I'm on sertraline 50, it's been okay."
+    },
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "We'll review in a fortnight."
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "increase",
+      "venlafaxine",
+      "refer",
+      "CBT"
+    ],
+    "notDiscussed": []
+  }
+}

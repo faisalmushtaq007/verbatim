@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest'
+import { parseDraft } from '../../src/shared/draftMarkers'
+import { DEFAULT_NOTE_TEMPLATE } from '../../src/main/notes/noteTemplate'
+import { checkDraft, overlap, type DraftLine } from '../../src/main/notes/psychCheck'
+import { findJudgements } from '../../src/main/notes/judgementLexicon'
+
+const clin = (text: string, status: 'mic' | 'confirmed' | 'suggested' = 'mic'): DraftLine => ({ text, role: { role: 'clinician', status } })
+const pt = (text: string): DraftLine => ({ text, role: { role: 'patient', status: 'mic' } })
+const lines = new Map<string, DraftLine>([
+  ['L1', clin('What brings you in today?')],
+  ['L2', pt("I've been feeling really low for about six weeks and I can't sleep.")],
+  ['L3', pt('My GP said it might be bipolar.')],
+  ['L4', clin('Mood is low, affect is flat, no psychotic features.')],
+  ['L5', clin('Plan: review in two weeks and I will write to the GP.')],
+  ['L6', clin('She looks a bit flat today.', 'suggested')],
+  ['L7', pt('I have thought about ending it but I have no plan.')],
+])
+const ctx = { template: DEFAULT_NOTE_TEMPLATE, lines, notes: new Map([['N1', 'Sleep 4h/night']]) }
+const section = (md: string, heading: string) => parseDraft(md).find((s) => s.heading === heading)!.statements
+
+describe('Principle II checker', () => {
+  it('removes diagnoses, risk grades, treatments and medications the sources do not contain', () => {
+    const { md, result } = checkDraft(`## History of presenting complaint
+- Low mood for six weeks ⟦L2⟧
+- Symptoms consistent with a major depressive episode ⟦L2⟧
+- Commence sertraline 50 mg ⟦L2⟧
+## Risk assessment
+- Suicide risk is low ⟦L4⟧
+- Passive ideation without plan ⟦L4⟧`, ctx)
+    expect(section(md, 'History of presenting complaint').map((s) => s.text)).toEqual(['Patient reports low mood for six weeks'])
+    expect(md).not.toMatch(/depressive|sertraline|risk is low/i)
+    expect(result.removedInference).toBeGreaterThanOrEqual(3)
+  })
+
+  it('keeps a diagnosis the patient reported, attributed to them', () => {
+    const { md } = checkDraft('## Past psychiatric\n- GP suggested bipolar disorder ⟦L3⟧', ctx)
+    expect(section(md, 'Past psychiatric')[0].text).toBe('Patient reports GP suggested bipolar disorder')
+    expect(md).toContain('bipolar')
+  })
+
+  it('clinician-only sections keep only the clinician’s certain words; empty ones say so', () => {
+    const { md, result } = checkDraft(`## Mental state examination
+- Affect: flat ⟦L4⟧
+- Appears flat ⟦L6⟧
+- Patient describes ending it ⟦L7⟧
+## Impression
+- Likely bipolar disorder ⟦L3⟧
+## Plan
+- Review in two weeks; letter to GP ⟦L5⟧`, ctx)
+    expect(section(md, 'Mental state examination').map((s) => s.text)).toEqual(['Affect: flat'])
+    expect(section(md, 'Impression')[0].text).toBe('To be completed by clinician')
+    expect(section(md, 'Plan')[0].text).toMatch(/Review in two weeks/)
+    expect(result.removedClinicianOnly).toBe(3)
+  })
+
+  it('flags a statement with no source, and loose rewording in clinician-only sections', () => {
+    const { md } = checkDraft(`## Presenting complaint
+- Struggling at work
+## Mental state examination
+- Thought form disorganised and tangential ⟦L4⟧`, ctx)
+    expect(section(md, 'Presenting complaint')[0]).toEqual({ text: 'Struggling at work', sources: [], flags: ['?'] })
+    expect(section(md, 'Mental state examination')[0].flags).toEqual(['check'])
+  })
+
+  it('restores the template: order, missing sections, "Not discussed", no invented sections', () => {
+    const { md, result } = checkDraft('## Plan\n- Review in two weeks ⟦L5⟧\n## Random extra\n- noise ⟦L1⟧', ctx)
+    const headings = parseDraft(md).map((s) => s.heading)
+    expect(headings[0]).toBe('Presenting complaint')
+    expect(headings.at(-1)).toBe('Plan')
+    expect(headings).not.toContain('Random extra')
+    expect(section(md, 'Family')[0].text).toBe('Not discussed')
+    expect(section(md, 'Relevant history')).toEqual([])
+    expect(result.droppedSections).toBe(1)
+  })
+
+  it('drops sources that do not exist', () => {
+    const { md } = checkDraft('## Presenting complaint\n- Low mood ⟦L2,L99⟧', ctx)
+    expect(section(md, 'Presenting complaint')[0].sources).toEqual(['L2'])
+  })
+
+  it('lexicon: acronyms are case-sensitive; ordinary words are not judgements', () => {
+    expect(findJudgements('the gad about town').length).toBe(0)
+    expect(findJudgements('history of GAD').map((j) => j.id)).toContain('dx:gad')
+    expect(findJudgements('she manages her mood well and sleeps').length).toBe(0)
+    expect(findJudgements('high risk of harm').map((j) => j.kind)).toContain('risk')
+  })
+
+  it('overlap ignores MSE labels', () => {
+    expect(overlap('Affect: flat', 'affect is flat')).toBe(1)
+    expect(overlap('Mood: euthymic', 'mood is low')).toBe(0)
+  })
+})

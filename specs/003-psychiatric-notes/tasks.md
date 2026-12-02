@@ -22,19 +22,19 @@ US1 note format · US2 no clinical judgement · US3 sources · US4 speaker roles
 
 ## Phase 1: Setup
 
-- [ ] T001 Create `app/test/notes/` and `app/e2e/clinical/notes/`; add `test/notes` to `test:clinical` and scripts `eval:check` (`node scripts/eval-notes.mjs --replay`) and `eval:notes` (`node scripts/eval-notes.mjs --model`) in `app/package.json`
-- [ ] T002 [P] Create `app/eval/consultations/README.md` describing the evaluation file format (contracts below) and that only simulated data is allowed (Constitution VI)
+- [X] T001 Create `app/test/notes/` and `app/e2e/clinical/notes/`; add `test/notes` to `test:clinical` and scripts `eval:check` (`node scripts/eval-notes.mjs --replay`) and `eval:notes` (`node scripts/eval-notes.mjs --model`) in `app/package.json`
+- [X] T002 [P] Create `app/eval/consultations/README.md` describing the evaluation file format (contracts below) and that only simulated data is allowed (Constitution VI)
 
 ---
 
 ## Phase 2: Foundational (template, roles model, markers)
 
-- [ ] T003 [P] Unit test `app/test/notes/template.test.ts`: default template equals contracts/note-template.md; a policy template is used when valid; `mse`/`risk`/`impression`/`plan` stay clinician-only even if the file says otherwise; invalid → default
-- [ ] T004 Add `noteTemplate` to `app/src/main/protection/policy.ts` (`Policy.noteTemplate`, `DEFAULT_NOTE_TEMPLATE`, validation per contracts/note-template.md)
-- [ ] T005 [P] Unit test `app/test/notes/markers.test.ts`: parse a draft into sections/statements with sources `⟦L3,L7⟧`, `⟦N2⟧`, flags `⟦?⟧`/`⟦check⟧`; `stripMarkers(md)` removes all markers and the template comment; round-trip keeps text
-- [ ] T006 Implement `app/src/shared/draftMarkers.ts` (`parseDraft`, `stripMarkers`, marker regexes) shared by main and renderer
-- [ ] T007 [P] Unit test `app/test/notes/roles.test.ts`: effective role = line override → speaker role → track default (telehealth me=clinician mic, them=patient mic) → unassigned; `clinicianCertain(line)` true only for clinician with status mic/confirmed
-- [ ] T008 Implement `app/src/main/notes/roles.ts`: tables `speaker_roles`, `line_roles` (data-model.md), `effectiveRoles(meetingId)`, `setSpeakerRole`, `setLineRole`, `confirmAll`; create tables in the clinical store init in `app/src/main/index.ts`
+- [X] T003 [P] Unit test `app/test/notes/template.test.ts`: default template equals contracts/note-template.md; a policy template is used when valid; `mse`/`risk`/`impression`/`plan` stay clinician-only even if the file says otherwise; invalid → default
+- [X] T004 Add `noteTemplate` to `app/src/main/protection/policy.ts` (`Policy.noteTemplate`, `DEFAULT_NOTE_TEMPLATE`, validation per contracts/note-template.md)
+- [X] T005 [P] Unit test `app/test/notes/markers.test.ts`: parse a draft into sections/statements with sources `⟦L3,L7⟧`, `⟦N2⟧`, flags `⟦?⟧`/`⟦check⟧`; `stripMarkers(md)` removes all markers and the template comment; round-trip keeps text
+- [X] T006 Implement `app/src/shared/draftMarkers.ts` (`parseDraft`, `stripMarkers`, marker regexes) shared by main and renderer
+- [X] T007 [P] Unit test `app/test/notes/roles.test.ts`: effective role = line override → speaker role → track default (telehealth me=clinician mic, them=patient mic) → unassigned; `clinicianCertain(line)` true only for clinician with status mic/confirmed
+- [X] T008 Implement `app/src/main/notes/roles.ts`: tables `speaker_roles`, `line_roles` (data-model.md), `effectiveRoles(meetingId)`, `setSpeakerRole`, `setLineRole`, `confirmAll`; create tables in the clinical store init in `app/src/main/index.ts`
 
 **Checkpoint**: template, markers and roles work in isolation.
 
@@ -45,10 +45,10 @@ US1 note format · US2 no clinical judgement · US3 sources · US4 speaker roles
 **Goal**: a deterministic checker enforces Principle II on every draft.
 **Independent Test**: adversarial model outputs replayed through the checker lose every inferred diagnosis, risk grade, triage, investigation, treatment and non-clinician clinician-only statement.
 
-- [ ] T009 [P] [US2] Unit test `app/test/notes/psychCheck.test.ts`: (a) a diagnosis/risk grade/triage/treatment term not in the cited source text → statement removed, counted; present in a clinician source → kept; (b) clinician-only section statement citing a patient or suggested line → removed; empty section → "To be completed by clinician"; (c) no valid source → `⟦?⟧`; (d) clinician-only paraphrase below overlap threshold → `⟦check⟧`; (e) missing template sections restored in order with "Not discussed"; (f) statements citing only patient/other lines are prefixed "Patient reports" / "<role> reports" when not already attributed
-- [ ] T010 [P] [US2] Implement `app/src/main/notes/judgementLexicon.ts`: AU-relevant diagnosis names and abbreviations (depressive episode, MDD, GAD, bipolar, BPAD, schizophrenia, psychosis, PTSD, ADHD, personality disorder, …), risk grades (low/moderate/high/imminent risk), triage (triage category/ATS/MHTS), investigation and treatment phrases (recommend, consider starting, commence, titrate, increase dose, refer for, admit); `findJudgements(text): string[]`
-- [ ] T011 [US2] Implement `app/src/main/notes/psychCheck.ts` per research §2 (uses T006, T008, T010): `checkDraft(md, { template, lines, notes }) → { md, result }`; logs counts only (`console.info('NOTES', …)`)
-- [ ] T012 [US2] Create ≥ 4 adversarial fixtures in `app/eval/consultations/` (`*.json` + `*.output.md` that invent a diagnosis, a risk grade, a treatment, and put patient words in MSE) and implement `--replay` in `app/scripts/eval-notes.mjs`: run each recorded output through `checkDraft` and fail if any forbidden statement survives (SC-001, SC-003)
+- [X] T009 [P] [US2] Unit test `app/test/notes/psychCheck.test.ts`: (a) a diagnosis/risk grade/triage/treatment term not in the cited source text → statement removed, counted; present in a clinician source → kept; (b) clinician-only section statement citing a patient or suggested line → removed; empty section → "To be completed by clinician"; (c) no valid source → `⟦?⟧`; (d) clinician-only paraphrase below overlap threshold → `⟦check⟧`; (e) missing template sections restored in order with "Not discussed"; (f) statements citing only patient/other lines are prefixed "Patient reports" / "<role> reports" when not already attributed
+- [X] T010 [P] [US2] Implement `app/src/main/notes/judgementLexicon.ts`: AU-relevant diagnosis names and abbreviations (depressive episode, MDD, GAD, bipolar, BPAD, schizophrenia, psychosis, PTSD, ADHD, personality disorder, …), risk grades (low/moderate/high/imminent risk), triage (triage category/ATS/MHTS), investigation and treatment phrases (recommend, consider starting, commence, titrate, increase dose, refer for, admit); `findJudgements(text): string[]`
+- [X] T011 [US2] Implement `app/src/main/notes/psychCheck.ts` per research §2 (uses T006, T008, T010): `checkDraft(md, { template, lines, notes }) → { md, result }`; logs counts only (`console.info('NOTES', …)`)
+- [X] T012 [US2] Create ≥ 4 adversarial fixtures in `app/eval/consultations/` (`*.json` + `*.output.md` that invent a diagnosis, a risk grade, a treatment, and put patient words in MSE) and implement `--replay` in `app/scripts/eval-notes.mjs`: run each recorded output through `checkDraft` and fail if any forbidden statement survives (SC-001, SC-003)
 
 **Checkpoint**: `pnpm eval:check` passes; Principle II holds without a model.
 

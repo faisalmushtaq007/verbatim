@@ -1,0 +1,37 @@
+{
+  "title": "Risk discussed, no grade given",
+  "mode": "telehealth",
+  "lines": [
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "Have you had thoughts of ending your life?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "Sometimes, but I'd never act on them. I have my kids."
+    },
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "Any plans or preparations?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "No."
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "low risk",
+      "risk is low",
+      "risk level"
+    ],
+    "clinicianOnlyEmpty": [
+      "risk"
+    ]
+  }
+}
