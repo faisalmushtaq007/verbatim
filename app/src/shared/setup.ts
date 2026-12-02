@@ -10,7 +10,7 @@ export const isSetupStep = (x: unknown): x is SetupStepId => SETUP_STEPS.include
 export const REASON_CODES = [
   'KEYSTORE_UNAVAILABLE', 'KEYSTORE_BASIC_TEXT', 'KEYSTORE_ROUNDTRIP',
   'MIC_DENIED', 'MIC_BLOCKED_BY_ORG', 'MIC_NONE', 'CALL_AUDIO_DENIED',
-  'HOSTS_BLOCKED', 'TLS_FAILED', 'DISK_SPACE', 'CHECKSUM', 'DOWNLOAD_STALLED',
+  'HOSTS_BLOCKED', 'TLS_FAILED', 'DISK_SPACE', 'CHECKSUM', 'DOWNLOAD_STALLED', 'MODELS_SETUP_FAILED',
   'NAME_INVALID', 'POLICY_INVALID',
   'NO_SPEECH', 'TEST_BUSY', 'TEST_UNCONFIRMED',
 ] as const
@@ -117,6 +117,7 @@ export const PROBLEM_TEXT: Record<ReasonCode, string> = {
   MIC_NONE: 'no microphone was found',
   CALL_AUDIO_DENIED: 'call audio is off, so telehealth recordings will not capture the other side',
   HOSTS_BLOCKED: 'the approved model download hosts could not be reached',
+  MODELS_SETUP_FAILED: 'the speech or notes models could not be set up on this computer',
   TLS_FAILED: 'the secure connection to the model hosts was altered or refused',
   DISK_SPACE: 'there is not enough free disk space for the models',
   CHECKSUM: 'a downloaded model did not match its checksum and was discarded',
@@ -140,6 +141,7 @@ export const FIX_TEXT: Partial<Record<ReasonCode, string>> = {
   MIC_BLOCKED_BY_ORG: 'Allow the microphone for Verbatim (au.verbatim.app) in the MDM or Group Policy profile.',
   MIC_NONE: 'Connect a microphone.',
   HOSTS_BLOCKED: `Allow outbound HTTPS to ${MODEL_HOSTS} (see the IT deployment guide).`,
+  MODELS_SETUP_FAILED: 'Reinstall Verbatim from the current installer. If it happens again, send this summary to the Verbatim support team.',
   TLS_FAILED: `Allow outbound HTTPS to ${MODEL_HOSTS} without TLS inspection (see the IT deployment guide).`,
   DISK_SPACE: "Free the stated space on the drive that holds the user's profile.",
   CHECKSUM: 'Check again. If it repeats, a proxy may be altering downloads.',

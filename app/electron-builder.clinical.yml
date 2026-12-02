@@ -22,7 +22,8 @@ files:
   - "!**/node_modules/bonjour-service/**"
   - "!**/node_modules/ical.js/**"
 extraResources:
-  # the helpers, without the AI apps relay (yogurt-mcp, yogurt-mcp-relay)
+  # the helpers, without the AI apps relay (yogurt-mcp, yogurt-mcp-relay). `extends` adds these to the base list rather
+  # than replacing it, so the base copy of resources/bin comes along too: scripts/after-pack.cjs removes the relay
   - from: resources/bin
     to: bin
     filter: ["**/*", "!yogurt-mcp*"]

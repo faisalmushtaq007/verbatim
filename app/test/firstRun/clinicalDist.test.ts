@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain ESM script without types
-import { builderArgs, builderEnv, buildKindOf, isArtefact, missingSigning, sha256Line } from '../../scripts/clinicalDistLib.mjs'
+import { builderArgs, builderEnv, buildKindOf, isArtefact, missingHelpers, missingSigning, sha256Line } from '../../scripts/clinicalDistLib.mjs'
 
 describe('clinical-dist', () => {
   it('is a pilot unless release is named', () => {
@@ -45,5 +45,10 @@ describe('clinical-dist', () => {
     expect(sha256Line(join(dir, 'Verbatim-linux-x86_64.AppImage'))).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  Verbatim-linux-x86_64.AppImage')
     expect(['a.msi', 'a.exe', 'a.pkg', 'a.dmg', 'a.deb', 'a.AppImage', 'a.exe.blockmap', 'builder-debug.yml', '__uninstaller-nsis.exe'].filter(isArtefact))
       .toEqual(['a.msi', 'a.exe', 'a.pkg', 'a.dmg', 'a.deb', 'a.AppImage'])
+  })
+  it('refuses to package without the helpers', () => {
+    const have = new Set(['bin/yogurt-audio.exe', 'bin/yogurt-system.exe'])
+    expect(missingHelpers('bin', 'win32', (f: string) => have.has(f))).toEqual(['whisper-server.exe', 'parakeet-server.exe'])
+    expect(missingHelpers('bin', 'linux', () => true)).toEqual([])
   })
 })
