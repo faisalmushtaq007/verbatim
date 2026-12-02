@@ -18,6 +18,44 @@ const Mine = Mark.create({
 })
 
 /**
+ * Clinical drafts (feature 003): a marker ⟦L3,L7⟧ / ⟦?⟧ / ⟦check⟧ shown as a chip. The template version is a hidden one.
+ * Its attrs keep the marker exact, so what the chip shows never changes what is saved.
+ */
+const Source = Mark.create({
+  name: 'source',
+  inclusive: false,
+  excludes: '_',
+  addAttributes: () => ({ refs: { default: '', parseHTML: (el) => el.getAttribute('data-source') ?? '' } }),
+  parseHTML: () => [{ tag: 'span[data-source]' }],
+  renderHTML: ({ HTMLAttributes }) => {
+    const refs = String(HTMLAttributes.refs ?? '')
+    const flag = refs.split(',').some((r) => r === '?' || r === 'check')
+    return ['span', { 'data-source': refs, 'data-testid': refs.startsWith('template:') ? undefined : 'source-chip', class: refs.startsWith('template:') ? 'source-template' : `source-chip${flag ? ' source-flag' : ''}`, contenteditable: 'false' }, 0]
+  },
+})
+
+/** the chips in the block the caret is in: an edited bullet is the clinician's own, so its sources and flags go (FR-008) */
+function clearEditedMarkers(editor: NonNullable<ReturnType<typeof useEditor>>): boolean {
+  const { $from } = editor.state.selection
+  const start = $from.start()
+  const ranges: Array<[number, number]> = []
+  $from.parent.forEach((node, offset) => {
+    const m = node.marks.find((x) => x.type.name === 'source')
+    if (!m || String(m.attrs.refs).startsWith('template:')) return
+    let from = start + offset
+    // the space before a chip goes with it
+    const before = editor.state.doc.textBetween(Math.max(start, from - 1), from)
+    if (before === ' ') from -= 1
+    ranges.push([from, start + offset + node.nodeSize])
+  })
+  if (!ranges.length) return false
+  const tr = editor.state.tr
+  for (const [a, b] of ranges.reverse()) tr.delete(a, b)
+  editor.view.dispatch(tr)
+  return true
+}
+
+/**
  * A small rich-text editor with Markdown in and out: headings, bullets, bold, italic, links (and <mine> spans).
  * The Markdown given is shown; what the person types comes back through onChange. Streamed text (a draft still
  * being written) is shown as it grows, with a half-written mark or tag at its end tidied away.
@@ -33,6 +71,8 @@ export function Editor(p: {
   placeholder?: string
   testId: string
   className?: string
+  /** clinical drafts: markers are chips, and editing a bullet clears its own */
+  markers?: boolean
 }) {
   const inkId = useId()
   const reduced = useReducedMotion()
@@ -53,9 +93,10 @@ export function Editor(p: {
       }),
       Placeholder.configure({ placeholder: p.placeholder ?? '' }),
       Mine,
+      Source,
       StreamingInk,
     ],
-    content: mdToDoc(p.markdown, { streaming: p.streaming }),
+    content: mdToDoc(p.markdown, { streaming: p.streaming, markers: p.markers }),
     editable: p.editable ?? true,
     shouldRerenderOnTransaction: false,
     editorProps: { attributes: {
@@ -63,7 +104,9 @@ export function Editor(p: {
       dir: 'auto', 'data-testid': p.testId, class: `note-prose outline-none ${p.className ?? ''}`, spellcheck: 'true',
       role: 'textbox', 'aria-label': p.label, 'aria-multiline': 'true', 'aria-readonly': String(p.editable === false),
     } },
-    onUpdate: ({ editor }) => {
+    onUpdate: ({ editor, transaction }) => {
+      // the clearing dispatches its own update, which reports the cleaned text
+      if (p.markers && transaction.docChanged && clearEditedMarkers(editor)) return
       const md = docToMd(editor.getJSON() as Parameters<typeof docToMd>[0])
       if (md === last.current) return
       last.current = md
@@ -78,7 +121,7 @@ export function Editor(p: {
     last.current = p.markdown
     const update = editor.chain().setMeta(inkKey, { live: !!p.streaming, reduced })
     if (docToMd(editor.getJSON() as Parameters<typeof docToMd>[0]) !== p.markdown || p.streaming) {
-      update.setContent(mdToDoc(p.markdown, { streaming: p.streaming }), { emitUpdate: false })
+      update.setContent(mdToDoc(p.markdown, { streaming: p.streaming, markers: p.markers }), { emitUpdate: false })
     }
     update.run()
   }, [editor, p.markdown, p.streaming, reduced])

@@ -74,11 +74,11 @@ US1 note format · US2 no clinical judgement · US3 sources · US4 speaker roles
 **Independent Test**: hover a statement → its lines highlight; flags visible; editing clears flags.
 
 - [X] T020 [P] [US3] Unit test `app/test/notes/sourceChips.test.ts`: markdown with markers renders chips/flags (the doc keeps markers as inline marks), and `docToMd` writes them back unchanged
-- [ ] T021 [US3] Render markers in the editor: extend `app/src/shared/markdown.ts` (mdToDoc/docToMd) with an inline `source` mark for `⟦…⟧` (clinical only), styled chips in `app/src/renderer/src/workspace.css`; flags amber
-- [ ] T022 [US3] IPC `notes:sources(id, marker)` in `app/src/main/index.ts` (+ preload/types) returning the cited lines (text, role, startMs) from `draft_sources`
-- [ ] T023 [US3] Hover/click on a chip in `app/src/renderer/src/screens/Note.tsx`: highlight lines in the transcript (reuse `citationHighlights`) and play from `startMs` when the recording is kept
-- [ ] T024 [US3] Editing a bullet removes its markers (clinician-authored, FR-008): in the editor's change handler for clinical notes
-- [ ] T025 [P] [US3] E2E `app/e2e/clinical/notes/sources.spec.ts`: chips present, hover highlights the cited transcript line, `⟦?⟧` shows a flag, editing a bullet removes its chip
+- [X] T021 [US3] Render markers in the editor: extend `app/src/shared/markdown.ts` (mdToDoc/docToMd) with an inline `source` mark for `⟦…⟧` (clinical only), styled chips in `app/src/renderer/src/workspace.css`; flags amber
+- [X] T022 [US3] IPC `notes:sources(id, marker)` in `app/src/main/index.ts` (+ preload/types) returning the cited lines (text, role, startMs) from `draft_sources`
+- [X] T023 [US3] Hover/click on a chip in `app/src/renderer/src/screens/Note.tsx`: highlight lines in the transcript (reuse `citationHighlights`) and play from `startMs` when the recording is kept
+- [X] T024 [US3] Editing a bullet removes its markers (clinician-authored, FR-008): in the editor's change handler for clinical notes
+- [X] T025 [P] [US3] E2E `app/e2e/clinical/notes/sources.spec.ts`: chips present, hover highlights the cited transcript line, `⟦?⟧` shows a flag, editing a bullet removes its chip
 
 ---
 

@@ -94,6 +94,10 @@ export type YogurtApi = {
     /** when this consultation's recording (null: none left) and the consultation itself will be deleted */
     retention(id: string): Promise<{ audioUntil: number | null; keptUntil: number } | null>
   }
+  /** clinical edition (feature 003): where a draft's markers point */
+  draft: {
+    sources(id: string): Promise<DraftSourceView[]>
+  }
   /** clinical edition: the audit log (Settings → Audit log) */
   audit: {
     status(): Promise<{ ok: boolean; entries: number; problem?: string }>
@@ -564,3 +568,6 @@ export type ConversationSummary = { id: string; title: string; updatedAt: number
 export type McpStatus = { enabled: boolean; changes: boolean; clients: string[]; command: string }
 /** Settings → Updates. available: this build updates itself (not in development or a preview); next: the version found */
 export type UpdateStatus = { version: string; available: boolean; on: boolean; state: 'idle' | 'checking' | 'latest' | 'downloading' | 'ready' | 'error'; next?: string; dismissed?: boolean }
+
+/** one marker of a clinical draft (L3, N2): the transcript line or typed-note piece it cites */
+export type DraftSourceView = { marker: string; text: string; role: string | null; startMs: number | null }

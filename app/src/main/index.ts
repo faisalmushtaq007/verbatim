@@ -13,7 +13,7 @@ import { purgeAudio, purgeConsultation } from './protection/purge'
 import { signedOff, signOff, signOffTable } from './protection/signoff'
 import { runRetention } from './protection/retention'
 import { effectiveRoles, rolesTables } from './notes/roles'
-import { saveSources, sourcesTable } from './notes/sources'
+import { readSources, saveSources, sourcesTable } from './notes/sources'
 import type { Numbered } from './notes/psychPrompt'
 import { createAudit, dbTail, refOf, type Audit, type AuditAction } from './protection/audit'
 import { auditKey } from './protection/state'
@@ -128,7 +128,7 @@ import { askSources } from './companion/handlers'
 import { hookCompanion } from './companion/ipc'
 import { companionWanted } from './companion/gate'
 import { copyFile, mkdir, rename, rm } from 'node:fs/promises'
-import type { NoteSaveResult, StartResult } from '../shared/types'
+import type { DraftSourceView, NoteSaveResult, StartResult } from '../shared/types'
 
 /** the computer's account name: who recorded consent, signed off, or did an audited action */
 const osUser = (): string => { try { return userInfo().username } catch { return 'unknown' } }
@@ -1246,6 +1246,16 @@ app.whenReady().then(() => {
     const isAudioName = (n: string) => /\.(m4a|ogg|wav|opus)(\.enc)?$/i.test(n)
     const deleteAudio = (id: string) => purgeAudio(id, { dirOf: meetingDir }, isAudioName)
     ipcMain.handle('signoff:get', (_e, id: unknown) => (isId(id) ? signedOff(store.db, id) ?? null : null))
+    // feature 003: each marker of the draft with the line or typed-note piece it cites (hover, click to the transcript)
+    ipcMain.handle('draft:sources', (_e, id: unknown) => {
+      if (!isId(id)) return []
+      const segs = new Map(store.segments(id).map((x) => [x.id, x]))
+      const mine = store.notes(id)?.mine ?? ''
+      return readSources(store.db, id).flatMap((r): DraftSourceView[] => {
+        if (r.segmentId != null) { const x = segs.get(r.segmentId); return x ? [{ marker: r.marker, text: x.text, role: r.role, startMs: x.startMs }] : [] }
+        return r.noteFrom != null && r.noteTo != null ? [{ marker: r.marker, text: mine.slice(r.noteFrom, r.noteTo), role: r.role, startMs: null }] : []
+      })
+    })
     // the note says when its recording and the consultation will be deleted (T048)
     ipcMain.handle('retention:dates', async (_e, id: unknown) => {
       const m = isId(id) ? store.meeting(id) : undefined

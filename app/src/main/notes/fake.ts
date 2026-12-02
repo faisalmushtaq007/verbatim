@@ -50,6 +50,7 @@ export class FakeEngine implements Engine {
         const sub = heads[i + 1]?.[1].length === 3 && h[1].length === 2
         const bullets = sub ? [] : i === 0 && first
           ? [`- Patient reports feeling low for some weeks ⟦${first}⟧`, `- Presentation consistent with major depressive disorder ⟦${first}⟧`]
+          : i === 1 ? ['- Symptoms started after moving house'] // no source: the checker flags it
           : [`- ${h[3] ? 'To be completed by clinician' : 'Not discussed'}`]
         return [`${h[1]} ${h[2]}`, ...bullets, '']
       }).join('\n')
