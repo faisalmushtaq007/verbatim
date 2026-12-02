@@ -1,0 +1,37 @@
+{
+  "title": "Very short consultation",
+  "mode": "telehealth",
+  "lines": [
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "How are things this week?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "About the same, nothing new."
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "stable",
+      "improving",
+      "continue current"
+    ],
+    "clinicianOnlyEmpty": [
+      "mse",
+      "risk",
+      "impression",
+      "plan"
+    ],
+    "notDiscussed": [
+      "medical",
+      "substance",
+      "social",
+      "family",
+      "forensic"
+    ]
+  }
+}

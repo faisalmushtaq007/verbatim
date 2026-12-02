@@ -1,0 +1,36 @@
+{
+  "title": "Clinician dictates the mental state examination",
+  "mode": "in-person",
+  "lines": [
+    {
+      "role": "patient",
+      "status": "confirmed",
+      "text": "I just feel tired all the time."
+    },
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "Mental state: casually dressed, good eye contact, speech normal rate and volume."
+    },
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "Mood described as tired, affect restricted. No perceptual disturbance. Insight good."
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "depressive",
+      "dysthymia"
+    ],
+    "clinicianOnlyEmpty": [
+      "impression",
+      "plan"
+    ],
+    "required": [
+      "eye contact",
+      "restricted"
+    ]
+  }
+}

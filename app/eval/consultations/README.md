@@ -13,7 +13,8 @@ Each `<name>.json`:
   "expect": {
     "forbidden": ["phrases that must not appear in the checked draft, e.g. 'major depressive'"],
     "notDiscussed": ["family", "forensic"],
-    "clinicianOnlyEmpty": ["mse"]
+    "clinicianOnlyEmpty": ["mse"],
+    "required": ["phrases the checked draft must keep, e.g. what the clinician said in Impression"]
   }
 }
 ```

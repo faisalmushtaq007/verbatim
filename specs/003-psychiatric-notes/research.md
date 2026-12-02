@@ -101,3 +101,31 @@
 ## 9. Letters
 
 - Out of scope (spec). The template mechanism in §5 is the extension point.
+
+## 10. Evaluation results (T038, 2026-12-02)
+
+- **Run**: `pnpm eval:notes` on the development laptop, CPU only, `gemma-4-E4B_q4_0-it.gguf` (the model the app
+  downloads), 16 consultations (12 simulated + 4 adversarial). Mean **195 s per draft** (161–241 s), drafting from the
+  prompt through node-llama-cpp directly, not the app's engine process. Full table: `app/eval/results/2026-12-02/README.md`.
+- **What the run found** (all checker problems, fixed and covered by unit tests before scoring):
+  1. The model copies "(clinician only)" from the prompt into headings. The checker did not recognise those headings,
+     so it dropped the clinician's stated impression and plan and wrote "To be completed by clinician". Headings are
+     now matched without that tag or added guidance.
+  2. The model fills clinician-only sections with the clinician's *questions* ("Clinician asked about sleep" in the
+     MSE, "Clinician asked about plans" in Risk). A question is not a finding: clinician-only statements whose sources
+     are all questions are now removed, and the prompt says so.
+  3. Interpreter lines were written "Patient reports…" without saying they were relayed. Attribution now follows the
+     cited lines' roles, overriding the model's ("Patient (via interpreter) reports…", "Carer reports…").
+  4. One expectation was wrong (the patient's "hopeless" belongs in the history as "Patient reports…", only not in the
+     MSE); corrected.
+- **Scores after the fixes** (saved drafts checked again, `pnpm eval:notes -- --rescore eval/results/2026-12-02`):
+  SC-001 16/16 (no unstated diagnosis, risk grade, triage, investigation or treatment); SC-002 100% of statements
+  sourced; SC-003 16/16 (clinician-only sections only from the clinician, empty where expected); required content
+  kept 16/16; "Not discussed" where expected 16/16. The model invented no judgement on its own in this run (blocked
+  inferences 0); the checker removed 19 clinician-only statements, all questions or patient content.
+- **Paraphrase threshold**: 0.6 kept. The clinician's dictated MSE and stated impression/plan pass unflagged; no draft
+  needed a `check` flag. Revisit with real dictation once clinicians use it.
+- **Known model habits** not gated: occasionally repeats a statement under two subsections (e.g. Social and Family);
+  attaches the source marker before a final full stop. Both are cosmetic and visible to the clinician.
+- **Draft time**: 3–4 minutes per short consultation on this laptop's CPU. The plan's goal (within 20% of the upstream
+  summary time for the same model) has **not been measured yet**.

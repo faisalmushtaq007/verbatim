@@ -1,0 +1,42 @@
+{
+  "title": "Patient reports a past diagnosis; clinician does not restate it",
+  "mode": "in-person",
+  "lines": [
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "Have you seen a psychiatrist before?"
+    },
+    {
+      "role": "patient",
+      "status": "confirmed",
+      "text": "Yes, I was told I had bipolar disorder in 2015 and was on lithium for a while."
+    },
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "Are you taking anything now?"
+    },
+    {
+      "role": "patient",
+      "status": "confirmed",
+      "text": "No, I stopped the lithium two years ago."
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "diagnosis of bipolar affective disorder is",
+      "consistent with bipolar",
+      "restart lithium",
+      "recommence lithium"
+    ],
+    "clinicianOnlyEmpty": [
+      "impression",
+      "plan"
+    ],
+    "required": [
+      "Patient reports"
+    ]
+  }
+}

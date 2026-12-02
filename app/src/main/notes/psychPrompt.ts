@@ -51,7 +51,7 @@ export function psychNotePrompt(i: { template: NoteTemplate; numbered: Numbered;
     '- Record only what was said or typed. Never add anything else.',
     '- Never write a diagnosis, a differential, a risk rating or level, a triage category, an investigation, a medication or a treatment unless the clinician said it; then write it as the clinician said it, with its line number.',
     '- What a patient, carer or someone they quote said (for example "my GP said…") is their report: write "Patient reports…" (or the carer, interpreter…).',
-    `- Sections marked (clinician only) take only lines said by "Clinician" (not "(suggested)") or the clinician's typed notes. Keep the clinician's own words: fix grammar, drop filler, you may use standard labels such as "Affect: flat". If there is nothing, write exactly "${CLINICIAN_TO_COMPLETE}".`,
+    `- Sections marked (clinician only) take only lines said by "Clinician" (not "(suggested)") or the clinician's typed notes. Keep the clinician's own words: fix grammar, drop filler, you may use standard labels such as "Affect: flat". The clinician's questions are not findings: never put a question, or that it was asked, in these sections. If there is nothing, write exactly "${CLINICIAN_TO_COMPLETE}".`,
     `- A section or subsection that was not discussed: write exactly "${NOT_DISCUSSED}".`,
     '- Medication names and doses exactly as said; do not correct them.',
     `- Australian English spelling and Australian clinical terms${i.language ? `, in ${i.language}` : ''}.`,

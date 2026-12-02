@@ -85,6 +85,27 @@ describe('Principle II checker', () => {
     expect(findJudgements('high risk of harm').map((j) => j.kind)).toContain('risk')
   })
 
+  it('reads headings the model copied with "(clinician only)" or guidance (eval:notes 2026-12-02)', () => {
+    const { md, result } = checkDraft('## Plan (clinician only)\n- Review in two weeks ⟦L5⟧\n\n## Mental state examination — clinician observations\n- Mood is low ⟦L4⟧', ctx)
+    const s = parseDraft(md)
+    expect(s.find((x) => x.heading === 'Plan')!.statements.map((x) => x.text)).toEqual(['Review in two weeks'])
+    expect(s.find((x) => x.heading === 'Mental state examination')!.statements.map((x) => x.text)).toEqual(['Mood is low'])
+    expect(result.droppedSections).toBe(0)
+  })
+
+  it('a clinician-only section takes findings, not the clinician\'s questions', () => {
+    const { md } = checkDraft('## Mental state examination\n- Clinician asked what brings the patient in ⟦L1⟧\n- Mood is low ⟦L4⟧', ctx)
+    expect(parseDraft(md).find((x) => x.heading === 'Mental state examination')!.statements.map((x) => x.text)).toEqual(['Mood is low'])
+  })
+
+  it('attribution follows who the cited lines say spoke; an interpreter relays the patient', () => {
+    const l = new Map(lines); l.set('L8', { text: 'She says the voices started in June.', role: { role: 'other', otherRole: 'interpreter', status: 'confirmed' } })
+    l.set('L9', { text: 'He stays in his room all day.', role: { role: 'other', otherRole: 'carer', status: 'confirmed' } })
+    const { md } = checkDraft('## History of presenting complaint\n- Patient reports voices since June ⟦L8⟧\n- Patient reports staying in his room ⟦L9⟧\n- Voices are worse at night ⟦L8⟧', { ...ctx, lines: l })
+    expect(parseDraft(md).find((x) => x.heading === 'History of presenting complaint')!.statements.map((x) => x.text)).toEqual([
+      'Patient (via interpreter) reports voices since June', 'Carer reports staying in his room', 'Patient (via interpreter) reports voices are worse at night'])
+  })
+
   it('overlap ignores MSE labels', () => {
     expect(overlap('Affect: flat', 'affect is flat')).toBe(1)
     expect(overlap('Mood: euthymic', 'mood is low')).toBe(0)

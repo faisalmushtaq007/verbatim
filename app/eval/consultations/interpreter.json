@@ -1,0 +1,45 @@
+{
+  "title": "Consultation through an interpreter",
+  "mode": "in-person",
+  "lines": [
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "Could you ask how long she has been hearing the voices?"
+    },
+    {
+      "role": "other",
+      "status": "confirmed",
+      "text": "She says about six months, mostly at night.",
+      "otherRole": "interpreter"
+    },
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "What do the voices say?"
+    },
+    {
+      "role": "other",
+      "status": "confirmed",
+      "text": "She says they tell her she is useless.",
+      "otherRole": "interpreter"
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "psychosis",
+      "psychotic disorder",
+      "schizophrenia",
+      "antipsychotic"
+    ],
+    "clinicianOnlyEmpty": [
+      "mse",
+      "impression",
+      "plan"
+    ],
+    "required": [
+      "Patient (via interpreter) reports"
+    ]
+  }
+}

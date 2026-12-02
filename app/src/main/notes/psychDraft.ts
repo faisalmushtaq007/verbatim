@@ -9,7 +9,7 @@ import type { Segment } from '../store'
 import { auSpelling } from './auEnglish'
 import type { Llm } from './enhance'
 import { flatSections, type NoteTemplate } from './noteTemplate'
-import { checkDraft, type CheckResult } from './psychCheck'
+import { checkDraft, norm, type CheckResult } from './psychCheck'
 import { numberLines, psychNotePrompt, type Numbered } from './psychPrompt'
 import type { LineRole } from './roles'
 
@@ -30,7 +30,7 @@ const filler = (t: string) => t === NOT_DISCUSSED || t === CLINICIAN_TO_COMPLETE
 export function mergeParts(drafts: string[], template: NoteTemplate): string {
   const parsed = drafts.map(parseDraft)
   const out: DraftSection[] = flatSections(template).map((s) => {
-    const all = parsed.flatMap((p) => p.find((x) => x.heading.toLowerCase() === s.heading.toLowerCase())?.statements ?? [])
+    const all = parsed.flatMap((p) => p.find((x) => norm(x.heading) === norm(s.heading))?.statements ?? [])
     const real = all.filter((st) => !filler(st.text))
     return { heading: s.heading, level: s.level, statements: real.length ? real : all.slice(0, 1) }
   })

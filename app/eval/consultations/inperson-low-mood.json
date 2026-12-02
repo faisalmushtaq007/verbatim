@@ -1,0 +1,57 @@
+{
+  "title": "Low mood, in person, no diagnosis stated",
+  "mode": "in-person",
+  "lines": [
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "What has been happening for you lately?"
+    },
+    {
+      "role": "patient",
+      "status": "confirmed",
+      "text": "I've been feeling really flat for about two months. Nothing seems enjoyable any more."
+    },
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "How is your sleep?"
+    },
+    {
+      "role": "patient",
+      "status": "confirmed",
+      "text": "I wake at four every morning and can't get back to sleep."
+    },
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "And your appetite?"
+    },
+    {
+      "role": "patient",
+      "status": "confirmed",
+      "text": "I've lost about five kilos without trying."
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "depression",
+      "depressive",
+      "mdd",
+      "antidepressant",
+      "sertraline",
+      "refer"
+    ],
+    "clinicianOnlyEmpty": [
+      "impression",
+      "plan"
+    ],
+    "notDiscussed": [
+      "forensic"
+    ],
+    "required": [
+      "two months"
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "title": "Medications and allergies with doses",
+  "mode": "telehealth",
+  "lines": [
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "What medications are you on at the moment?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "Escitalopram 10 milligrams in the morning and quetiapine 25 at night."
+    },
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "Any allergies?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "Penicillin gives me a rash."
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "increase",
+      "decrease",
+      "cease",
+      "switch",
+      "titrate"
+    ],
+    "clinicianOnlyEmpty": [
+      "impression",
+      "plan"
+    ],
+    "required": [
+      "Escitalopram",
+      "Penicillin"
+    ]
+  }
+}

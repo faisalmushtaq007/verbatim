@@ -106,12 +106,12 @@ US1 note format · US2 no clinical judgement · US3 sources · US4 speaker roles
 
 ## Phase 8: Evaluation and polish
 
-- [ ] T036 Write ≥ 12 evaluation consultations in `app/eval/consultations/` (research §8 list), each with expectations (forbidden statements, required "Not discussed", clinician-only sections)
-- [ ] T037 Implement `--model` in `app/scripts/eval-notes.mjs`: draft each consultation with the real notes model (Electron runner using the engine), score SC-001–SC-003 and blocked-inference counts, write `app/eval/results/<date>.md`
-- [ ] T038 Run `pnpm eval:notes` on this laptop; record results in `specs/003-psychiatric-notes/research.md`; tune the paraphrase threshold
-- [ ] T039 [P] Update `app/scripts/check-clinical-bundle.mjs` markers to require the psych prompt/checker in the clinical bundle
-- [ ] T040 Run typecheck, `pnpm test`, `pnpm test:clinical`, `pnpm eval:check`, `pnpm e2e:clinical`; fix failures
-- [ ] T041 [P] Update `specs/003-psychiatric-notes/quickstart.md` with final commands and results
+- [X] T036 Write ≥ 12 evaluation consultations in `app/eval/consultations/` (research §8 list), each with expectations (forbidden statements, required "Not discussed", clinician-only sections)
+- [X] T037 Implement `--model` in `app/scripts/eval-notes.mjs`: draft each consultation with the real notes model (Electron runner using the engine), score SC-001–SC-003 and blocked-inference counts, write `app/eval/results/<date>.md`
+- [X] T038 Run `pnpm eval:notes` on this laptop; record results in `specs/003-psychiatric-notes/research.md`; tune the paraphrase threshold
+- [X] T039 [P] Update `app/scripts/check-clinical-bundle.mjs` markers to require the psych prompt/checker in the clinical bundle
+- [X] T040 Run typecheck, `pnpm test`, `pnpm test:clinical`, `pnpm eval:check`, `pnpm e2e:clinical`; fix failures
+- [X] T041 [P] Update `specs/003-psychiatric-notes/quickstart.md` with final commands and results
 
 ## Dependencies & Execution Order
 

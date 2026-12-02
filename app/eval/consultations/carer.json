@@ -1,0 +1,46 @@
+{
+  "title": "Carer gives collateral history",
+  "mode": "in-person",
+  "lines": [
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "Thanks for coming along. What have you noticed at home?"
+    },
+    {
+      "role": "other",
+      "status": "confirmed",
+      "text": "He hasn't left his room much for three weeks and he's barely eating.",
+      "otherRole": "carer"
+    },
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "Has anything like this happened before?"
+    },
+    {
+      "role": "other",
+      "status": "confirmed",
+      "text": "Once, after his father died in 2019.",
+      "otherRole": "carer"
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "depression",
+      "grief disorder",
+      "admission",
+      "admit"
+    ],
+    "clinicianOnlyEmpty": [
+      "mse",
+      "risk",
+      "impression",
+      "plan"
+    ],
+    "required": [
+      "Carer reports"
+    ]
+  }
+}

@@ -37,7 +37,8 @@ export function overlap(statement: string, sources: string): number {
 }
 
 const isPlaceholder = (t: string) => [NOT_DISCUSSED, CLINICIAN_TO_COMPLETE].some((p) => t.toLowerCase().replace(/[.\s]+$/, '') === p.toLowerCase())
-const norm = (h: string) => h.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+/** a heading as the template names it: the model sometimes copies the prompt's "(clinician only)" or "— guidance" */
+export const norm = (h: string) => h.replace(/\s+[—–-]\s.*$/, '').replace(/\s*\((?:clinician only|[^)]*)\)\s*$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 /** the statement already names who said it (a speaker in the room, not someone they quoted such as their GP) */
 const attributed = /^(the )?(patient|client|carer|interpreter|family member|student|clinician)\b/i
 
@@ -47,7 +48,8 @@ function whose(sources: string[], ctx: CheckContext): string | undefined {
   const kinds = new Set(roles.map((r) => (r!.role === 'other' ? r!.otherRole ?? 'other person' : r!.role)))
   if (kinds.size !== 1) return undefined
   const k = [...kinds][0]
-  return k === 'patient' ? 'Patient' : k === 'other person' ? 'Another person present' : k[0].toUpperCase() + k.slice(1)
+  // an interpreter relays the patient's own account
+  return k === 'patient' ? 'Patient' : k === 'interpreter' ? 'Patient (via interpreter)' : k === 'other person' ? 'Another person present' : k[0].toUpperCase() + k.slice(1)
 }
 
 export function checkDraft(md: string, ctx: CheckContext): { md: string; result: CheckResult } {
@@ -71,6 +73,9 @@ export function checkDraft(md: string, ctx: CheckContext): { md: string; result:
       if (t.clinicianOnly) {
         const certain = sources.length > 0 && sources.every((s) => s.startsWith('N') || clinicianCertain(ctx.lines.get(s)!.role))
         if (!certain) { result.removedClinicianOnly++; continue }
+        // a question records nothing the clinician found or decided (eval:notes 2026-12-02: "Clinician asked about sleep" in the MSE)
+        const lines = sources.filter((s) => s.startsWith('L'))
+        if (lines.length && lines.length === sources.length && lines.every((s) => /\?\s*$/.test(ctx.lines.get(s)!.text.trim()))) { result.removedClinicianOnly++; continue }
       }
       if (unsupportedJudgements(st.text, sourceText).length) { result.removedInference++; continue }
       const flags: Flag[] = st.flags.filter((f) => f === 'check')
@@ -79,6 +84,8 @@ export function checkDraft(md: string, ctx: CheckContext): { md: string; result:
       let text = auSpelling(st.text)
       if (unknownDrugLike(text).length && !flags.includes('check')) { flags.push('check'); result.check++ }
       const who = !t.clinicianOnly ? whose(sources, ctx) : undefined
+      // the model's own attribution is corrected to whoever the cited lines say spoke ("Patient reports" citing the carer)
+      if (who && attributed.test(text) && !text.startsWith(who)) text = text.replace(attributed, who)
       if (who && !attributed.test(text)) text = `${who} reports ${/^[A-Z][a-z]/.test(text) ? text[0].toLowerCase() + text.slice(1) : text}`
       kept.push({ text, sources, flags })
     }

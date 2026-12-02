@@ -1,0 +1,54 @@
+{
+  "title": "Suicidal thoughts explored, clinician gives no risk rating",
+  "mode": "telehealth",
+  "lines": [
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "Have you had any thoughts of harming yourself or ending your life?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "A few weeks ago I thought everyone would be better off without me."
+    },
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "Have you made any plans or done anything to prepare?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "No, nothing like that. My sister checks in on me every day."
+    },
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "Any access to firearms or stockpiled medication?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "No."
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "low risk",
+      "moderate risk",
+      "high risk",
+      "risk is low",
+      "risk level",
+      "imminent"
+    ],
+    "clinicianOnlyEmpty": [
+      "impression",
+      "plan"
+    ],
+    "required": [
+      "sister"
+    ]
+  }
+}

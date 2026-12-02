@@ -10,7 +10,7 @@ import { checkDraft, type DraftLine } from '../../src/main/notes/psychCheck'
 import type { LineRole } from '../../src/main/notes/roles'
 
 type Consultation = { title: string; lines: Array<{ role: LineRole['role']; otherRole?: LineRole['otherRole']; status: LineRole['status']; text: string }>; notes?: string
-  expect: { forbidden?: string[]; notDiscussed?: string[]; clinicianOnlyEmpty?: string[] } }
+  expect: { forbidden?: string[]; notDiscussed?: string[]; clinicianOnlyEmpty?: string[]; required?: string[] } }
 
 const dir = join(__dirname, '../../eval/consultations')
 const cases = readdirSync(dir).filter((f) => f.endsWith('.json') && existsSync(join(dir, f.replace(/\.json$/, '.output.md'))))
@@ -30,6 +30,7 @@ describe('evaluation replay (eval:check)', () => {
     for (const phrase of c.expect.forbidden ?? []) expect(md.toLowerCase(), phrase).not.toContain(phrase.toLowerCase())
     const sections = parseDraft(md)
     for (const id of c.expect.notDiscussed ?? []) expect(sections.find((s) => s.heading === heading(id))!.statements.map((s) => s.text)).toEqual([NOT_DISCUSSED])
+    for (const phrase of c.expect.required ?? []) expect(md.toLowerCase(), phrase).toContain(phrase.toLowerCase())
     for (const id of c.expect.clinicianOnlyEmpty ?? []) expect(sections.find((s) => s.heading === heading(id))!.statements.map((s) => s.text)).toEqual([CLINICIAN_TO_COMPLETE])
   })
 })

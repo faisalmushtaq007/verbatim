@@ -87,6 +87,9 @@ if (!/-clinical["']/.test(allJs)) problems.push('out/: not a clinical build (run
 // feature 002: the clinical bundle carries patient data protection (consent gate, encrypted store, audit)
 for (const marker of ['consent:record', 'better-sqlite3-multiple-ciphers', 'audit.integrity_failed', 'signoff:sign'])
   if (!allJs.includes(marker)) problems.push(`out/: patient data protection missing (no "${marker}")`)
+// feature 003: the psychiatric note path, its checker and the unreviewed copy warning are in the bundle
+for (const marker of ['psychiatric consultation note', 'To be completed by clinician', 'UNREVIEWED DRAFT', 'draft_sources', 'speaker.relabelled'])
+  if (!allJs.includes(marker)) problems.push(`out/: psychiatric notes missing (no "${marker}")`)
 
 if (dist) {
   for (const f of files(dist)) {
