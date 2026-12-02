@@ -75,6 +75,7 @@ const api: YogurtApi = {
   signOff: {
     get: (id) => ipcRenderer.invoke('signoff:get', id),
     sign: (id) => ipcRenderer.invoke('signoff:sign', id),
+    retention: (id) => ipcRenderer.invoke('retention:dates', id),
   },
   audit: {
     status: () => ipcRenderer.invoke('audit:status'),

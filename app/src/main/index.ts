@@ -364,6 +364,8 @@ function askFromMenu() {
   showMain()
   win?.webContents.send('nav:ask')
 }
+/** clinical (specs/002): resolves once startup protection work (audio sweep, retention) is done */
+let protectionReady: Promise<unknown> = Promise.resolve()
 /** clinical (specs/002): the audit log, once the store is open; a consultation opened is one `consultation.viewed` */
 let auditLog: Audit | undefined
 let auditOf: ((action: AuditAction, meetingId?: string | null, counts?: Record<string, number>) => void) | undefined
@@ -765,7 +767,7 @@ app.whenReady().then(() => {
   ipcMain.handle('setup:models', () => installedModels(setup.installed(), bundledCatalog))
   ipcMain.handle('setup:retry', () => setup.retry())
   ipcMain.handle('setup:skip-upgrade', () => setup.skipUpgrade())
-  ipcMain.handle('setup:download-upgrade', () => setup.downloadUpgrade())
+  ipcMain.handle('setup:download-upgrade', async () => { await setup.downloadUpgrade(); auditOf?.('model.changed') })
   // clinical (specs/002-patient-data-protection): everything at rest is encrypted with keys the computer's keystore
   // holds; a computer that can't protect them stores nothing and says so
   if (IS_CLINICAL) {
@@ -808,7 +810,7 @@ app.whenReady().then(() => {
     })
   }
   // clinical: audio a crash or an older build left unencrypted is encrypted now (never a folder still recording)
-  if (IS_CLINICAL) void sweepPlainAudio(join(userDataDir(), 'meetings'), (id) => activeMeeting()?.id === id).then((n) => { if (n) { console.info('PROTECT', `encrypted ${n} audio files left from before`); auditOf?.('protection.migrated', null, { files: Math.min(n, 999) }) } })
+  if (IS_CLINICAL) protectionReady = sweepPlainAudio(join(userDataDir(), 'meetings'), (id) => activeMeeting()?.id === id).then((n) => { if (n) { console.info('PROTECT', `encrypted ${n} audio files left from before`); auditOf?.('protection.migrated', null, { files: Math.min(n, 999) }) } }).catch((e) => console.error('PROTECT', 'encrypting older audio failed', e))
   store.markInterrupted()
   const settingsFile = join(userDataDir(), 'settings.json')
   initMeetings(store, () => loadSettings(settingsFile))
@@ -932,10 +934,14 @@ app.whenReady().then(() => {
   // the embedding model (meaning search across meetings) runs in the same worker and is let go with the notes model
   const embedder = createEmbedder({ engine, modelPath: () => setup.installed()?.embed, id: bundledCatalog.embedding.id, dims: bundledCatalog.embedding.dims })
   const queue = createQueue({ recording: () => !!activeMeeting(), smallMac, idleMs: memory.idleMs, backlogMs: transcriptionBacklogMs, onIdle: async () => { await Promise.all([model.unload().catch(e => console.error('letting the notes model go failed', e)), embedder.unload()]) }, modelReady: () => !!setup.notesPath() })
-  ipcMain.handle('setup:remove-upgrade', () => setup.removeUpgrade(remove => queue.enqueue(async () => {
-    await model.unload()
-    remove()
-  }, 'enhance')))
+  ipcMain.handle('setup:remove-upgrade', async () => {
+    const r = await setup.removeUpgrade(remove => queue.enqueue(async () => {
+      await model.unload()
+      remove()
+    }, 'enhance'))
+    auditOf?.('model.changed')
+    return r
+  })
   setup.onNotesModel(() => { queue.modelArrived(); conversations.refresh() })
   // chat across meetings: every finished meeting chunked and embedded in the background, last in the queue
   const library = new Library(store.db)
@@ -1232,6 +1238,14 @@ app.whenReady().then(() => {
     const isAudioName = (n: string) => /\.(m4a|ogg|wav|opus)(\.enc)?$/i.test(n)
     const deleteAudio = (id: string) => purgeAudio(id, { dirOf: meetingDir }, isAudioName)
     ipcMain.handle('signoff:get', (_e, id: unknown) => (isId(id) ? signedOff(store.db, id) ?? null : null))
+    // the note says when its recording and the consultation will be deleted (T048)
+    ipcMain.handle('retention:dates', async (_e, id: unknown) => {
+      const m = isId(id) ? store.meeting(id) : undefined
+      if (!m || m.state === 'recording') return null
+      const ended = m.endedAt ?? m.startedAt
+      const hasAudio = ['me', 'them'].some((t) => !!trackFile(meetingDir(m.id), t, audioKinds))
+      return { audioUntil: hasAudio ? ended + departmentPolicy.audioDays * 86_400_000 : null, keptUntil: ended + departmentPolicy.transcriptDays * 86_400_000 }
+    })
     ipcMain.handle('signoff:sign', async (_e, id: unknown) => {
       if (!isId(id) || !store.meeting(id) || activeMeeting()?.id === id) return null
       const s = signOff(store.db, id, osUser())
@@ -1242,14 +1256,17 @@ app.whenReady().then(() => {
       return s
     })
     // retention: before anything is shown at start, then hourly
+    // fake mode (tests) can look days ahead: YOGURT_FAKE_DAYS_AHEAD
+    const retentionNow = () => Date.now() + (isFake() ? Number(process.env.YOGURT_FAKE_DAYS_AHEAD ?? 0) * 86_400_000 : 0)
     const retain = () => runRetention({
-      db: store.db, policy: departmentPolicy, now: Date.now,
+      db: store.db, policy: departmentPolicy, now: retentionNow,
       busy: (id) => activeMeeting()?.id === id || id === resumingId || stopSavePending(id),
       deleteAudio, purge: (id) => purgeConsultation(id, { db: store.db, deleteMeeting: (m) => store.deleteMeeting(m), dirOf: meetingDir }),
       audit: (action, id) => auditOf?.(action, id),
     }).then((r) => { if (r.audio || r.consultations) { console.info('PROTECT', `retention: ${r.audio} recordings, ${r.consultations} consultations deleted`); win?.webContents.send('meetings:changed') } })
       .catch((e) => console.error('PROTECT', 'retention failed', e))
-    void retain()
+    // the first run happens before the window shows any consultation (with the sweep above)
+    protectionReady = Promise.all([protectionReady, retain()]).then(() => undefined)
     setInterval(() => void retain(), 60 * 60_000).unref()
   }
   ipcMain.handle('notes:set-mine', (_e, id: unknown, md: unknown, revision: unknown) => saveEdit(id, 'mine', md, revision))
@@ -1664,7 +1681,8 @@ app.whenReady().then(() => {
   ipcMain.handle('nav:take-ask', () => { const pending = pendingAsk; pendingAsk = false; return pending })
   // opened at login: just the menu bar, until a call or a click
   // opened by an AI app's yogurt-mcp: the same, so no window jumps in front of it, and no call watching either (#147)
-  if (quietStart!.window()) createWindow()
+  // clinical: the window waits for older audio to be encrypted and for overdue deletions (FR-015)
+  if (quietStart!.window()) { if (IS_CLINICAL) void protectionReady.then(() => { if (!win) createWindow() }); else createWindow() }
   startDetection()
   void setup.start()
   // new versions from GitHub Releases, downloaded in the background and installed on quit

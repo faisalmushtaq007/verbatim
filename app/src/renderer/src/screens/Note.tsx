@@ -45,7 +45,7 @@ import { FolderChip, FolderPicker, type FolderSuggestion } from '../components/F
 import { FolderName } from '../components/FolderDialogs'
 import { Swap } from '../components/Swap'
 import { StopIcon } from '../components/StopIcon'
-import { SignOffAction, useSignedOff, WithdrawConsent } from '../components/ConsentDialog'
+import { RetentionDates, SignOffAction, useSignedOff, WithdrawConsent } from '../components/ConsentDialog'
 import { IS_CLINICAL } from '../../../shared/edition'
 
 const RECORDING_CONTROL_TREATMENT: 'neutral-icons' | 'accent-icons' | 'word' = 'neutral-icons'
@@ -419,6 +419,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
             <div data-testid={recording ? 'rec-bar' : 'note-bar'} className="note-header-actions">
               {IS_CLINICAL && <WithdrawConsent id={m.id} />}
               {IS_CLINICAL && !recording && m.state !== 'prepared' && <SignOffAction id={m.id} signed={signed} onSigned={setSigned} />}
+              {IS_CLINICAL && !recording && m.state !== 'prepared' && <RetentionDates id={m.id} refresh={signed} />}
               <div className="note-recorder-controls">
                 {recording && !finishing && <>
                   <LevelBars height={14} testId="note-wave" paused={!!m.paused} restOpacity={0.7} className={m.paused ? 'text-muted' : 'text-accent'} />

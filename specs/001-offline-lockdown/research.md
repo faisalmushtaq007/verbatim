@@ -146,6 +146,11 @@ limited to app resources; the main process and helpers are the real risk.
 - **Gap (justified)**: OS-level automation on Windows/macOS hosted runners is not
   available without admin capture tools; manual release checklist covers it.
 
+## 5b. Backups and export (changed by feature 002)
+
+Backups and Markdown auto-export are switched off in the clinical edition by feature 002 (patient data
+protection): copies outside the app would escape retention and consent withdrawal.
+
 ## 6. Coexistence with upstream installs
 
 - **Decision**: Clinical edition uses its own app id, product name and data folder

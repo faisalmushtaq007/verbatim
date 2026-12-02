@@ -113,3 +113,14 @@ export function SignOffAction({ id, signed, onSigned }: { id: string; signed: { 
     </Modal>}
   </>
 }
+
+/** "Recording deleted on …, kept until …" under the note's actions (T048) */
+export function RetentionDates({ id, refresh }: { id: string; refresh: unknown }) {
+  const [d, setD] = useState<{ audioUntil: number | null; keptUntil: number } | null>(null)
+  useEffect(() => { let on = true; void window.yogurt.signOff.retention(id).then((r) => { if (on) setD(r) }, () => {}); return () => { on = false } }, [id, refresh])
+  if (!d) return null
+  const day = (t: number) => new Date(t).toLocaleDateString()
+  return <span data-testid="retention-dates" className="settings-description">
+    {d.audioUntil ? `Recording deleted on ${day(d.audioUntil)} · ` : 'No recording kept · '}Kept until {day(d.keptUntil)}
+  </span>
+}

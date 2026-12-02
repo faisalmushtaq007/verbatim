@@ -29,8 +29,8 @@ e2e specs go in `app/e2e/clinical/protection/`.
 
 - [X] T001 Spike `app/scripts/spike-sqlite-mc.mjs`: build or fetch the pinned SQLite3 Multiple Ciphers amalgamation as a loadable extension for this OS; under Electron (`pnpm exec electron scripts/spike-sqlite-mc.mjs`) check that `node:sqlite` `DatabaseSync` with `allowExtension: true` can `loadExtension()` it, that `new DatabaseSync('file:<path>?vfs=multipleciphers&...')` (URI form) opens through its VFS, that `PRAGMA key` encrypts (file header no longer `SQLite format 3`), that FTS5 and WAL work, and that a plaintext DB converts in place; record results and the decision (extension vs `better-sqlite3-multiple-ciphers` fallback) in `specs/002-patient-data-protection/research.md` §3
 - [X] T002 Add `app/native/sqlite-mc/` (pinned amalgamation + licence, `README.md` with source URL and SHA-256) and build it per OS in `app/scripts/native.mjs` only when `YOGURT_EDITION=clinical` (Windows `.dll`, macOS `.dylib`, Linux `.so` into `app/resources/bin/`); if T001 chose the fallback, instead add `better-sqlite3-multiple-ciphers` to `app/package.json` and skip this task's native build
-- [ ] T003 [P] Create `app/src/main/protection/index.ts` exporting a `Protection` facade (keys, db open, audioCrypt, audit, consent, retention, purge, policy) wired only when `IS_CLINICAL`; add `app/test/protection/` to `test:clinical` in `app/package.json`
-- [ ] T004 [P] Add `app/e2e/clinical/protection/harness.ts` extending `app/e2e/clinical/harness.ts` with helpers: `recordConsent(page, persons)`, `withdrawConsent(page)`, `signOff(page)`, `readAudit(userData)`, `scanProfile(userData, words)` (greps every file in the profile, including `.db`, `-wal`, audio, logs, for given words)
+- [X] T003 [P] Create `app/src/main/protection/index.ts` exporting a `Protection` facade (keys, db open, audioCrypt, audit, consent, retention, purge, policy) wired only when `IS_CLINICAL`; add `app/test/protection/` to `test:clinical` in `app/package.json`
+- [X] T004 [P] Add `app/e2e/clinical/protection/harness.ts` extending `app/e2e/clinical/harness.ts` with helpers: `recordConsent(page, persons)`, `withdrawConsent(page)`, `signOff(page)`, `readAudit(userData)`, `scanProfile(userData, words)` (greps every file in the profile, including `.db`, `-wal`, audio, logs, for given words)
 
 ---
 
@@ -132,14 +132,14 @@ e2e specs go in `app/e2e/clinical/protection/`.
 
 - [X] T042 [P] [US4] Unit test `app/test/protection/retention.test.ts` (fake clock, temp store): audio deleted at sign-off and after `audioDays`; consultations purged after `transcriptDays`; clock moved backwards uses `lastSeenAt`; nothing else deleted; one audit entry per deletion
 - [X] T043 [P] [US4] Unit test `app/test/protection/signOff.test.ts`: sign-off sets `signedOffAt/By` once, makes notes read-only (store rejects note edits), triggers audio deletion
-- [ ] T044 [P] [US4] E2E `app/e2e/clinical/protection/retention.spec.ts`: test `policy.json` via a fake-mode override path (`audioDays: 1`, `transcriptDays: 2`), advance the fake clock, restart: audio and then the consultation disappear before Home shows; sign-off in the UI deletes audio and locks editing
+- [X] T044 [P] [US4] E2E `app/e2e/clinical/protection/retention.spec.ts`: test `policy.json` via a fake-mode override path (`audioDays: 1`, `transcriptDays: 2`), advance the fake clock, restart: audio and then the consultation disappear before Home shows; sign-off in the UI deletes audio and locks editing
 
 ### Implementation
 
 - [X] T045 [US4] Add `signedOffAt`, `signedOffBy` columns and `signOff(id, user)` in `app/src/main/store.ts` (clinical); reject note edits for signed-off meetings in the note save path
 - [X] T046 [US4] Sign-off action in the note header (`app/src/renderer/src/screens/Note.tsx`) with confirm text "This note is reviewed and final. Its recording will be deleted."; IPC `note:sign-off`; editor read-only once signed off
 - [X] T047 [US4] Implement `app/src/main/protection/retention.ts` (`runRetention(now)`: audio at sign-off/`audioDays`, purge at `transcriptDays`, `lastSeenAt` guard, audit entries); run before the main window shows content and every hour in `app/src/main/index.ts`
-- [ ] T048 [US4] Show retention info: in the note header, a small line "Recording deleted on <date>" / "Kept until <date>" (clinical), from a `retention:dates` IPC
+- [X] T048 [US4] Show retention info: in the note header, a small line "Recording deleted on <date>" / "Kept until <date>" (clinical), from a `retention:dates` IPC
 - [X] T049 [US4] Fake-mode policy override `YOGURT_POLICY_FILE` honoured only when `isFake()` in `app/src/main/protection/policy.ts` (for T044)
 
 **Checkpoint**: SC-006 holds.
@@ -148,11 +148,11 @@ e2e specs go in `app/e2e/clinical/protection/`.
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T050 [P] Disk-scan release check script `app/scripts/scan-profile.mjs <userData> <words-file>` used by quickstart step 1 and T014
-- [ ] T051 [P] Update `app/scripts/check-clinical-bundle.mjs`: the clinical bundle must include `protection/` code (marker) and the sqlite-mc artefact (`--dist`)
+- [X] T050 [P] Disk-scan release check script `app/scripts/scan-profile.mjs <userData> <words-file>` used by quickstart step 1 and T014
+- [X] T051 [P] Update `app/scripts/check-clinical-bundle.mjs`: the clinical bundle must include `protection/` code (marker) and the sqlite-mc artefact (`--dist`)
 - [X] T052 Run `pnpm typecheck`, `pnpm test` (upstream unchanged), `pnpm test:clinical`, `pnpm e2e:clinical` locally; fix failures
-- [ ] T053 [P] Update `specs/002-patient-data-protection/quickstart.md` with any changed commands; note in `specs/001-offline-lockdown/research.md` that backups/export are off in clinical (feature 002)
-- [ ] T054 Manual quickstart checks 1–7 on one OS (Linux first); record results in `specs/002-patient-data-protection/research.md`
+- [X] T053 [P] Update `specs/002-patient-data-protection/quickstart.md` with any changed commands; note in `specs/001-offline-lockdown/research.md` that backups/export are off in clinical (feature 002)
+- [X] T054 Manual quickstart checks 1–7 on one OS (Linux first); record results in `specs/002-patient-data-protection/research.md`
 
 ---
 
@@ -196,8 +196,13 @@ US4 tests: T042 retention.test | T043 signOff.test | T044 retention.spec
 - T036: covered by `test/protection/audit.test.ts` (no text accepted, refs opaque) and the content check in
   `e2e/clinical/protection/audit.spec.ts`. T039: model change not yet audited (needs a hook in setup.ts).
 - T043: sign-off logic covered in `retention.test.ts` (kept once, audio deleted) and `signOff.spec.ts` (edits refused).
-- T044 not done: the e2e clock can't move days; retention timing is covered by `retention.test.ts`.
+- T044: done with a fake-mode clock offset (`YOGURT_FAKE_DAYS_AHEAD`), `e2e/clinical/protection/retention.spec.ts`.
 - T045: sign-off lives in `protection/signoff.ts` (own table), not store.ts. Retention runs at startup (not yet
   awaited before the first window shows content) and hourly.
 - T052: typecheck clean; upstream 3800 pass; encrypted-store 3772 pass; clinical unit 78/78; clinical e2e 10/12 locally
   (offlineFlow, telehealth: the known hidden-window Stop click; pass on CI).
+- T003: `protection/index.ts` facade. T004: consent helpers in `e2e/clinical/harness.ts` (`recordConsent`); disk scan
+  inline in specs and `scripts/scan-profile.mjs`.
+- T054: Linux, automated equivalents of quickstart steps 1–7 (see quickstart Results); manual passes with the real
+  OS keystore on each OS remain a release step.
+- Startup: the window now waits for the audio sweep and the first retention run; model upgrades/removals are audited.

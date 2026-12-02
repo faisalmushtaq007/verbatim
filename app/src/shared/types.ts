@@ -91,6 +91,8 @@ export type YogurtApi = {
   signOff: {
     get(id: string): Promise<{ at: number; by: string } | null>
     sign(id: string): Promise<{ at: number; by: string } | null>
+    /** when this consultation's recording (null: none left) and the consultation itself will be deleted */
+    retention(id: string): Promise<{ audioUntil: number | null; keptUntil: number } | null>
   }
   /** clinical edition: the audit log (Settings → Audit log) */
   audit: {
