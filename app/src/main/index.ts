@@ -10,6 +10,8 @@ import { fakeKeystore } from './protection/fakeKeystore'
 import { ConsentRequired, consentFor, consentTable, mayStart as consentMayStart, saveConsent, takePending as takePendingConsent } from './protection/consent'
 import { hookConsent } from './protection/consentIpc'
 import { purgeConsultation } from './protection/purge'
+import { createAudit, dbTail, refOf, type Audit, type AuditAction } from './protection/audit'
+import { auditKey } from './protection/state'
 import { loadPolicy } from './protection/policy'
 import { userInfo } from 'node:os'
 import { installedModels } from '../shared/installedModels'
@@ -360,8 +362,16 @@ function askFromMenu() {
   showMain()
   win?.webContents.send('nav:ask')
 }
+/** clinical (specs/002): the audit log, once the store is open; a consultation opened is one `consultation.viewed` */
+let auditLog: Audit | undefined
+let auditOf: ((action: AuditAction, meetingId?: string | null, counts?: Record<string, number>) => void) | undefined
+function noteOpened(prev: string, next: string) {
+  const id = /^\/note\/([0-9a-f-]{36})/.exec(next)?.[1]
+  if (id && !prev.startsWith(`/note/${id}`)) auditOf?.('consultation.viewed', id)
+}
 function goTo(next: string, resume = false) {
   quietStart?.opened()
+  noteOpened(route, next)
   route = next
   resumeRequested = resume
   if (!win) createWindow()
@@ -774,14 +784,28 @@ app.whenReady().then(() => {
   // clinical: the department's retention and consent wording (tests may point at their own file in fake mode)
   const departmentPolicy = loadPolicy(isFake() && process.env.YOGURT_POLICY_FILE ? process.env.YOGURT_POLICY_FILE : undefined)
   if (IS_CLINICAL) {
+    const audit = createAudit({ file: join(userDataDir(), 'audit', 'audit.log'), key: auditKey(), user: osUser, tail: dbTail(store.db) })
+    auditOf = (action, meetingId = null, counts) => { try { audit.append(action, meetingId ? refOf(auditKey(), meetingId) : null, counts) } catch (e) { console.error('PROTECT', 'audit entry failed', e) } }
+    auditLog = audit
+    const check = audit.verify()
+    if (!check.ok) { console.error('PROTECT', `audit log altered: ${check.problem}`); auditOf('audit.integrity_failed') }
+    auditOf(departmentPolicy.invalid ? 'policy.invalid' : 'policy.loaded')
+    onMeetingStart((m) => auditOf?.('recording.started', m.id))
+    onMeetingStopSaved((m) => auditOf?.('recording.stopped', m.id))
     consentTable(store.db)
     // the backstop under every start route: no consent, no capture
     setStartGuard((kind, id) => { if (!consentMayStart(store.db, kind, id)) throw new ConsentRequired() })
     // a new consultation's pending consent is saved against it once it exists
-    onMeetingStart((m) => { const p = takePendingConsent(); if (p && !consentFor(store.db, m.id)) saveConsent(store.db, { meetingId: m.id, persons: p.persons, recordedAt: p.at, clinician: p.clinician, wordingVersion: p.wordingVersion }) })
+    onMeetingStart((m) => {
+      const p = takePendingConsent()
+      if (p && !consentFor(store.db, m.id)) {
+        saveConsent(store.db, { meetingId: m.id, persons: p.persons, recordedAt: p.at, clinician: p.clinician, wordingVersion: p.wordingVersion })
+        auditOf?.('consent.recorded', m.id, { persons: p.persons.length, consented: p.persons.filter((x) => x.consented).length })
+      }
+    })
   }
   // clinical: audio a crash or an older build left unencrypted is encrypted now (never a folder still recording)
-  if (IS_CLINICAL) void sweepPlainAudio(join(userDataDir(), 'meetings'), (id) => activeMeeting()?.id === id).then((n) => { if (n) console.info('PROTECT', `encrypted ${n} audio files left from before`) })
+  if (IS_CLINICAL) void sweepPlainAudio(join(userDataDir(), 'meetings'), (id) => activeMeeting()?.id === id).then((n) => { if (n) { console.info('PROTECT', `encrypted ${n} audio files left from before`); auditOf?.('protection.migrated', null, { files: Math.min(n, 999) }) } })
   store.markInterrupted()
   const settingsFile = join(userDataDir(), 'settings.json')
   initMeetings(store, () => loadSettings(settingsFile))
@@ -1129,7 +1153,7 @@ app.whenReady().then(() => {
   })
   // the mic picker under the note's bar: the mics, the chosen one, and switching while recording
   hookMics({ helper: micListHelper(process.platform) === 'system' || isFake() ? runHelper : audioHelper.run, settingsFile, send: (channel, payload) => win?.webContents.send(channel, payload) })
-  hookShare({ store, window: () => win, includeRecordingCredit: () => FEATURES.recordingCredit && includesRecordingCredit(loadSettings(settingsFile)) })
+  hookShare({ store, window: () => win, includeRecordingCredit: () => FEATURES.recordingCredit && includesRecordingCredit(loadSettings(settingsFile)), copied: (id) => auditOf?.('note.copied', id) })
   const foldersChanged = () => { win?.webContents.send('folders:changed'); folderSuggestions.refresh() }
   hookFolders({ store, changed: foldersChanged })
   // every meeting to one file and back; what an import adds shows up on home
@@ -1385,7 +1409,24 @@ app.whenReady().then(() => {
       if (route === `/note/${id}`) { route = ''; win?.webContents.send('nav:go', route) }
     },
   })
-  ipcMain.handle('meetings:delete', (_e, id: unknown) => removeForGood(id))
+  // clinical: every deletion (here, Trash emptied or purged) is an audit entry
+  const removeAudited = async (id: unknown) => { const r = await removeForGood(id); if (r === 'deleted' && isId(id)) auditOf?.('consultation.deleted', id); return r }
+  ipcMain.handle('meetings:delete', (_e, id: unknown) => removeAudited(id))
+  if (IS_CLINICAL) {
+    ipcMain.handle('audit:status', () => auditLog?.verify() ?? { ok: true, entries: 0 })
+    ipcMain.handle('audit:export', async (_e, range: unknown) => {
+      if (!auditLog) return { ok: false }
+      const r = (range ?? {}) as { from?: unknown; to?: unknown }
+      const date = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00`) : undefined)
+      const to = date(r.to); if (to) to.setHours(23, 59, 59, 999)
+      // fake mode (tests) writes next to the profile; otherwise the person picks where
+      const out = isFake() ? join(userDataDir(), 'audit-export.jsonl')
+        : (await dialog.showSaveDialog(win!, { defaultPath: `audit-${new Date().toISOString().slice(0, 10)}.jsonl` })).filePath
+      if (!out) return { ok: false }
+      const v = auditLog.exportTo(out, date(r.from), to)
+      return { ok: true, integrity: v.ok, path: out }
+    })
+  }
   if (IS_CLINICAL) hookConsent({
     store, policy: () => departmentPolicy, user: () => osUser(),
     // withdrawal: capture stops at once, its model jobs are dropped, then everything about it is deleted for good
@@ -1398,6 +1439,7 @@ app.whenReady().then(() => {
       console.info('PROTECT', 'consent withdrawn: recording settled, deleting')
       await purgeConsultation(id, { db: store.db, deleteMeeting: (m) => store.deleteMeeting(m), dirOf: meetingDir })
       console.info('PROTECT', 'consent withdrawn: deleted')
+      auditOf?.('consent.withdrawn', id)
       // a late writer (the recorder closing its files) can leave an empty folder behind: swept again shortly after
       for (const ms of [2_000, 10_000]) setTimeout(() => { if (!store.meeting(id)) void rm(meetingDir(id), { recursive: true, force: true }) }, ms)
       win?.webContents.send('meetings:changed'); win?.webContents.send('folders:changed')
@@ -1423,9 +1465,9 @@ app.whenReady().then(() => {
   }
   ipcMain.handle('meetings:restore', (_e, id: unknown) => { restoreMeeting(id) })
   ipcMain.handle('meetings:trashed', () => store.trashed())
-  ipcMain.handle('meetings:empty-trash', () => emptyTrash({ store, remove: removeForGood }))
+  ipcMain.handle('meetings:empty-trash', () => emptyTrash({ store, remove: removeAudited }))
   // a meeting in the Trash for 30 days goes for good: at launch, and twice a day for a Yogurt that stays open
-  const purge = () => void purgeTrash({ store, remove: removeForGood })
+  const purge = () => void purgeTrash({ store, remove: removeAudited })
   purge(); setInterval(purge, 12 * 60 * 60 * 1000).unref()
   const tidyPrepared = () => {
     try {
@@ -1584,6 +1626,7 @@ app.whenReady().then(() => {
   // the window's own moves (home, a note from the list): remembered here so a reload stays where it was
   ipcMain.on('nav:go', (_e, r: unknown) => {
     if (!isAppRoute(r)) return
+    noteOpened(route, r)
     route = r
     resumeRequested = false
     win?.webContents.send('nav:go', route)

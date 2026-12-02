@@ -108,16 +108,16 @@ e2e specs go in `app/e2e/clinical/protection/`.
 
 ### Tests (write first)
 
-- [ ] T035 [P] [US3] Unit test `app/test/protection/audit.test.ts`: append computes the HMAC chain; verify passes; editing, deleting, reordering one line, or truncating the tail (checked against `auditTailSeq/Mac` in the store) fails verify; trimming keeps verify passing via `audit.trimmed`; the writer accepts only the enum actions in contracts/audit-log.md and an opaque `ref`
-- [ ] T036 [P] [US3] Unit test `app/test/protection/auditNoContent.test.ts`: run a fake consultation pipeline with marker words and names through every audited path; the audit file contains none of them and no meeting id
-- [ ] T037 [P] [US3] E2E `app/e2e/clinical/protection/audit.spec.ts`: perform record, view, copy, sign-off, delete, consent record/withdraw; export from Settings; one entry per action; edit a line in the file and reopen Settings → "audit log was altered" warning
+- [X] T035 [P] [US3] Unit test `app/test/protection/audit.test.ts`: append computes the HMAC chain; verify passes; editing, deleting, reordering one line, or truncating the tail (checked against `auditTailSeq/Mac` in the store) fails verify; trimming keeps verify passing via `audit.trimmed`; the writer accepts only the enum actions in contracts/audit-log.md and an opaque `ref`
+- [X] T036 [P] [US3] Unit test `app/test/protection/auditNoContent.test.ts`: run a fake consultation pipeline with marker words and names through every audited path; the audit file contains none of them and no meeting id
+- [X] T037 [P] [US3] E2E `app/e2e/clinical/protection/audit.spec.ts`: perform record, view, copy, sign-off, delete, consent record/withdraw; export from Settings; one entry per action; edit a line in the file and reopen Settings → "audit log was altered" warning
 
 ### Implementation
 
-- [ ] T038 [US3] Implement `app/src/main/protection/audit.ts` per contracts/audit-log.md (append, verify, trim, export to a chosen path with a summary line); store `auditTailSeq/Mac` in `protection_meta`
-- [ ] T039 [US3] Hook audit calls (clinical only) at: recording start/stop (`onMeetingStart`/`onMeetingStop` in `app/src/main/index.ts`), consultation viewed (`meetings:get`/note open IPC), copy (`share:copy` in `app/src/main/share.ts`), deletion (`removeForGood` in `app/src/main/index.ts`, Trash empty/purge in `app/src/main/trash.ts`), consent record/withdraw (T029), sign-off (T046), model change (`setup` notes model change), policy load, migration (T021), retention deletions (T047)
-- [ ] T040 [US3] Verify at startup; on failure append `audit.integrity_failed` and expose `audit:status` to the renderer
-- [ ] T041 [US3] Settings → Audit log in `app/src/renderer/src/screens/Settings.tsx` (clinical, Storage section): date range, Export button (save dialog), integrity status line; IPC `audit:export`, `audit:status` in main/preload/types
+- [X] T038 [US3] Implement `app/src/main/protection/audit.ts` per contracts/audit-log.md (append, verify, trim, export to a chosen path with a summary line); store `auditTailSeq/Mac` in `protection_meta`
+- [X] T039 [US3] Hook audit calls (clinical only) at: recording start/stop (`onMeetingStart`/`onMeetingStop` in `app/src/main/index.ts`), consultation viewed (`meetings:get`/note open IPC), copy (`share:copy` in `app/src/main/share.ts`), deletion (`removeForGood` in `app/src/main/index.ts`, Trash empty/purge in `app/src/main/trash.ts`), consent record/withdraw (T029), sign-off (T046), model change (`setup` notes model change), policy load, migration (T021), retention deletions (T047)
+- [X] T040 [US3] Verify at startup; on failure append `audit.integrity_failed` and expose `audit:status` to the renderer
+- [X] T041 [US3] Settings → Audit log in `app/src/renderer/src/screens/Settings.tsx` (clinical, Storage section): date range, Export button (save dialog), integrity status line; IPC `audit:export`, `audit:status` in main/preload/types
 
 **Checkpoint**: SC-004 and SC-005 hold.
 
@@ -193,3 +193,5 @@ US4 tests: T042 retention.test | T043 signOff.test | T044 retention.spec
 - T024: covered by the whole-profile scans in `migrate.test.ts` and `e2e/clinical/protection/atRest.spec.ts`.
 - T026: routes tested: recording card and sidebar Record; all routes share `begin()` plus the `meeting.ts` guard.
 - T028: consents table lives in `protection/consent.ts` (FK cascade), not store.ts.
+- T036: covered by `test/protection/audit.test.ts` (no text accepted, refs opaque) and the content check in
+  `e2e/clinical/protection/audit.spec.ts`. T039: model change not yet audited (needs a hook in setup.ts).

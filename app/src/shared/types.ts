@@ -87,6 +87,12 @@ export type YogurtApi = {
     /** a start (new consultation) or a resume (meetingId) is waiting for consent */
     onNeeded(fn: (need: { start?: { title?: string; folderId?: string }; meetingId?: string }) => void): () => void
   }
+  /** clinical edition: the audit log (Settings → Audit log) */
+  audit: {
+    status(): Promise<{ ok: boolean; entries: number; problem?: string }>
+    /** dates as YYYY-MM-DD, both optional */
+    export(range: { from?: string; to?: string }): Promise<{ ok: boolean; integrity?: boolean; path?: string }>
+  }
   meetings: {
     /** consumes the initial recording reminder once, never on Resume */
     takeRecordingReminder(): Promise<string | null>

@@ -72,6 +72,10 @@ const api: YogurtApi = {
     withdraw: (id) => ipcRenderer.invoke('consent:withdraw', id),
     onNeeded: (fn) => { const f = (_e: unknown, need: { start?: { title?: string; folderId?: string }; meetingId?: string }) => fn(need); ipcRenderer.on('consent:needed', f); return () => { ipcRenderer.off('consent:needed', f) } },
   },
+  audit: {
+    status: () => ipcRenderer.invoke('audit:status'),
+    export: (range) => ipcRenderer.invoke('audit:export', range),
+  },
   meetings: {
     takeRecordingReminder: () => ipcRenderer.invoke('meetings:take-recording-reminder'),
     get: (id) => ipcRenderer.invoke('meetings:get', id),

@@ -382,6 +382,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           </LoadingContent></div>
           {FEATURES.granolaImport && <ImportSettings reveal={focus === 'import' && storageReady && !!perms} />}
           {!IS_CLINICAL && <Backup onImported={() => { void window.yogurt.settings.get().then(setPrefs) }} />}
+          {IS_CLINICAL && <AuditLog />}
           <p className="settings-privacy">{t("Meetings you remove stay in the Trash for {count} days, then they're deleted for good.", { count: TRASH_DAYS })}</p>
           <p className="settings-privacy"><Lock size={12} aria-hidden="true" />{t('Yogurt stores your meetings, notes and audio on this computer.')}</p>
         </>)}
@@ -715,6 +716,46 @@ function Updates() {
       </div></LoadingContent>
     </>
   )
+}
+
+/**
+ * Clinical edition (specs/002-patient-data-protection US3): export the audit log for a date range, and see whether it
+ * has been altered. Australian English, outside the translation tables.
+ */
+function AuditLog() {
+  const [status, setStatus] = useState<{ ok: boolean; entries: number }>()
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [said, setSaid] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { void window.yogurt.audit.status().then(setStatus, () => {}) }, [])
+  const exportLog = async () => {
+    setBusy(true); setSaid('')
+    try {
+      const r = await window.yogurt.audit.export({ ...(from ? { from } : {}), ...(to ? { to } : {}) })
+      setSaid(r.ok ? (r.integrity ? 'Exported.' : 'Exported. The log has been altered: the export says where.') : 'Not exported.')
+      setStatus(await window.yogurt.audit.status())
+    } catch { setSaid('The audit log could not be exported.') } finally { setBusy(false) }
+  }
+  return <>
+    <h2 className="settings-section-heading">Audit log</h2>
+    <div className="settings-group" data-testid="audit-log">
+      <div className="settings-row">
+        <div className="settings-row-copy">
+          <p className="settings-label">Who did what with consultations on this computer, without their content</p>
+          {status && <p data-testid="audit-status" data-ok={status.ok} className="settings-description">{status.ok ? `${status.entries} entries, unaltered.` : 'Warning: the audit log has been altered.'}</p>}
+          {said && <p data-testid="audit-said" role="status" className="settings-description">{said}</p>}
+        </div>
+      </div>
+      <div className="settings-row gap-2">
+        <label className="settings-label" htmlFor="audit-from">From</label>
+        <input id="audit-from" data-testid="audit-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="settings-select" />
+        <label className="settings-label" htmlFor="audit-to">To</label>
+        <input id="audit-to" data-testid="audit-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="settings-select" />
+        <button data-testid="audit-export" disabled={busy} onClick={() => void exportLog()} className="workspace-button settings-action">Export…</button>
+      </div>
+    </div>
+  </>
 }
 
 /**
