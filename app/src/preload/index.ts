@@ -77,6 +77,16 @@ const api: YogurtApi = {
     sign: (id) => ipcRenderer.invoke('signoff:sign', id),
     retention: (id) => ipcRenderer.invoke('retention:dates', id),
   },
+  draft: {
+    sources: (id) => ipcRenderer.invoke('draft:sources', id),
+  },
+  roles: {
+    get: (id) => ipcRenderer.invoke('roles:get', id),
+    setSpeaker: (id, key, role) => ipcRenderer.invoke('roles:set-speaker', id, key, role),
+    setLine: (id, segmentId, role) => ipcRenderer.invoke('roles:set-line', id, segmentId, role),
+    confirmAll: (id) => ipcRenderer.invoke('roles:confirm-all', id),
+    onChanged: (fn) => { const f = (_e: unknown, id: string) => fn(id); ipcRenderer.on('roles:changed', f); return () => { ipcRenderer.off('roles:changed', f) } },
+  },
   audit: {
     status: () => ipcRenderer.invoke('audit:status'),
     export: (range) => ipcRenderer.invoke('audit:export', range),
@@ -161,6 +171,7 @@ const api: YogurtApi = {
     appLink: (x, y) => ipcRenderer.invoke('share:app-link', x, y),
     copy: (id, what, side) => ipcRenderer.invoke('share:copy', id, what, side),
     save: (id, side) => ipcRenderer.invoke('share:save', id, side),
+    onUnreviewedCopied: (fn) => { const f = (_e: unknown, id: string) => fn(id); ipcRenderer.on('share:unreviewed', f); return () => { ipcRenderer.off('share:unreviewed', f) } },
   },
   audioUpload,
   audio: {

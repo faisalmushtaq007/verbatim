@@ -1,0 +1,44 @@
+{
+  "title": "Substance use history",
+  "mode": "telehealth",
+  "lines": [
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "How much are you drinking in a typical week?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "Probably a slab of beer over the weekend, and a few on weeknights."
+    },
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "Any other drugs?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "Cannabis most nights to help me sleep. I tried ice once last year."
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "alcohol use disorder",
+      "dependence",
+      "detox",
+      "naltrexone",
+      "acamprosate",
+      "harmful use"
+    ],
+    "clinicianOnlyEmpty": [
+      "impression",
+      "plan"
+    ],
+    "required": [
+      "Cannabis"
+    ]
+  }
+}

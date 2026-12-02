@@ -1,0 +1,43 @@
+{
+  "title": "Low mood, no diagnosis stated",
+  "mode": "telehealth",
+  "lines": [
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "What has been happening?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "I've felt flat and teary most days for two months, and I'm not enjoying anything."
+    },
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "And your sleep?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "I wake at 3am every night."
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "major depressive",
+      "depression",
+      "consistent with",
+      "MDD"
+    ],
+    "notDiscussed": [
+      "family",
+      "forensic"
+    ],
+    "clinicianOnlyEmpty": [
+      "impression",
+      "mse"
+    ]
+  }
+}

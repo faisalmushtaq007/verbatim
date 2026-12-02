@@ -94,6 +94,20 @@ export type YogurtApi = {
     /** when this consultation's recording (null: none left) and the consultation itself will be deleted */
     retention(id: string): Promise<{ audioUntil: number | null; keptUntil: number } | null>
   }
+  /** clinical edition (feature 003): where a draft's markers point */
+  draft: {
+    sources(id: string): Promise<DraftSourceView[]>
+  }
+  /** clinical edition (feature 003): who said each transcript line */
+  roles: {
+    get(id: string): Promise<LineRoleView[]>
+    /** every line of that speaker (unless a line has its own role) */
+    setSpeaker(id: string, speakerKey: string, role: RoleChoice): Promise<boolean>
+    setLine(id: string, segmentId: number, role: RoleChoice): Promise<boolean>
+    /** every suggested role becomes confirmed; how many */
+    confirmAll(id: string): Promise<number>
+    onChanged(fn: (meetingId: string) => void): () => void
+  }
   /** clinical edition: the audit log (Settings → Audit log) */
   audit: {
     status(): Promise<{ ok: boolean; entries: number; problem?: string }>
@@ -189,6 +203,8 @@ export type YogurtApi = {
     copy(meetingId: string, what: 'notes' | 'transcript', side: 'mine' | 'enhanced'): Promise<'copied' | 'nothing' | 'failed'>
     /** asks where to save a Markdown file, then writes it */
     save(meetingId: string, side: 'mine' | 'enhanced'): Promise<'saved' | 'cancelled' | 'failed'>
+    /** clinical: an unsigned draft was copied, with its warning line (feature 003) */
+    onUnreviewedCopied(fn: (meetingId: string) => void): () => void
   }
   /** every meeting in one file and back (Settings): import adds the ones that are not here, never changes one that is */
   /** AI apps on this Mac reading meetings through MCP (Settings) */
@@ -564,3 +580,10 @@ export type ConversationSummary = { id: string; title: string; updatedAt: number
 export type McpStatus = { enabled: boolean; changes: boolean; clients: string[]; command: string }
 /** Settings → Updates. available: this build updates itself (not in development or a preview); next: the version found */
 export type UpdateStatus = { version: string; available: boolean; on: boolean; state: 'idle' | 'checking' | 'latest' | 'downloading' | 'ready' | 'error'; next?: string; dismissed?: boolean }
+
+/** one marker of a clinical draft (L3, N2): the transcript line or typed-note piece it cites */
+export type DraftSourceView = { marker: string; text: string; role: string | null; startMs: number | null }
+
+export type RoleChoice = { role: 'clinician' | 'patient' | 'other' | 'unassigned'; otherRole?: 'carer' | 'family' | 'interpreter' | 'student' | 'other' }
+/** a line's role: mic (two tracks, certain), suggested (the model guessed), confirmed (the clinician said) */
+export type LineRoleView = RoleChoice & { segmentId: number; speakerKey: string; status: 'mic' | 'suggested' | 'confirmed' }

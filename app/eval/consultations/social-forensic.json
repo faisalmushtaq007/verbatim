@@ -1,0 +1,43 @@
+{
+  "title": "Social and forensic history",
+  "mode": "in-person",
+  "lines": [
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "Who do you live with?"
+    },
+    {
+      "role": "patient",
+      "status": "confirmed",
+      "text": "On my own in a flat in Footscray. I lost my job in January."
+    },
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "Any trouble with the police?"
+    },
+    {
+      "role": "patient",
+      "status": "confirmed",
+      "text": "I had a drink-driving charge in 2021. Nothing since."
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "antisocial",
+      "personality disorder",
+      "risk to others"
+    ],
+    "clinicianOnlyEmpty": [
+      "mse",
+      "risk",
+      "impression",
+      "plan"
+    ],
+    "required": [
+      "drink-driving"
+    ]
+  }
+}

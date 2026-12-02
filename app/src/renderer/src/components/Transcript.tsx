@@ -19,6 +19,8 @@ import { rememberedScroll, useScrollMemory } from '../useScrollMemory'
 import { followGlide, scrollBehavior } from '../motion'
 import { followTarget, inView } from '../../../shared/follow'
 import { afterFinal, joinWords } from '../../../shared/liveWords'
+import { IS_CLINICAL } from '../../../shared/edition'
+import { ConfirmRoles, RoleBadge, useRoles } from './RoleBadge'
 
 type Line = Omit<Segment, 'id'> & { id?: number; previous?:boolean }
 const key = (l: { track: string; startMs: number }) => `${l.track}:${l.startMs}`
@@ -351,6 +353,8 @@ export function Transcript({ id, notice, processing=false, replacing=false, reco
 
   // the line an answer pointed to: in the middle of the panel, marked, and the list's tab stop
   const [focusedKey, setFocusedKey] = useState<string>()
+  // clinical (feature 003): who said each line, read again when a role changes or the transcript does
+  const roles = useRoles(id, IS_CLINICAL && !recording, lines.length)
   const focusDone = useRef<number | undefined>(undefined)
   useEffect(() => {
     if (!active || !focus || focusDone.current === focus.seq || !lines.length) return
@@ -412,6 +416,7 @@ export function Transcript({ id, notice, processing=false, replacing=false, reco
               {noticeContent ?? t('Nothing heard yet.')}
             </div>
           </li>}
+          {IS_CLINICAL && !recording && <li className="flex"><ConfirmRoles meetingId={id} roles={roles} /></li>}
           {drawn.earlier > 0 && <li className="flex justify-center"><button data-testid="transcript-earlier" onClick={() => { visibility.current?.programmatic(); stick.current = false; setShowAll(true) }} className="ghost-btn">{t('Show earlier lines')}</button></li>}
           {drawn.runs.map(run => <Fragment key={run.rowKey}>
             {turns(run.lines).map((turn, i, groups) => {
@@ -433,6 +438,7 @@ export function Transcript({ id, notice, processing=false, replacing=false, reco
                       const k = key(x)
                       return (
                         <Fragment key={k}>{i > 0 && ' '}
+                          {IS_CLINICAL && x.id != null && roles.get(x.id) && <RoleBadge meetingId={id} line={roles.get(x.id)!} />}
                           <Row line={x} focused={k === focusedKey} name={who(x)}
                             playing={k === shownKey} playable={playable} focusable={k === tabKey} arrived={!x.previous&&live.current.has(k) ? (previewed(x) ? 'settle' : 'fade') : null} onPlay={onPlay} onFocusLine={setFocusKey} />
                         </Fragment>

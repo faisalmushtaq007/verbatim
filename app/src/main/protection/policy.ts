@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { DEFAULT_NOTE_TEMPLATE, parseNoteTemplate, type NoteTemplate } from '../notes/noteTemplate'
 
 export type Policy = {
   audioDays: number
@@ -11,6 +12,8 @@ export type Policy = {
   auditYears: number
   consentWording: string
   consentWordingVersion: string
+  /** the department's note sections (specs/003) */
+  noteTemplate: NoteTemplate
   /** the file was there but unusable: defaults are in force (audited as policy.invalid) */
   invalid?: boolean
 }
@@ -21,6 +24,7 @@ export const DEFAULT_POLICY: Policy = {
   auditYears: 7,
   consentWording: "I've explained that a scribe will record and transcribe this consultation on this computer only, to help write the notes. Everyone present has agreed.",
   consentWordingVersion: 'default-1',
+  noteTemplate: DEFAULT_NOTE_TEMPLATE,
 }
 
 export function policyPath(platform: string = process.platform, env: Record<string, string | undefined> = process.env): string {
@@ -49,5 +53,6 @@ export function loadPolicy(file: string = policyPath()): Policy {
     auditYears: Math.min(Math.max(days(j.auditYears, 25) ?? DEFAULT_POLICY.auditYears, 1), 25),
     consentWording: text(j.consentWording) ?? DEFAULT_POLICY.consentWording,
     consentWordingVersion: text(j.consentWordingVersion) ?? DEFAULT_POLICY.consentWordingVersion,
+    noteTemplate: parseNoteTemplate(j.noteTemplate),
   }
 }

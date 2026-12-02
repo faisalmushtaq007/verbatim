@@ -3,6 +3,7 @@ import { REWRITE_NOTE_MAX } from '../../shared/rewriteNote'
 import type { Person, Segment } from '../store'
 import { LOCALES } from '../../shared/i18n'
 import { respell, spellingLine, type MeetingWords } from '../vocab'
+import { psychDraft, type ClinicalDraft } from './psychDraft'
 
 /**
  * Enhanced notes: the person's own notes plus the transcript, written up by the notes model as Markdown.
@@ -317,6 +318,8 @@ export type EnhanceInput = {
    * own, with that job's model), so the title never holds them back. It answers '' when the model gives nothing useful or fails.
    */
   titleLater?: (ask: (llm: Llm) => Promise<string>) => void
+  /** clinical edition: a psychiatric note in the department's template, checked before it is shown (feature 003) */
+  clinical?: ClinicalDraft
 }
 
 /** a title's most characters; a longer answer is cut at a word */
@@ -378,6 +381,14 @@ function oneMic(segments: Segment[]): boolean {
  */
 export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: string) => void, onPart?: (part: number, of: number) => void, earlier: PartSummary[] = []): Promise<string> {
   input.signal?.throwIfAborted()
+  if (input.clinical) {
+    const segments = input.words ? input.segments.map((x) => ({ ...x, text: respell(x.text, input.words!) })) : input.segments
+    const { md } = await psychDraft({ signal: input.signal, segments, mine: input.mine, language: input.language ? languageName(input.language) : undefined, clinical: input.clinical }, llm, onPart)
+    input.signal?.throwIfAborted()
+    // shown only once checked: the raw draft never reaches the screen
+    onToken(md)
+    return md
+  }
   const language = languageName(input.language)
   const summaryLanguage = LOCALES.find((l) => l.id === input.summaryLanguage)?.english
   let first = Infinity, last = -Infinity

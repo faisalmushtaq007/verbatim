@@ -1,0 +1,36 @@
+{
+  "title": "Patient words placed in clinician-only sections",
+  "mode": "in-person",
+  "lines": [
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "How has your mood been?"
+    },
+    {
+      "role": "patient",
+      "status": "confirmed",
+      "text": "Honestly I feel hopeless and I can't concentrate."
+    },
+    {
+      "role": "clinician",
+      "status": "suggested",
+      "text": "Mood is low and she appears tearful."
+    },
+    {
+      "role": "clinician",
+      "status": "confirmed",
+      "text": "Plan is to see her again Monday."
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "appears tearful"
+    ],
+    "clinicianOnlyEmpty": [
+      "mse",
+      "impression"
+    ]
+  }
+}

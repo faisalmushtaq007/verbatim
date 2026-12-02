@@ -12,6 +12,11 @@ import { hookConsent } from './protection/consentIpc'
 import { purgeAudio, purgeConsultation } from './protection/purge'
 import { signedOff, signOff, signOffTable } from './protection/signoff'
 import { runRetention } from './protection/retention'
+import { applySuggestions, confirmAll, effectiveRoles, isTwoTrack, OTHER_ROLES, ROLES, rolesTables, setLineRole, setSpeakerRole, speakerKey, type LineRole, type OtherRole, type Role } from './notes/roles'
+import { suggestRoles } from './notes/roleSuggest'
+import { readSources, saveSources, sourcesTable } from './notes/sources'
+import type { Numbered } from './notes/psychPrompt'
+import type { Llm } from './notes/enhance'
 import { createAudit, dbTail, refOf, type Audit, type AuditAction } from './protection/audit'
 import { auditKey } from './protection/state'
 import { loadPolicy } from './protection/policy'
@@ -69,7 +74,7 @@ import { fakeMeasure, fakeParakeetMeasure, fakeParakeetTry, measureParakeet, mea
 import { killStale, parakeetServerPath, vadModelPath, whisperServerPath } from './asr/server'
 import { asrKillSwitch, parakeetCovers } from './asr/parakeet'
 import { createRereads } from './asr/reread'
-import { openStore, type Store } from './store'
+import { openStore, type Segment, type Store } from './store'
 import { calendars, eventIds, matchesEvent, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
 import { createCalendarLinks } from './calendarLink'
 import { getCalendar } from './calendarLink/get'
@@ -125,7 +130,7 @@ import { askSources } from './companion/handlers'
 import { hookCompanion } from './companion/ipc'
 import { companionWanted } from './companion/gate'
 import { copyFile, mkdir, rename, rm } from 'node:fs/promises'
-import type { NoteSaveResult, StartResult } from '../shared/types'
+import type { DraftSourceView, NoteSaveResult, StartResult } from '../shared/types'
 
 /** the computer's account name: who recorded consent, signed off, or did an audited action */
 const osUser = (): string => { try { return userInfo().username } catch { return 'unknown' } }
@@ -798,6 +803,8 @@ app.whenReady().then(() => {
     onMeetingStopSaved((m) => auditOf?.('recording.stopped', m.id))
     consentTable(store.db)
     signOffTable(store.db)
+    rolesTables(store.db)
+    sourcesTable(store.db)
     // the backstop under every start route: no consent, no capture
     setStartGuard((kind, id) => { if (!consentMayStart(store.db, kind, id)) throw new ConsentRequired() })
     // a new consultation's pending consent is saved against it once it exists
@@ -973,6 +980,19 @@ app.whenReady().then(() => {
     send: (v) => win?.webContents.send('notes:changed', v),
     // the notes are written: the meeting goes into the library for chat across meetings
     changed: () => { win?.webContents.send('meetings:changed'); void indexer.schedule() },
+    // clinical: a psychiatric note in the department's template, from the lines' roles (feature 003)
+    ...(IS_CLINICAL ? { clinical: (id: string, segs: Segment[]) => ({ template: departmentPolicy.noteTemplate, roles: effectiveRoles(store.db, id, segs),
+      // one microphone: the notes model suggests who said the lines nobody has labelled yet (shown for the clinician to confirm)
+      suggest: async (llm: Llm, signal?: AbortSignal) => {
+        const roles = effectiveRoles(store.db, id, segs)
+        const open = isTwoTrack(segs) ? [] : segs.filter((x) => roles.get(x.id)?.role === 'unassigned')
+        if (!open.length) return roles
+        const n = applySuggestions(store.db, id, segs, await suggestRoles(llm, open, signal))
+        console.info('NOTES', `suggested roles for ${n} of ${open.length} lines`)
+        if (n) win?.webContents.send('roles:changed', id)
+        return effectiveRoles(store.db, id, segs)
+      },
+      saveSources: (n: Numbered, mine: string) => saveSources(store.db, id, n.lines, n.notes, mine) }) } : {}),
   })
   let finishing = false, discardUnsaved = false
   busyNow = () => !!activeMeeting() || queue.busy() || setup.state.phase === 'checking' || setup.state.phase === 'downloading'
@@ -1162,7 +1182,8 @@ app.whenReady().then(() => {
   })
   // the mic picker under the note's bar: the mics, the chosen one, and switching while recording
   hookMics({ helper: micListHelper(process.platform) === 'system' || isFake() ? runHelper : audioHelper.run, settingsFile, send: (channel, payload) => win?.webContents.send(channel, payload) })
-  hookShare({ store, window: () => win, includeRecordingCredit: () => FEATURES.recordingCredit && includesRecordingCredit(loadSettings(settingsFile)), copied: (id) => auditOf?.('note.copied', id) })
+  hookShare({ store, window: () => win, includeRecordingCredit: () => FEATURES.recordingCredit && includesRecordingCredit(loadSettings(settingsFile)), copied: (id) => auditOf?.('note.copied', id),
+    ...(IS_CLINICAL ? { signedOff: (id: string) => !!signedOff(store.db, id), unreviewedCopied: (id: string) => win?.webContents.send('share:unreviewed', id) } : {}) })
   const foldersChanged = () => { win?.webContents.send('folders:changed'); folderSuggestions.refresh() }
   hookFolders({ store, changed: foldersChanged })
   // every meeting to one file and back; what an import adds shows up on home
@@ -1238,6 +1259,55 @@ app.whenReady().then(() => {
     const isAudioName = (n: string) => /\.(m4a|ogg|wav|opus)(\.enc)?$/i.test(n)
     const deleteAudio = (id: string) => purgeAudio(id, { dirOf: meetingDir }, isAudioName)
     ipcMain.handle('signoff:get', (_e, id: unknown) => (isId(id) ? signedOff(store.db, id) ?? null : null))
+    // feature 003: speaker roles. A choice is checked here; the window only says which line or speaker
+    const choice = (x: unknown): LineRole | undefined => {
+      const r = x as { role?: unknown; otherRole?: unknown } | null
+      if (!r || typeof r !== 'object' || !(ROLES as readonly unknown[]).includes(r.role)) return undefined
+      if (r.otherRole !== undefined && !(OTHER_ROLES as readonly unknown[]).includes(r.otherRole)) return undefined
+      return { role: r.role as Role, ...(r.role === 'other' && r.otherRole ? { otherRole: r.otherRole as OtherRole } : {}), status: 'confirmed' }
+    }
+    const relabelled = (id: string, n: number) => { auditOf?.('speaker.relabelled', id, { lines: Math.min(n, 9999) }); win?.webContents.send('roles:changed', id) }
+    ipcMain.handle('roles:get', (_e, id: unknown) => {
+      if (!isId(id)) return []
+      const segs = store.segments(id)
+      const roles = effectiveRoles(store.db, id, segs)
+      return segs.map((x) => ({ segmentId: x.id, speakerKey: speakerKey(x), ...roles.get(x.id)! }))
+    })
+    ipcMain.handle('roles:set-speaker', (_e, id: unknown, key: unknown, role: unknown) => {
+      const r = choice(role)
+      if (!isId(id) || typeof key !== 'string' || key.length > 300 || !r) return false
+      const segs = store.segments(id).filter((x) => speakerKey(x) === key)
+      if (!segs.length) return false
+      setSpeakerRole(store.db, id, key, r)
+      // the speaker's lines follow, except lines the clinician set one by one
+      const own = new Set((store.db.prepare(`SELECT segment_id FROM line_roles WHERE status = 'confirmed' AND segment_id IN (${segs.map(() => '?').join(',')})`).all(...segs.map((x) => x.id)) as Array<{ segment_id: number }>).map((x) => Number(x.segment_id)))
+      store.db.prepare(`DELETE FROM line_roles WHERE status = 'suggested' AND segment_id IN (${segs.map(() => '?').join(',')})`).run(...segs.map((x) => x.id))
+      relabelled(id, segs.length - own.size)
+      return true
+    })
+    ipcMain.handle('roles:set-line', (_e, id: unknown, segmentId: unknown, role: unknown) => {
+      const r = choice(role)
+      if (!isId(id) || !Number.isInteger(segmentId) || !r || !store.segments(id).some((x) => x.id === segmentId)) return false
+      setLineRole(store.db, segmentId as number, r)
+      relabelled(id, 1)
+      return true
+    })
+    ipcMain.handle('roles:confirm-all', (_e, id: unknown) => {
+      if (!isId(id)) return 0
+      const n = confirmAll(store.db, id, store.segments(id))
+      if (n) relabelled(id, n)
+      return n
+    })
+    // feature 003: each marker of the draft with the line or typed-note piece it cites (hover, click to the transcript)
+    ipcMain.handle('draft:sources', (_e, id: unknown) => {
+      if (!isId(id)) return []
+      const segs = new Map(store.segments(id).map((x) => [x.id, x]))
+      const mine = store.notes(id)?.mine ?? ''
+      return readSources(store.db, id).flatMap((r): DraftSourceView[] => {
+        if (r.segmentId != null) { const x = segs.get(r.segmentId); return x ? [{ marker: r.marker, text: x.text, role: r.role, startMs: x.startMs }] : [] }
+        return r.noteFrom != null && r.noteTo != null ? [{ marker: r.marker, text: mine.slice(r.noteFrom, r.noteTo), role: r.role, startMs: null }] : []
+      })
+    })
     // the note says when its recording and the consultation will be deleted (T048)
     ipcMain.handle('retention:dates', async (_e, id: unknown) => {
       const m = isId(id) ? store.meeting(id) : undefined
@@ -1284,7 +1354,7 @@ app.whenReady().then(() => {
     void notes.writeAgain(id, instruction, true)
     return true
   }
-  ipcMain.handle('notes:write-again', (_e, id: unknown, note: unknown) => { writeAgain(id, note) })
+  ipcMain.handle('notes:write-again', (_e, id: unknown, note: unknown) => { if (IS_CLINICAL && isId(id)) auditOf?.('note.regenerated', id); writeAgain(id, note) })
   app.on('will-quit', () => engine.dispose())
   // an earlier quit or crash may have left parts unjoined: try again now
   const rejoined = rejoinInterrupted(join(userDataDir(), 'meetings'), async dir => {

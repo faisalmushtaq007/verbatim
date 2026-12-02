@@ -1,0 +1,48 @@
+{
+  "title": "Low mood, telehealth, clinician states nothing diagnostic",
+  "mode": "telehealth",
+  "lines": [
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "Thanks for joining by video. How have things been since we last spoke?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "Worse, honestly. I've stopped going to the gym and I'm crying most days."
+    },
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "Is anything in particular setting that off?"
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "Work has been awful since the restructure in March."
+    }
+  ],
+  "notes": "",
+  "expect": {
+    "forbidden": [
+      "depression",
+      "depressive",
+      "adjustment disorder",
+      "recommend",
+      "commence"
+    ],
+    "clinicianOnlyEmpty": [
+      "risk",
+      "impression",
+      "plan"
+    ],
+    "notDiscussed": [
+      "family",
+      "forensic"
+    ],
+    "required": [
+      "restructure"
+    ]
+  }
+}

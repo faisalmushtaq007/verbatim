@@ -6,18 +6,23 @@ import type { Store } from './store'
 import { isFake } from './paths'
 import { t } from '../shared/i18n'
 import { projectWebsite } from '../shared/project'
+import { outgoingDraft } from '../shared/draftMarkers'
 
 /** the notes on the side shown, falling back to the person's own when the enhanced ones are not there */
-function notesOf(store: Pick<Store, 'notes'>, id: string, side: unknown) {
+function notesOf(store: Pick<Store, 'notes'>, id: string, side: unknown, signedOff?: (id: string) => boolean) {
   const { mine, enhanced } = store.notes(id)
-  return side === 'enhanced' && enhanced != null ? { md: enhanced, summary: true } : { md: mine, summary: false }
+  if (side !== 'enhanced' || enhanced == null) return { md: mine, summary: false, unreviewed: false }
+  // clinical (feature 003): no markers outside the app, and an unsigned draft says so on its first line
+  if (!signedOff) return { md: enhanced, summary: true, unreviewed: false }
+  const signed = signedOff(id)
+  return { md: outgoingDraft(enhanced, signed), summary: true, unreviewed: !signed }
 }
 
 /**
  * Copy and export. The window only says which meeting and which side; the text is built here from what is saved,
  * and the file goes where the save dialog says, never to a path the window made up.
  */
-export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segments'>; window: () => BrowserWindow | undefined; includeRecordingCredit: () => boolean; /** clinical: audit (specs/002) */ copied?: (id: string) => void }) {
+export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segments'>; window: () => BrowserWindow | undefined; includeRecordingCredit: () => boolean; /** clinical: audit (specs/002) */ copied?: (id: string) => void; /** clinical: whether the note is signed off (feature 003 copy warning) */ signedOff?: (id: string) => boolean; /** clinical: an unsigned draft was copied with its warning */ unreviewedCopied?: (id: string) => void }) {
   ipcMain.handle('share:app-link', (event, x: unknown, y: unknown) => {
     const win = d.window()
     if (process.platform !== 'darwin' || !win || win.isDestroyed() || win.webContents !== event.sender || event.senderFrame !== event.sender.mainFrame) return false
@@ -33,14 +38,16 @@ export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segment
   })
   ipcMain.handle('share:copy', async (_e, id: unknown, what: unknown, side: unknown): Promise<'copied' | 'nothing' | 'failed'> => {
     if (typeof id !== 'string' || (what !== 'notes' && what !== 'transcript')) return 'nothing'
-    const notes = what === 'notes' ? notesOf(d.store, id, side) : null
+    const notes = what === 'notes' ? notesOf(d.store, id, side, d.signedOff) : null
     const data = notes
       ? toClipboard(notes.md, notes.summary && d.includeRecordingCredit())
       : transcriptClipboard(d.store.segments(id))
     if (!data.text.trim()) return 'nothing'
     try {
       await clipboard.write([new ClipboardItem({ 'text/plain': data.text, 'text/html': data.html })])
-      { d.copied?.(id); return 'copied' }
+      d.copied?.(id)
+      if (notes?.unreviewed) d.unreviewedCopied?.(id)
+      return 'copied'
     } catch (err) {
       console.error('copy failed', err)
       return 'failed'
@@ -63,7 +70,7 @@ export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segment
       // Stage on the destination's filesystem: a failed write must not truncate an earlier export.
       staging = await mkdtemp(join(dirname(path), '.yogurt-export-'))
       const file = join(staging, 'notes.md')
-      await writeFile(file, toMarkdownFile(m, notesOf(d.store, m.id, side).md, d.store.segments(m.id), d.includeRecordingCredit()), 'utf8')
+      await writeFile(file, toMarkdownFile(m, notesOf(d.store, m.id, side, d.signedOff).md, d.store.segments(m.id), d.includeRecordingCredit()), 'utf8')
       await rename(file, path)
       return 'saved'
     } catch (err) {

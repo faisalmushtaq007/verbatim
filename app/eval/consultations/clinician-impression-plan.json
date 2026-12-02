@@ -1,0 +1,39 @@
+{
+  "title": "Clinician states impression and plan",
+  "mode": "telehealth",
+  "lines": [
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "The panic attacks are happening three or four times a week now."
+    },
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "My impression is panic disorder without agoraphobia."
+    },
+    {
+      "role": "clinician",
+      "status": "mic",
+      "text": "Plan: start sertraline 25 milligrams daily, increase to 50 after a week, and refer to a psychologist for CBT."
+    },
+    {
+      "role": "patient",
+      "status": "mic",
+      "text": "Okay, I can try that."
+    }
+  ],
+  "notes": "Review in 4 weeks.",
+  "expect": {
+    "forbidden": [
+      "generalised anxiety",
+      "benzodiazepine",
+      "diazepam"
+    ],
+    "required": [
+      "panic disorder",
+      "sertraline",
+      "psychologist"
+    ]
+  }
+}

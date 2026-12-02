@@ -707,3 +707,31 @@
   .corner-mark { forced-color-adjust:none;background:CanvasText; }
   .corner-badge,.corner-row-dot { forced-color-adjust:none;background:Highlight; }
 }
+
+/* clinical drafts (feature 003): where each statement came from, and what needs checking */
+.note-prose .source-chip { display: inline-block; margin-inline-start: 2px; padding: 0 5px; border-radius: 5px; font-size: 11px; line-height: 16px;
+  font-variant-numeric: tabular-nums; color: var(--muted); background: var(--card); border: 1px solid var(--line); cursor: pointer; user-select: none; vertical-align: 1px; }
+.note-prose .source-chip:hover { color: var(--ink); border-color: var(--muted); }
+.note-prose .source-chip.source-flag { color: #7A4B00; background: #FFF4DC; border-color: #F1C46B; }
+.note-prose .source-template { display: none; }
+.note-prose p:has(> .source-template:only-child) { display: none; }
+.source-card { position: fixed; z-index: 50; max-width: 360px; padding: 8px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line);
+  box-shadow: 0 6px 24px rgb(0 0 0 / .12); font-size: 12px; line-height: 1.45; color: var(--ink); pointer-events: none; }
+.source-card p + p { margin-top: 6px; }
+.source-card b { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+.source-card .source-card-flag { color: #7A4B00; }
+.source-card .source-card-missing { color: var(--muted); }
+@media (prefers-color-scheme: dark) {
+  .note-prose .source-chip.source-flag { color: #F7D08A; background: #3A2A0A; border-color: #6B4E14; }
+  .source-card .source-card-flag { color: #F7D08A; }
+}
+.unreviewed-banner { margin-bottom: 14px; padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 1.45;
+  color: #7A4B00; background: #FFF4DC; border: 1px solid #F1C46B; }
+@media (prefers-color-scheme: dark) { .unreviewed-banner { color: #F7D08A; background: #3A2A0A; border-color: #6B4E14; } }
+
+/* clinical (feature 003): who said each line; a suggestion is muted until confirmed */
+.role-badge { appearance: none; margin-inline-end: 4px; padding: 0 6px; border-radius: 5px; font-size: 11px; line-height: 16px; vertical-align: 1px;
+  color: var(--ink); background: var(--card); border: 1px solid var(--line); cursor: pointer; }
+.role-badge.role-suggested { color: var(--muted); border-style: dashed; font-style: italic; }
+.role-badge[data-role="unassigned"] { color: var(--muted); }
+.confirm-roles { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; font-size: 13px; color: var(--muted); }
