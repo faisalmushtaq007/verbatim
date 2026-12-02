@@ -23,6 +23,8 @@ export async function purgeConsultation(id: string, d: PurgeDeps): Promise<void>
   d.deleteMeeting(id)
   deleteCitingTurns(d.db, id)
   d.db.exec('VACUUM')
+  // and again last: a writer finishing its stop (a closing recorder, a final transcript save) may have made it again
+  await rm(d.dirOf(id), { recursive: true, force: true })
 }
 
 /** only the audio of a consultation (sign-off, audio retention): the transcript and notes stay */

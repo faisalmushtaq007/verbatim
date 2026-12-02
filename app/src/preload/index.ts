@@ -65,6 +65,13 @@ const api: YogurtApi = {
     endDrag: () => { ipcRenderer.send('widget:drag-end') },
     size: (w, h) => { ipcRenderer.send('widget:size', w, h) },
   },
+  // clinical edition (specs/002-patient-data-protection): consent before recording
+  consent: {
+    wording: () => ipcRenderer.invoke('consent:wording'),
+    record: (x) => ipcRenderer.invoke('consent:record', x),
+    withdraw: (id) => ipcRenderer.invoke('consent:withdraw', id),
+    onNeeded: (fn) => { const f = (_e: unknown, need: { start?: { title?: string; folderId?: string }; meetingId?: string }) => fn(need); ipcRenderer.on('consent:needed', f); return () => { ipcRenderer.off('consent:needed', f) } },
+  },
   meetings: {
     takeRecordingReminder: () => ipcRenderer.invoke('meetings:take-recording-reminder'),
     get: (id) => ipcRenderer.invoke('meetings:get', id),

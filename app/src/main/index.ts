@@ -5,7 +5,13 @@ import { appIdentity, EDITION, FEATURES, IS_CLINICAL } from '../shared/edition'
 import { createOpenLink } from './links'
 import { decryptMeetingAudio, encryptedOpener, encryptMeetingAudio, plainCopy, sweepPlainAudio, unlockProtection } from './protection'
 import { ENC_SUFFIX } from './protection/audioCrypt'
-import { KeystoreUnavailable } from './protection/keys'
+import { KeystoreUnavailable, type SafeStorageLike } from './protection/keys'
+import { fakeKeystore } from './protection/fakeKeystore'
+import { ConsentRequired, consentFor, consentTable, mayStart as consentMayStart, saveConsent, takePending as takePendingConsent } from './protection/consent'
+import { hookConsent } from './protection/consentIpc'
+import { purgeConsultation } from './protection/purge'
+import { loadPolicy } from './protection/policy'
+import { userInfo } from 'node:os'
 import { installedModels } from '../shared/installedModels'
 import { allowlistedFetch } from './egress/allowlistedFetch'
 import { netRequestFetch } from './egress/netRequestFetch'
@@ -67,6 +73,7 @@ import { createSignals } from './detectSignals'
 import { createMicWatch, spawnMicWatch } from './micWatch'
 import { Watcher } from './watch'
 import { createPrompts } from './prompts'
+import { setStartGuard } from './meeting'
 import { activeMeeting, bindMeetingApp, changeAttendee, getMeeting, initMeetings, onMeetingBound, onMeetingChange, onMeetingStart, onMeetingStop, onMeetingStopSaved, createFolderNote, publishMeetingChange, refreshEventSnapshots, linkEvent, unlinkEvent, prepareMeeting, startPreparedMeeting, resumeMeeting, pauseMeetingClock, renameMeeting, retryStopSave, setAttendees, startMeeting, stopMeeting, stopSavePending, withStopState } from './meeting'
 import { deleteMeeting } from './deleteMeeting'
 import { emptyTrash, moveToTrash, purgeTrash } from './trash'
@@ -113,8 +120,11 @@ import { createCompanion, type Companion } from './companion'
 import { askSources } from './companion/handlers'
 import { hookCompanion } from './companion/ipc'
 import { companionWanted } from './companion/gate'
-import { copyFile, mkdir, rename } from 'node:fs/promises'
+import { copyFile, mkdir, rename, rm } from 'node:fs/promises'
 import type { NoteSaveResult, StartResult } from '../shared/types'
+
+/** the computer's account name: who recorded consent, signed off, or did an audited action */
+const osUser = (): string => { try { return userInfo().username } catch { return 'unknown' } }
 
 /** every link out of the app (links.ts): web pages in upstream, only the system's settings pages in the clinical edition */
 const openLink = createOpenLink({ clinical: !FEATURES.externalLinks, open: (url) => shell.openExternal(url) })
@@ -503,6 +513,11 @@ function startDetection() {
   /** The one way notes start: the card's Take notes, and home's Start notes and New note. Opens the note. */
   function begin(p: { title: string; event: CalEvent | null; app: string | null; folderId?: string }) {
     const alreadyRecording = !!activeMeeting()
+    // clinical: no consent yet → the note window asks for it; recording starts once it is saved (consent:record)
+    if (IS_CLINICAL && !alreadyRecording && storeRef && !consentMayStart(storeRef.db, 'new')) {
+      showMain(); win?.webContents.send('consent:needed', { start: { title: p.title, folderId: p.folderId } })
+      return { error: 'consent' as const }
+    }
     const m = startMeeting(p)
     const resume = resumesNote(m)
     prompts.hide(); watcher.cleared(); goTo(`/note/${m.id}`, resume)
@@ -595,7 +610,7 @@ function startDetection() {
     host: process.platform === 'linux' && !BACKGROUND ? linuxTrayHost : undefined,
     event: (event, join) => {
       const m = begin({ title: event.title, event, app: null })
-      if (join && m) watcher.joined(m.id)
+      if (join && 'id' in m) watcher.joined(m.id)
       if (join && event.url) openExternally(event.url.trim())
     },
   })
@@ -742,10 +757,13 @@ app.whenReady().then(() => {
   // clinical (specs/002-patient-data-protection): everything at rest is encrypted with keys the computer's keystore
   // holds; a computer that can't protect them stores nothing and says so
   if (IS_CLINICAL) {
-    try { unlockProtection(userDataDir(), safeStorage) } catch (e) {
+    // fake mode (tests) never touches the computer's real keystore; YOGURT_FAKE_KEYSTORE=none tests a computer without one
+    const keystore: SafeStorageLike = isFake() ? fakeKeystore(process.env.YOGURT_FAKE_KEYSTORE !== 'none') : safeStorage
+    try { unlockProtection(userDataDir(), keystore) } catch (e) {
       if (!(e instanceof KeystoreUnavailable)) throw e
       console.error('PROTECT', 'no secure keystore: nothing is stored')
-      dialog.showMessageBoxSync({ type: 'error', title: 'PsychScribe', message: 'This computer is not set up to protect patient data.',
+      // (fake mode: no modal, so a test can see the app end on its own)
+      if (!isFake()) dialog.showMessageBoxSync({ type: 'error', title: 'PsychScribe', message: 'This computer is not set up to protect patient data.',
         detail: 'PsychScribe needs the computer\'s secure keystore to protect consultations, and it is not available. Nothing has been recorded or saved. Please contact your IT team.' })
       app.exit(1)
       return
@@ -753,6 +771,15 @@ app.whenReady().then(() => {
   }
   const store = openStore(join(userDataDir(), 'yogurt.db'), IS_CLINICAL ? encryptedOpener() : undefined)
   storeRef = store
+  // clinical: the department's retention and consent wording (tests may point at their own file in fake mode)
+  const departmentPolicy = loadPolicy(isFake() && process.env.YOGURT_POLICY_FILE ? process.env.YOGURT_POLICY_FILE : undefined)
+  if (IS_CLINICAL) {
+    consentTable(store.db)
+    // the backstop under every start route: no consent, no capture
+    setStartGuard((kind, id) => { if (!consentMayStart(store.db, kind, id)) throw new ConsentRequired() })
+    // a new consultation's pending consent is saved against it once it exists
+    onMeetingStart((m) => { const p = takePendingConsent(); if (p && !consentFor(store.db, m.id)) saveConsent(store.db, { meetingId: m.id, persons: p.persons, recordedAt: p.at, clinician: p.clinician, wordingVersion: p.wordingVersion }) })
+  }
   // clinical: audio a crash or an older build left unencrypted is encrypted now (never a folder still recording)
   if (IS_CLINICAL) void sweepPlainAudio(join(userDataDir(), 'meetings'), (id) => activeMeeting()?.id === id).then((n) => { if (n) console.info('PROTECT', `encrypted ${n} audio files left from before`) })
   store.markInterrupted()
@@ -988,6 +1015,10 @@ app.whenReady().then(() => {
     if (!isId(id)) return { error: 'gone' }
     const current = activeMeeting()
     if (current) { goTo(`/note/${current.id}`); return { id: current.id } }
+    // clinical: recording again needs this consultation's own consent; the window asks, then resumes
+    if (IS_CLINICAL && store.meeting(id) && !consentMayStart(store.db, 'resume', id)) {
+      win?.webContents.send('consent:needed', { meetingId: id }); return { error: 'consent' }
+    }
     const existing = store.meeting(id)
     // shortcut: imports keep one WAV; add a safe native-recording merge before offering Resume.
     if (!existing || existing.source === 'audio-file' || uploads.owns(id) || existing.trashedAt != null || (existing.state !== 'stopped' && existing.state !== 'done')) return { error: 'gone' }
@@ -1102,13 +1133,17 @@ app.whenReady().then(() => {
   const foldersChanged = () => { win?.webContents.send('folders:changed'); folderSuggestions.refresh() }
   hookFolders({ store, changed: foldersChanged })
   // every meeting to one file and back; what an import adds shows up on home
-  hookBackup({ getRecordingPill: () => visibilityOf(loadSettings(settingsFile), platform).showRecordingPill,
-    setRecordingPill: preferences.setRecordingPill, db: store.db, meetingsDir: join(userDataDir(), 'meetings'), window: () => win, recording: () => !!activeMeeting() || !!resumingId,
-    changed: () => { win?.webContents.send('meetings:changed'); win?.webContents.send('conversations:list', conversations.list()); void indexer.refresh(); folderSuggestions.refresh() },
-    beforeExport: () => { notes.retryDrafts(); return notes.pendingDraftId() } })
-  // a copy of each meeting in the person's own folder, kept up to date; the database itself stays here
-  hookAutoExport({ settingsFile, indexFile: join(userDataDir(), 'auto-export.json'), store, window: () => win,
-    credit: () => includesRecordingCredit(loadSettings(settingsFile)), busy: (id) => ['waiting', 'writing'].includes(notes.view(id).status) })
+  // clinical (specs/002-patient-data-protection): no backups or Markdown copies outside the app; they would escape
+  // retention and consent withdrawal, and the note copied into the EMR is the record
+  if (!IS_CLINICAL) {
+    hookBackup({ getRecordingPill: () => visibilityOf(loadSettings(settingsFile), platform).showRecordingPill,
+      setRecordingPill: preferences.setRecordingPill, db: store.db, meetingsDir: join(userDataDir(), 'meetings'), window: () => win, recording: () => !!activeMeeting() || !!resumingId,
+      changed: () => { win?.webContents.send('meetings:changed'); win?.webContents.send('conversations:list', conversations.list()); void indexer.refresh(); folderSuggestions.refresh() },
+      beforeExport: () => { notes.retryDrafts(); return notes.pendingDraftId() } })
+    // a copy of each meeting in the person's own folder, kept up to date; the database itself stays here
+    hookAutoExport({ settingsFile, indexFile: join(userDataDir(), 'auto-export.json'), store, window: () => win,
+      credit: () => includesRecordingCredit(loadSettings(settingsFile)), busy: (id) => ['waiting', 'writing'].includes(notes.view(id).status) })
+  }
   // AI apps change things only through the functions behind the app's own buttons
   const noteSaved = (id: string, r: ReturnType<typeof notes.replace>) => { if (r === 'saved') win?.webContents.send('meetings:changed'); return r }
   const meetingActions: McpApp = {
@@ -1351,6 +1386,25 @@ app.whenReady().then(() => {
     },
   })
   ipcMain.handle('meetings:delete', (_e, id: unknown) => removeForGood(id))
+  if (IS_CLINICAL) hookConsent({
+    store, policy: () => departmentPolicy, user: () => osUser(),
+    // withdrawal: capture stops at once, its model jobs are dropped, then everything about it is deleted for good
+    withdraw: async (id) => {
+      console.info('PROTECT', 'consent withdrawn: stopping and deleting')
+      if (activeMeeting()?.id === id) stopMeeting(id, 'note')
+      queue.cancel(id); conversations.forgetMeeting(id); indexer.forget(id); notes.forgetDrafts(id)
+      const settled = Promise.all([recordingFinished(id), transcriptFinished(id)]).then(async () => { while (stopSavePending(id)) await new Promise((r) => setTimeout(r, 100)) })
+      await Promise.race([settled, new Promise((r) => setTimeout(r, 15_000))])
+      console.info('PROTECT', 'consent withdrawn: recording settled, deleting')
+      await purgeConsultation(id, { db: store.db, deleteMeeting: (m) => store.deleteMeeting(m), dirOf: meetingDir })
+      console.info('PROTECT', 'consent withdrawn: deleted')
+      // a late writer (the recorder closing its files) can leave an empty folder behind: swept again shortly after
+      for (const ms of [2_000, 10_000]) setTimeout(() => { if (!store.meeting(id)) void rm(meetingDir(id), { recursive: true, force: true }) }, ms)
+      win?.webContents.send('meetings:changed'); win?.webContents.send('folders:changed')
+      if (route === `/note/${id}`) { route = ''; win?.webContents.send('nav:go', route) }
+    },
+    start: (o) => recordingControls?.start(o) ?? Promise.resolve({ error: 'failed' as const }),
+  })
   // Delete in a list or a note: to the Trash, kept until restored or deleted for good there (30 days at most)
   const trashMeeting = (id: unknown) => id === resumingId ? 'failed' as const : isId(id) && stopSavePending(id) ? 'save-pending' as const : moveToTrash(id, {
     store,

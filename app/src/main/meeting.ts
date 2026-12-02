@@ -71,9 +71,17 @@ export const withStopState = <T extends Meeting>(m: T): T => {
   return pending ? { ...m, state: 'stopped', endedAt: pending.endedAt, ...(pending.durationMs == null ? {} : { durationMs: pending.durationMs }) } : m
 }
 
+/**
+ * The clinical edition's consent gate (specs/002-patient-data-protection FR-005): every start passes it, whichever
+ * button, card or shortcut asked; it throws when consent is missing. Unset in upstream Yogurt.
+ */
+let startGuard: ((kind: 'new' | 'prepared' | 'resume', id?: string) => void) | undefined
+export function setStartGuard(g: typeof startGuard) { startGuard = g }
+
 export function startMeeting(p: { title: string; event: CalEvent | null; app: string | null; folderId?: string }): Meeting {
   if (!store) throw new Error('Meetings are not ready yet')
   if (active) return active
+  startGuard?.('new')
   const existing = p.event && eventIds(p.event).map((id) => store!.meetingForEvent(id)).find(Boolean)
   if (existing) refreshEventSnapshots([p.event!])
   if (existing?.state === 'prepared') return startPreparedMeeting(existing.id, p.app)!
@@ -126,6 +134,7 @@ export function prepareMeeting(event: CalEvent): Meeting {
 
 /** Start capture once, in the prepared note itself. Finished recordings must never be overwritten. */
 export function startPreparedMeeting(id: string, app: string | null = null): Meeting | undefined {
+  startGuard?.('prepared', id)
   if (!store) return undefined
   if (active) return active
   const prepared = store.meeting(id)
@@ -142,6 +151,7 @@ export function startPreparedMeeting(id: string, app: string | null = null): Mee
 
 /** Append only after the caller has settled old writers and inspected the retained audio. */
 export function resumeMeeting(id: string, append: { part: number; startMs: number }): Meeting | undefined {
+  startGuard?.('resume', id)
   if (!store || active || pendingStops.has(id) || !Number.isSafeInteger(append.part) || append.part < 1 || !Number.isFinite(append.startMs) || append.startMs < 0) return undefined
   const previous = store.meeting(id)
   if (!previous || (previous.state !== 'stopped' && previous.state !== 'done')) return undefined

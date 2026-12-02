@@ -381,7 +381,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             }} />
           </LoadingContent></div>
           {FEATURES.granolaImport && <ImportSettings reveal={focus === 'import' && storageReady && !!perms} />}
-          <Backup onImported={() => { void window.yogurt.settings.get().then(setPrefs) }} />
+          {!IS_CLINICAL && <Backup onImported={() => { void window.yogurt.settings.get().then(setPrefs) }} />}
           <p className="settings-privacy">{t("Meetings you remove stay in the Trash for {count} days, then they're deleted for good.", { count: TRASH_DAYS })}</p>
           <p className="settings-privacy"><Lock size={12} aria-hidden="true" />{t('Yogurt stores your meetings, notes and audio on this computer.')}</p>
         </>)}

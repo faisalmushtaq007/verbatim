@@ -79,6 +79,14 @@ export type YogurtApi = {
     /** the resting pill size, keeping its right edge fixed */
     size(w: number, h: number): void
   }
+  /** clinical edition: consent before recording (specs/002-patient-data-protection) */
+  consent: {
+    wording(): Promise<{ text: string; version: string }>
+    record(x: { persons: ConsentPersonInput[]; meetingId?: string; start?: { title?: string; folderId?: string } }): Promise<{ ok: true; start?: StartResult } | { ok: false; error: string }>
+    withdraw(id: string): Promise<'withdrawn' | 'missing'>
+    /** a start (new consultation) or a resume (meetingId) is waiting for consent */
+    onNeeded(fn: (need: { start?: { title?: string; folderId?: string }; meetingId?: string }) => void): () => void
+  }
   meetings: {
     /** consumes the initial recording reminder once, never on Resume */
     takeRecordingReminder(): Promise<string | null>
@@ -432,7 +440,9 @@ export type { CalEvent, CalendarSource, CalendarStatus } from '../main/calendar'
 /** Calendar occurrence with its saved note, if one exists. No inferred or sample meetings. */
 export type AgendaEvent = CalEvent & { note?: { id: string; state: Meeting['state']; source?: string } }
 /** Start notes: the meeting's id, or why it didn't start (gone: the event left the calendar) */
-export type StartResult = { id: string; alreadyRecording?: true; resumeRequested?: true } | { error: 'gone' | 'failed' }
+export type ConsentPersonInput = { role: 'patient' | 'carer' | 'interpreter' | 'student' | 'other'; consented: boolean; method: 'verbal' | 'written' }
+/** consent: the clinical edition is asking for consent first (specs/002); recording starts once it is saved */
+export type StartResult = { id: string; alreadyRecording?: true; resumeRequested?: true } | { error: 'gone' | 'failed' | 'consent' }
 /** one meeting found: parts is a piece of its notes or transcript, hit on the words matched */
 export type SearchResult = {
   meetingId: string; title: string; startedAt: number; attendees: Person[]; folder?: Pick<Folder, 'id' | 'name' | 'color'>

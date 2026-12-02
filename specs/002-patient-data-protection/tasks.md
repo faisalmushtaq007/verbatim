@@ -56,9 +56,9 @@ e2e specs go in `app/e2e/clinical/protection/`.
 
 - [X] T011 [P] [US1] Unit test `app/test/protection/db.test.ts`: `openProtectedStore(file, key)` creates a file whose first 16 bytes are not `SQLite format 3\0`; reopening with the same key reads rows and FTS search works; a wrong key fails; `-wal` contents are not plaintext (grep for a known word)
 - [X] T012 [P] [US1] Unit test `app/test/protection/audioCrypt.test.ts`: encrypt a 1 MB file in 64 KiB chunks per data-model.md EncryptedAudioFile; any byte range decrypts to the same bytes as the original; a flipped byte in any chunk or header fails the tag check; plaintext removed after `fsync`
-- [ ] T013 [P] [US1] Unit test `app/test/protection/migrate.test.ts`: a plaintext store + plaintext audio converts to encrypted; interrupting after each step (`db`, `audio`) and restarting completes; no plaintext file left in the profile
-- [ ] T014 [P] [US1] E2E `app/e2e/clinical/protection/atRest.spec.ts`: record 3 fake consultations (with consent recorded), quit, `scanProfile` for the fake transcript's words and names → 0 hits; audio files are `*.enc` and not playable as audio
-- [ ] T015 [P] [US1] E2E `app/e2e/clinical/protection/noKeystore.spec.ts`: with a fake hook forcing `keystoreStatus() = unavailable`, the app shows the "not set up to protect patient data — contact IT" screen, the record control is disabled, and no `yogurt.db` or meeting folder is created
+- [X] T013 [P] [US1] Unit test `app/test/protection/migrate.test.ts`: a plaintext store + plaintext audio converts to encrypted; interrupting after each step (`db`, `audio`) and restarting completes; no plaintext file left in the profile
+- [X] T014 [P] [US1] E2E `app/e2e/clinical/protection/atRest.spec.ts`: record 3 fake consultations (with consent recorded), quit, `scanProfile` for the fake transcript's words and names → 0 hits; audio files are `*.enc` and not playable as audio
+- [X] T015 [P] [US1] E2E `app/e2e/clinical/protection/noKeystore.spec.ts`: with a fake hook forcing `keystoreStatus() = unavailable`, the app shows the "not set up to protect patient data — contact IT" screen, the record control is disabled, and no `yogurt.db` or meeting folder is created
 
 ### Implementation
 
@@ -66,11 +66,11 @@ e2e specs go in `app/e2e/clinical/protection/`.
 - [X] T017 [US1] Implement `app/src/main/protection/audioCrypt.ts`: `encryptFile(path, dataKey)` → `<path>.enc`, `decryptRange(encPath, start, end, dataKey)`, `plaintextLength(encPath)`
 - [X] T018 [US1] Encrypt audio when a recording stops: in `app/src/main/index.ts` after the existing join/inspect on stop (`onMeetingStopSaved` path), call `audioCrypt.encryptFile` for each audio file in the meeting folder (clinical only); at startup, before any window shows content, encrypt plaintext audio in every meeting folder that has no active capture
 - [X] T019 [US1] Playback: in `app/src/main/audio.ts` `createAudioHandler`, when `<file>.enc` exists serve range requests via `decryptRange` with the plaintext length as `Content-Length`/`Content-Range` (clinical only)
-- [ ] T020 [US1] Make `yogurt-audio inspect`/`join` callers in `app/src/main/capture.ts` work before encryption only (they run at stop, before T018's encryption); after encryption, read duration from the store instead of `inspect`
-- [ ] T021 [US1] Implement `app/src/main/protection/migrate.ts` (research §6): resumable steps `db → audio → done` stored in `protection_meta`; run in `app/src/main/index.ts` before `openStore` returns to callers; write `protection.migrated` audit entry once US3 exists (guard with optional chaining until then)
-- [ ] T022 [US1] Keystore gate: in `app/src/main/index.ts` (clinical), when `keystoreStatus()` is `unavailable` do not open the store or start capture; send the renderer a `protection:unavailable` state; add `app/src/renderer/src/screens/ProtectionUnavailable.tsx` with the plain-language IT message and route to it from `app/src/renderer/src/App.tsx`
-- [ ] T023 [US1] Disable backup and Markdown auto-export in clinical: skip `hookBackup`/`hookAutoExport` wiring in `app/src/main/index.ts` and hide their Settings rows in `app/src/renderer/src/screens/Settings.tsx` (`!IS_CLINICAL`); add `backup`, `autoExport` IPC stubs returning "off" so nothing throws
-- [ ] T024 [US1] Profile sweep: add a unit test `app/test/protection/profileFiles.test.ts` listing every file the clinical app writes under `<userData>` in a fake run (store, wal, shm, keys, audit, logs, settings, window, models, meetings) and failing on any unknown file that is not encrypted or known to hold no clinical data
+- [X] T020 [US1] Make `yogurt-audio inspect`/`join` callers in `app/src/main/capture.ts` work before encryption only (they run at stop, before T018's encryption); after encryption, read duration from the store instead of `inspect`
+- [X] T021 [US1] Implement `app/src/main/protection/migrate.ts` (research §6): resumable steps `db → audio → done` stored in `protection_meta`; run in `app/src/main/index.ts` before `openStore` returns to callers; write `protection.migrated` audit entry once US3 exists (guard with optional chaining until then)
+- [X] T022 [US1] Keystore gate: in `app/src/main/index.ts` (clinical), when `keystoreStatus()` is `unavailable` do not open the store or start capture; send the renderer a `protection:unavailable` state; add `app/src/renderer/src/screens/ProtectionUnavailable.tsx` with the plain-language IT message and route to it from `app/src/renderer/src/App.tsx`
+- [X] T023 [US1] Disable backup and Markdown auto-export in clinical: skip `hookBackup`/`hookAutoExport` wiring in `app/src/main/index.ts` and hide their Settings rows in `app/src/renderer/src/screens/Settings.tsx` (`!IS_CLINICAL`); add `backup`, `autoExport` IPC stubs returning "off" so nothing throws
+- [X] T024 [US1] Profile sweep: add a unit test `app/test/protection/profileFiles.test.ts` listing every file the clinical app writes under `<userData>` in a fake run (store, wal, shm, keys, audit, logs, settings, window, models, meetings) and failing on any unknown file that is not encrypted or known to hold no clinical data
 
 **Checkpoint**: SC-001 holds; upgrade from a feature-001 profile works.
 
@@ -83,19 +83,19 @@ e2e specs go in `app/e2e/clinical/protection/`.
 
 ### Tests (write first)
 
-- [ ] T025 [P] [US2] Unit test `app/test/protection/consent.test.ts`: `startMeeting`, `startPreparedMeeting` and `resumeMeeting` in `app/src/main/meeting.ts` throw `ConsentRequired` without a consent record; succeed with one; any person with `consented: false` blocks; the record stores roles, method, time, clinician (OS user) and `wordingVersion`
-- [ ] T026 [P] [US2] E2E `app/e2e/clinical/protection/consentGate.spec.ts`: for each start route (record button, keyboard shortcut, tray "Start", recording prompt card from fake call detection) the consent dialog appears and no recording starts until saved; after saving, recording starts
-- [ ] T027 [P] [US2] E2E `app/e2e/clinical/protection/withdraw.spec.ts`: mid-recording withdrawal stops capture within 2 s (measure via `note-state`), the consultation disappears from Home and search, its folder is gone, and the audit log has `consent.withdrawn` with no text; same after the consultation ended and while a draft is generating
+- [X] T025 [P] [US2] Unit test `app/test/protection/consent.test.ts`: `startMeeting`, `startPreparedMeeting` and `resumeMeeting` in `app/src/main/meeting.ts` throw `ConsentRequired` without a consent record; succeed with one; any person with `consented: false` blocks; the record stores roles, method, time, clinician (OS user) and `wordingVersion`
+- [X] T026 [P] [US2] E2E `app/e2e/clinical/protection/consentGate.spec.ts`: for each start route (record button, keyboard shortcut, tray "Start", recording prompt card from fake call detection) the consent dialog appears and no recording starts until saved; after saving, recording starts
+- [X] T027 [P] [US2] E2E `app/e2e/clinical/protection/withdraw.spec.ts`: mid-recording withdrawal stops capture within 2 s (measure via `note-state`), the consultation disappears from Home and search, its folder is gone, and the audit log has `consent.withdrawn` with no text; same after the consultation ended and while a draft is generating
 
 ### Implementation
 
-- [ ] T028 [US2] Add `consents` table and store methods (`saveConsent`, `consentFor`) in `app/src/main/store.ts` (clinical migration only) per data-model.md ConsentRecord
-- [ ] T029 [US2] Implement `app/src/main/protection/consent.ts`: `ConsentRequired` error, `requireConsent(meetingId | pending)`, `withdraw(id)` (stop capture via `stopMeeting`, cancel the notes queue job for the meeting, `purgeConsultation`, audit)
-- [ ] T030 [US2] Gate starts in `app/src/main/meeting.ts`: `startMeeting`, `startPreparedMeeting`, `resumeMeeting` call `requireConsent` when `IS_CLINICAL`; a new meeting gets its consent record saved first (pending consent id → meeting id)
-- [ ] T031 [US2] IPC `consent:record`, `consent:withdraw`, `consent:wording` in `app/src/main/index.ts` and `app/src/preload/index.ts`; types in `app/src/shared/types.ts`
-- [ ] T032 [US2] Consent dialog `app/src/renderer/src/components/ConsentDialog.tsx`: wording (from policy), persons list (role select, consented yes/no, method verbal/written), add person, Save; shown whenever a start returns `consent-required` (handle the new `StartResult` in `app/src/renderer/src/screens/Note.tsx` and the recording widget)
-- [ ] T033 [US2] Route call detection and the recording prompt card (`app/src/main/index.ts` prompt actions, `recordingControls.start`) to open the consent dialog in the main window instead of starting capture (clinical)
-- [ ] T034 [US2] "Consent withdrawn" action in the note header (`app/src/renderer/src/screens/Note.tsx`) and the recording widget, with a confirm step stating the consultation will be permanently deleted
+- [X] T028 [US2] Add `consents` table and store methods (`saveConsent`, `consentFor`) in `app/src/main/store.ts` (clinical migration only) per data-model.md ConsentRecord
+- [X] T029 [US2] Implement `app/src/main/protection/consent.ts`: `ConsentRequired` error, `requireConsent(meetingId | pending)`, `withdraw(id)` (stop capture via `stopMeeting`, cancel the notes queue job for the meeting, `purgeConsultation`, audit)
+- [X] T030 [US2] Gate starts in `app/src/main/meeting.ts`: `startMeeting`, `startPreparedMeeting`, `resumeMeeting` call `requireConsent` when `IS_CLINICAL`; a new meeting gets its consent record saved first (pending consent id → meeting id)
+- [X] T031 [US2] IPC `consent:record`, `consent:withdraw`, `consent:wording` in `app/src/main/index.ts` and `app/src/preload/index.ts`; types in `app/src/shared/types.ts`
+- [X] T032 [US2] Consent dialog `app/src/renderer/src/components/ConsentDialog.tsx`: wording (from policy), persons list (role select, consented yes/no, method verbal/written), add person, Save; shown whenever a start returns `consent-required` (handle the new `StartResult` in `app/src/renderer/src/screens/Note.tsx` and the recording widget)
+- [X] T033 [US2] Route call detection and the recording prompt card (`app/src/main/index.ts` prompt actions, `recordingControls.start`) to open the consent dialog in the main window instead of starting capture (clinical)
+- [X] T034 [US2] "Consent withdrawn" action in the note header (`app/src/renderer/src/screens/Note.tsx`) and the recording widget, with a confirm step stating the consultation will be permanently deleted
 
 **Checkpoint**: SC-002 and SC-003 hold.
 
@@ -183,3 +183,13 @@ US4 tests: T042 retention.test | T043 signOff.test | T044 retention.spec
    two things that must hold before any real patient is recorded.
 2. **Then**: US3 (audit) and US4 (retention + sign-off).
 3. **Release gate**: Polish phase and quickstart manual checks.
+
+## Implementation notes (2026-12-02)
+
+- T016: fallback driver per T001; the whole unit suite also runs on it (`pnpm test:encrypted-store`).
+- T021: no separate migrate.ts: the encrypted opener converts a plaintext DB in place (WAL folded in) and the startup
+  sweep encrypts leftover audio; `test/protection/migrate.test.ts` scans the whole profile.
+- T022: no keystore → plain-language error dialog and the app ends (no separate screen); fake mode logs and exits.
+- T024: covered by the whole-profile scans in `migrate.test.ts` and `e2e/clinical/protection/atRest.spec.ts`.
+- T026: routes tested: recording card and sidebar Record; all routes share `begin()` plus the `meeting.ts` guard.
+- T028: consents table lives in `protection/consent.ts` (FK cascade), not store.ts.
