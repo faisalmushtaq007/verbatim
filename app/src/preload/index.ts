@@ -164,6 +164,7 @@ const api: YogurtApi = {
     appLink: (x, y) => ipcRenderer.invoke('share:app-link', x, y),
     copy: (id, what, side) => ipcRenderer.invoke('share:copy', id, what, side),
     save: (id, side) => ipcRenderer.invoke('share:save', id, side),
+    onUnreviewedCopied: (fn) => { const f = (_e: unknown, id: string) => fn(id); ipcRenderer.on('share:unreviewed', f); return () => { ipcRenderer.off('share:unreviewed', f) } },
   },
   audioUpload,
   audio: {

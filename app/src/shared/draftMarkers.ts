@@ -52,3 +52,12 @@ export function serializeDraft(sections: DraftSection[], templateVersion?: strin
 export function stripMarkers(md: string): string {
   return md.replace(TEMPLATE_COMMENT, '\n').replace(MARKER, '').replace(/\n{3,}/g, '\n\n').trim()
 }
+
+/** first line of an unsigned clinical draft wherever it leaves the app (clarified: warn, never block) */
+export const UNREVIEWED = 'UNREVIEWED DRAFT — not checked by the clinician'
+
+/** a clinical summary as it leaves the app: markers gone, and the warning first until it is signed off */
+export function outgoingDraft(md: string, signedOff: boolean): string {
+  const clean = stripMarkers(md)
+  return signedOff || !clean.trim() ? clean : `${UNREVIEWED}\n\n${clean}`
+}

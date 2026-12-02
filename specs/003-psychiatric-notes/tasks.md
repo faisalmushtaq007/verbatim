@@ -97,10 +97,10 @@ US1 note format · US2 no clinical judgement · US3 sources · US4 speaker roles
 
 ## Phase 7: User Story 5 - Unreviewed drafts are obvious (P2)
 
-- [ ] T032 [P] [US5] Unit test `app/test/notes/copyWarning.test.ts`: clinical copy of an unsigned draft starts with the warning line and has no markers; signed-off copy has no warning
-- [ ] T033 [US5] In `app/src/main/share.ts` (clinical): strip markers via `stripMarkers`, prefix the warning when not signed off (feature 002 `signedOff`), send a reminder toast event
-- [ ] T034 [US5] "Unreviewed draft" banner in `app/src/renderer/src/screens/Note.tsx` above the summary when not signed off
-- [ ] T035 [P] [US5] E2E `app/e2e/clinical/notes/unreviewed.spec.ts`: banner shown; copy before sign-off has the warning; after sign-off clean
+- [X] T032 [P] [US5] Unit test `app/test/notes/copyWarning.test.ts`: clinical copy of an unsigned draft starts with the warning line and has no markers; signed-off copy has no warning
+- [X] T033 [US5] In `app/src/main/share.ts` (clinical): strip markers via `stripMarkers`, prefix the warning when not signed off (feature 002 `signedOff`), send a reminder toast event
+- [X] T034 [US5] "Unreviewed draft" banner in `app/src/renderer/src/screens/Note.tsx` above the summary when not signed off
+- [X] T035 [P] [US5] E2E `app/e2e/clinical/notes/unreviewed.spec.ts`: banner shown; copy before sign-off has the warning; after sign-off clean
 
 ---
 

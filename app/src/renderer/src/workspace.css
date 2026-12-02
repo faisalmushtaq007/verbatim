@@ -725,3 +725,6 @@
   .note-prose .source-chip.source-flag { color: #F7D08A; background: #3A2A0A; border-color: #6B4E14; }
   .source-card .source-card-flag { color: #F7D08A; }
 }
+.unreviewed-banner { margin-bottom: 14px; padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 1.45;
+  color: #7A4B00; background: #FFF4DC; border: 1px solid #F1C46B; }
+@media (prefers-color-scheme: dark) { .unreviewed-banner { color: #F7D08A; background: #3A2A0A; border-color: #6B4E14; } }

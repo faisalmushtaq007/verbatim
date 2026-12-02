@@ -53,3 +53,18 @@ export function SourceChips({ meetingId, surface, markdown, onJump }: { meetingI
     })}
   </div>
 }
+
+/** clinical drafts (feature 003 US5): until sign-off the summary says it is a draft, and a copy is a reminder */
+export function UnreviewedBanner({ meetingId }: { meetingId: string }) {
+  const [copied, setCopied] = useState(0)
+  useEffect(() => window.yogurt.share.onUnreviewedCopied((id) => { if (id === meetingId) setCopied((n) => n + 1) }), [meetingId])
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(0), 6000)
+    return () => clearTimeout(timer)
+  }, [copied])
+  return <div className="unreviewed-banner" data-testid="unreviewed-banner" role="status">
+    <b>Unreviewed draft</b> — check each statement against its sources, then sign off.
+    {copied > 0 && <span data-testid="unreviewed-copied"> Copied with an “UNREVIEWED DRAFT” line at the top.</span>}
+  </div>
+}
