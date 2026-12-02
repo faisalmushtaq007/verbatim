@@ -86,12 +86,12 @@ US1 note format · US2 no clinical judgement · US3 sources · US4 speaker roles
 
 **Independent Test**: relabel → regenerate → attributions follow; edits kept.
 
-- [ ] T026 [P] [US4] Unit test `app/test/notes/suggestRoles.test.ts`: the suggestion pass maps model output to `suggested` roles per line, leaves unparseable lines `unassigned`, never overrides `confirmed` or `mic`
-- [ ] T027 [US4] Implement the suggestion pass in `app/src/main/notes/roles.ts` (one notes-model call after transcription for single-mic consultations, queued on the existing model queue; fake engine returns alternating roles)
-- [ ] T028 [US4] IPC `roles:get`, `roles:set-speaker`, `roles:set-line`, `roles:confirm-all` in `app/src/main/index.ts` (+ preload/types); audit `speaker.relabelled` (counts only) — add the action to `app/src/main/protection/audit.ts`
-- [ ] T029 [US4] Transcript UI in `app/src/renderer/src/components/Transcript.tsx`: role badge per line (Clinician/Patient/<role>/Unassigned; suggested in muted style), menu to change line or speaker role, "Confirm all" button
-- [ ] T030 [US4] Regenerate uses current roles (the prompt reads `effectiveRoles`); audit `note.regenerated`; clinician-edited notes are not overwritten (upstream rule)
-- [ ] T031 [P] [US4] E2E `app/e2e/clinical/notes/roles.spec.ts`: telehealth defaults; relabel a speaker; regenerate; attribution follows (fake model reads roles from the prompt)
+- [X] T026 [P] [US4] Unit test `app/test/notes/suggestRoles.test.ts`: the suggestion pass maps model output to `suggested` roles per line, leaves unparseable lines `unassigned`, never overrides `confirmed` or `mic`
+- [X] T027 [US4] Implement the suggestion pass in `app/src/main/notes/roles.ts` (one notes-model call after transcription for single-mic consultations, queued on the existing model queue; fake engine returns alternating roles)
+- [X] T028 [US4] IPC `roles:get`, `roles:set-speaker`, `roles:set-line`, `roles:confirm-all` in `app/src/main/index.ts` (+ preload/types); audit `speaker.relabelled` (counts only) — add the action to `app/src/main/protection/audit.ts`
+- [X] T029 [US4] Transcript UI in `app/src/renderer/src/components/Transcript.tsx`: role badge per line (Clinician/Patient/<role>/Unassigned; suggested in muted style), menu to change line or speaker role, "Confirm all" button
+- [X] T030 [US4] Regenerate uses current roles (the prompt reads `effectiveRoles`); audit `note.regenerated`; clinician-edited notes are not overwritten (upstream rule)
+- [X] T031 [P] [US4] E2E `app/e2e/clinical/notes/roles.spec.ts`: telehealth defaults; relabel a speaker; regenerate; attribution follows (fake model reads roles from the prompt)
 
 ---
 

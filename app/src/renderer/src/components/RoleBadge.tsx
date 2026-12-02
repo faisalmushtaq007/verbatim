@@ -1,0 +1,55 @@
+import { useEffect, useState } from 'react'
+import type { LineRoleView, RoleChoice } from '../../../shared/types'
+
+/**
+ * Clinical edition (feature 003 US4): who said each line. A suggested role (one microphone: the notes model guessed)
+ * shows muted until the clinician confirms it; changing it applies to the line or to everyone on that voice.
+ * English only, like the rest of the clinical screens.
+ */
+const NAMES: Array<[string, string, RoleChoice]> = [
+  ['clinician', 'Clinician', { role: 'clinician' }], ['patient', 'Patient', { role: 'patient' }],
+  ['carer', 'Carer', { role: 'other', otherRole: 'carer' }], ['family', 'Family', { role: 'other', otherRole: 'family' }],
+  ['interpreter', 'Interpreter', { role: 'other', otherRole: 'interpreter' }], ['student', 'Student', { role: 'other', otherRole: 'student' }],
+  ['other', 'Other', { role: 'other', otherRole: 'other' }], ['unassigned', 'Unassigned', { role: 'unassigned' }],
+]
+const valueOf = (r: RoleChoice) => r.role === 'other' ? r.otherRole ?? 'other' : r.role
+const nameOf = (r: RoleChoice) => NAMES.find(([v]) => v === valueOf(r))?.[1] ?? 'Other'
+
+/** revision: read again when it changes (the transcript grew or was replaced) */
+export function useRoles(meetingId: string, enabled: boolean, revision = 0): Map<number, LineRoleView> {
+  const [roles, setRoles] = useState<Map<number, LineRoleView>>(new Map())
+  useEffect(() => {
+    if (!enabled) return
+    let live = true
+    const read = () => { void window.yogurt.roles.get(meetingId).then((list) => { if (live) setRoles(new Map(list.map((r) => [r.segmentId, r]))) }) }
+    read()
+    const off = window.yogurt.roles.onChanged((id) => { if (id === meetingId) read() })
+    return () => { live = false; off() }
+  }, [meetingId, enabled, revision])
+  return roles
+}
+
+export function RoleBadge({ meetingId, line }: { meetingId: string; line: LineRoleView }) {
+  const set = (v: string) => {
+    const [scope, value] = v.split(':')
+    const choice = NAMES.find(([x]) => x === value)?.[2]
+    if (!choice) return
+    void (scope === 'speaker' ? window.yogurt.roles.setSpeaker(meetingId, line.speakerKey, choice) : window.yogurt.roles.setLine(meetingId, line.segmentId, choice))
+  }
+  const suggested = line.status === 'suggested'
+  return <select data-testid="role-badge" data-role={valueOf(line)} data-status={line.status} className={`role-badge${suggested ? ' role-suggested' : ''}`}
+    aria-label={`Who said this: ${nameOf(line)}${suggested ? ' (suggested)' : ''}`} value="" onClick={(e) => e.stopPropagation()} onChange={(e) => set(e.target.value)}>
+    <option value="" hidden>{nameOf(line)}{suggested && line.role !== 'unassigned' ? '?' : ''}</option>
+    <optgroup label="This line">{NAMES.map(([v, n]) => <option key={v} value={`line:${v}`}>{n}</option>)}</optgroup>
+    <optgroup label="Every line from this voice">{NAMES.map(([v, n]) => <option key={v} value={`speaker:${v}`}>{n}</option>)}</optgroup>
+  </select>
+}
+
+export function ConfirmRoles({ meetingId, roles }: { meetingId: string; roles: Map<number, LineRoleView> }) {
+  const open = [...roles.values()].filter((r) => r.status === 'suggested' && r.role !== 'unassigned').length
+  if (!open) return null
+  return <div className="confirm-roles" data-testid="confirm-roles">
+    <span>{open} {open === 1 ? 'line has' : 'lines have'} a suggested speaker. Check them, then</span>
+    <button type="button" className="workspace-button" data-testid="confirm-roles-all" onClick={() => void window.yogurt.roles.confirmAll(meetingId)}>Confirm all</button>
+  </div>
+}

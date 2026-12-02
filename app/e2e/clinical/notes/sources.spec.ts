@@ -41,7 +41,7 @@ test('source chips: cited lines on hover, flags, the transcript on click, cleare
 
     const cited = chips.filter({ hasText: /^L\d+$/ }).first()
     await cited.dispatchEvent('mouseover')
-    await expect(p.getByTestId('source-card')).toContainText('Hi, thanks for joining')
+    await expect(p.getByTestId('source-card')).toContainText('The site goes live')
     await cited.dispatchEvent('mouseout')
 
     // editing the flagged bullet makes it the clinician's: its flag goes
@@ -57,6 +57,6 @@ test('source chips: cited lines on hover, flags, the transcript on click, cleare
     // a chip opens the transcript at the line it cites
     await cited.dispatchEvent('click')
     await expect(p.getByRole('tab', { name: 'Transcript', exact: true })).toHaveAttribute('aria-selected', 'true')
-    await expect(p.locator('[data-focused]').filter({ hasText: 'Hi, thanks for joining' })).toBeVisible()
+    await expect(p.locator('[data-focused]').filter({ hasText: 'The site goes live' })).toBeVisible()
   } finally { await again.close() }
 })

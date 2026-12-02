@@ -98,6 +98,16 @@ export type YogurtApi = {
   draft: {
     sources(id: string): Promise<DraftSourceView[]>
   }
+  /** clinical edition (feature 003): who said each transcript line */
+  roles: {
+    get(id: string): Promise<LineRoleView[]>
+    /** every line of that speaker (unless a line has its own role) */
+    setSpeaker(id: string, speakerKey: string, role: RoleChoice): Promise<boolean>
+    setLine(id: string, segmentId: number, role: RoleChoice): Promise<boolean>
+    /** every suggested role becomes confirmed; how many */
+    confirmAll(id: string): Promise<number>
+    onChanged(fn: (meetingId: string) => void): () => void
+  }
   /** clinical edition: the audit log (Settings → Audit log) */
   audit: {
     status(): Promise<{ ok: boolean; entries: number; problem?: string }>
@@ -573,3 +583,7 @@ export type UpdateStatus = { version: string; available: boolean; on: boolean; s
 
 /** one marker of a clinical draft (L3, N2): the transcript line or typed-note piece it cites */
 export type DraftSourceView = { marker: string; text: string; role: string | null; startMs: number | null }
+
+export type RoleChoice = { role: 'clinician' | 'patient' | 'other' | 'unassigned'; otherRole?: 'carer' | 'family' | 'interpreter' | 'student' | 'other' }
+/** a line's role: mic (two tracks, certain), suggested (the model guessed), confirmed (the clinician said) */
+export type LineRoleView = RoleChoice & { segmentId: number; speakerKey: string; status: 'mic' | 'suggested' | 'confirmed' }

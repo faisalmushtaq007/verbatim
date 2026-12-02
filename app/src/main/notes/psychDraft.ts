@@ -18,6 +18,8 @@ export const PSYCH_TOKENS = 2500
 export type ClinicalDraft = {
   template: NoteTemplate
   roles: Map<number, LineRole>
+  /** one microphone: suggest roles for lines nobody has labelled, then give the roles to draft with */
+  suggest?: (llm: Llm, signal?: AbortSignal) => Promise<Map<number, LineRole>>
   /** called with the draft's markers once it is checked */
   saveSources?: (n: Numbered, mine: string) => void
 }
@@ -44,7 +46,9 @@ function slices(n: Numbered, from: number, to: number): Numbered {
 export async function psychDraft(i: { signal?: AbortSignal; segments: Segment[]; mine: string; language?: string; clinical: ClinicalDraft },
   llm: Llm, onPart?: (part: number, of: number) => void): Promise<{ md: string; result: CheckResult }> {
   const segments = i.segments.map((s) => ({ ...s, text: auSpelling(s.text) }))
-  const numbered = numberLines(segments, i.clinical.roles, i.mine)
+  const roles = i.clinical.suggest ? await i.clinical.suggest(llm, i.signal) : i.clinical.roles
+  i.signal?.throwIfAborted()
+  const numbered = numberLines(segments, roles, i.mine)
   const { template } = i.clinical
   const lines = numbered.text ? numbered.text.split('\n') : []
   const [overhead, ...lineTokens] = await llm.count([psychNotePrompt({ template, numbered: { ...numbered, text: '' }, language: i.language }), ...lines])

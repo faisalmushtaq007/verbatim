@@ -80,6 +80,13 @@ const api: YogurtApi = {
   draft: {
     sources: (id) => ipcRenderer.invoke('draft:sources', id),
   },
+  roles: {
+    get: (id) => ipcRenderer.invoke('roles:get', id),
+    setSpeaker: (id, key, role) => ipcRenderer.invoke('roles:set-speaker', id, key, role),
+    setLine: (id, segmentId, role) => ipcRenderer.invoke('roles:set-line', id, segmentId, role),
+    confirmAll: (id) => ipcRenderer.invoke('roles:confirm-all', id),
+    onChanged: (fn) => { const f = (_e: unknown, id: string) => fn(id); ipcRenderer.on('roles:changed', f); return () => { ipcRenderer.off('roles:changed', f) } },
+  },
   audit: {
     status: () => ipcRenderer.invoke('audit:status'),
     export: (range) => ipcRenderer.invoke('audit:export', range),

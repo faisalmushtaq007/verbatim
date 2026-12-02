@@ -728,3 +728,10 @@
 .unreviewed-banner { margin-bottom: 14px; padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 1.45;
   color: #7A4B00; background: #FFF4DC; border: 1px solid #F1C46B; }
 @media (prefers-color-scheme: dark) { .unreviewed-banner { color: #F7D08A; background: #3A2A0A; border-color: #6B4E14; } }
+
+/* clinical (feature 003): who said each line; a suggestion is muted until confirmed */
+.role-badge { appearance: none; margin-inline-end: 4px; padding: 0 6px; border-radius: 5px; font-size: 11px; line-height: 16px; vertical-align: 1px;
+  color: var(--ink); background: var(--card); border: 1px solid var(--line); cursor: pointer; }
+.role-badge.role-suggested { color: var(--muted); border-style: dashed; font-style: italic; }
+.role-badge[data-role="unassigned"] { color: var(--muted); }
+.confirm-roles { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; font-size: 13px; color: var(--muted); }
