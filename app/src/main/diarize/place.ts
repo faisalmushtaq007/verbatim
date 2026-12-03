@@ -7,6 +7,11 @@
 // Where the voice changes inside a line, it is split at the word boundary (FR-001a); a run of fewer than two placed
 // words is merged into its neighbour and the line is then not confident. Lines without word times (recorded before
 // this feature) are placed by their own time and never split.
+//
+// With `edgeMs`, a line shorter than `edgeLineMs` within edgeMs of a region's start or end is not confident: the
+// segmentation often runs one voice's region on over the other person's quick reply ("yes", "mm"), so such a line is
+// only suggested for the clinician to check, never confidently given to the wrong voice (SC-003). Longer lines are
+// placed as before, edges included.
 import type { SegmentWord } from '../store'
 import type { Region, Thresholds } from './helper'
 
@@ -21,6 +26,18 @@ const CONFIDENT_SHARE = 0.8
 const MIN_RUN_WORDS = 2
 /** a neighbouring voice's region that only grazes a line (no word times) is not a voice change */
 const GRAZE_MS = 200
+
+type T = Pick<Thresholds, 'confident' | 'edgeMs' | 'edgeLineMs'>
+
+/** each region with its first and last `edgeMs` cut off as pieces that are never confident */
+export function unsureEdges(regions: Region[], edgeMs: number | undefined): Region[] {
+  if (!edgeMs) return regions
+  return regions.flatMap((r) => {
+    const a = Math.min(r.endMs, r.startMs + edgeMs), b = Math.max(a, r.endMs - edgeMs)
+    const unsure = (startMs: number, endMs: number) => ({ ...r, startMs, endMs, confidence: -2 })
+    return [unsure(r.startMs, a), ...(b > a ? [{ ...r, startMs: a, endMs: b }] : []), ...(r.endMs > b ? [unsure(b, r.endMs)] : [])].filter((x) => x.endMs > x.startMs)
+  })
+}
 
 const overlapMs = (a: { startMs: number; endMs: number }, b: { startMs: number; endMs: number }) => Math.max(0, Math.min(a.endMs, b.endMs) - Math.max(a.startMs, b.startMs))
 
@@ -92,13 +109,17 @@ function byTime(l: PlaceLine, regions: Region[], t: Pick<Thresholds, 'confident'
 }
 
 /** the plan for every line, in the order given; voices renumbered 1… by first speech among the lines, none empty */
-export function placeLines(lines: PlaceLine[], regions: Region[], t: Pick<Thresholds, 'confident'>): LinePlan[] {
+export function placeLines(lines: PlaceLine[], regions: Region[], t: T): LinePlan[] {
   return placeAndNumber(lines, regions, t).plan
 }
 
 /** placeLines, with how the helper's voice numbers became the plan's (helper's → plan's) */
-export function placeAndNumber(lines: PlaceLine[], regions: Region[], t: Pick<Thresholds, 'confident'>): { plan: LinePlan[]; order: Map<number, number> } {
-  const plan = lines.map((l) => (l.words?.length ? byWords(l as PlaceLine & { words: SegmentWord[] }, regions, t) : byTime(l, regions, t)))
+export function placeAndNumber(lines: PlaceLine[], all: Region[], t: T): { plan: LinePlan[]; order: Map<number, number> } {
+  const edged = unsureEdges(all, t.edgeMs)
+  const plan = lines.map((l) => {
+    const regions = t.edgeMs && l.endMs - l.startMs < (t.edgeLineMs ?? 0) ? edged : all
+    return l.words?.length ? byWords(l as PlaceLine & { words: SegmentWord[] }, regions, t) : byTime(l, regions, t)
+  })
   const order = new Map<number, number>()
   const see = (v: number) => { if (!order.has(v)) order.set(v, order.size + 1) }
   const startOf = new Map(lines.map((l) => [l.id, l.startMs]))

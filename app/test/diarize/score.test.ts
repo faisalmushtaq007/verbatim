@@ -43,6 +43,15 @@ describe('scoreCase', () => {
     expect(s.clinicianLeaks).toBe(0)
     expect(s.overlapLeaks).toBe(1)
   })
+  it('turns placed without confidence are counted: the clinician has to check them', () => {
+    const s = scoreCase(ref, [r(1, 0, 4000), r(2, 4000, 8000, { confidence: 0.1 })], t)
+    expect(s.unsureShare).toBeCloseTo(0.5)
+    expect(s.unsureSpeechShare).toBeCloseTo(0.5)
+    // a 1 s unsure turn among 8 s of speech is an eighth of the speech
+    const short: Reference = { ...ref, timeline: [{ speaker: 'A', startMs: 0, endMs: 7000 }, { speaker: 'B', startMs: 7000, endMs: 8000 }] }
+    expect(scoreCase(short, [r(1, 0, 7000), r(2, 7000, 8000, { confidence: 0.1 })], t).unsureSpeechShare).toBeCloseTo(1 / 8)
+    expect(scoreCase(ref, [r(1, 0, 4000), r(2, 4000, 8000)], { ...t, edgeMs: 3000, edgeLineMs: 5000 }).unsureShare).toBeCloseTo(1)
+  })
   it('a low-confidence turn under the clinician\'s voice is not counted as a leak: it is only suggested (FR-008)', () => {
     const s = scoreCase(ref, [r(1, 0, 4000), r(1, 4000, 8000, { confidence: 0.1 })], t)
     expect(s.clinicianLeaks).toBe(0)

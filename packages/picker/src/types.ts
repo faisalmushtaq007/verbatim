@@ -112,6 +112,10 @@ export interface CatalogDiarization {
     /** a cluster that spoke less than minVoiceMs joins the most alike longer voice when at least this alike */
     fold?: number
     minVoiceMs?: number
+    /** a line shorter than edgeLineMs within edgeMs of a region's start or end is never confident (a quick reply the
+     *  region ran on over) */
+    edgeMs?: number
+    edgeLineMs?: number
   }
 }
 
