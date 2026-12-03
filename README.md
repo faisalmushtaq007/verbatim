@@ -14,6 +14,11 @@ an Australian psychiatry department, in Australian English.
 
 - **Transcript** of the consultation, with who said each line (clinician, patient, carer, interpreter…), which the
   clinician can correct.
+- **Voices told apart** on one microphone or an imported recording: lines are grouped as Speaker 1, Speaker 2… on this
+  computer, each voice is labelled once (a role is suggested from what it said), and lines it cannot place stay
+  Unassigned rather than guessed. Telehealth keeps its microphone/call labels. Optionally, the clinician can save their
+  own voice (Settings → Your voice) so it is labelled Clinician automatically; it is stored encrypted on the computer and
+  can be deleted at any time. No one else's voice is ever kept.
 - **Consultation note** in the department's template: presenting complaint, history, mental state examination, risk,
   impression and plan. Every statement links to the transcript lines it came from; anything without a source is flagged.
 - **Letters** to the GP or referrer, and discharge letters, assembled from the signed-off note. They can optionally

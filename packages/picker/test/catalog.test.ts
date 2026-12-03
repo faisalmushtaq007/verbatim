@@ -33,6 +33,31 @@ describe('validateCatalog', () => {
     const { parakeet: _p, parakeetServer: _s, ...rest } = shipped
     expect(validateCatalog(rest, licenses).ok).toBe(true)
   })
+  it('pins the voice grouping models (feature 007): huggingface at a fixed revision, sha256, size, allowed licence, credit, thresholds', () => {
+    const r = validateCatalog(real, licenses)
+    if (!r.ok) throw new Error(r.errors.join('; '))
+    const d = r.catalog.diarization!
+    for (const m of [d.segmentation, d.embedding]) {
+      expect(m.url).toMatch(/^https:\/\/huggingface\.co\/[^/]+\/[^/]+\/resolve\/[a-f0-9]{40}\/.+\.onnx$/)
+      expect(m.sha256).toMatch(sha)
+      expect(m.bytes).toBeGreaterThan(0)
+      expect(licenses).toContain(m.license)
+      expect(m.attribution.length).toBeGreaterThan(0)
+    }
+    expect(d.embedding.dims).toBeGreaterThan(0)
+    expect(d.thresholds.minRegionMs).toBeGreaterThan(0)
+  })
+  it('refuses voice models with a licence that is not allowed, or a URL that is not pinned', () => {
+    const d = (shipped.diarization as { segmentation: Record<string, unknown> } & Record<string, unknown>)
+    const badLicence = { ...shipped, diarization: { ...d, segmentation: { ...d.segmentation, license: 'CC-BY-NC-4.0' } } }
+    expect(validateCatalog(badLicence, licenses).ok).toBe(false)
+    const unpinned = { ...shipped, diarization: { ...d, segmentation: { ...d.segmentation, url: 'https://huggingface.co/a/b/resolve/main/model.onnx' } } }
+    expect(validateCatalog(unpinned, licenses).ok).toBe(false)
+  })
+  it('a catalog without voice grouping is still a catalog (upstream)', () => {
+    const { diarization: _d, ...rest } = shipped
+    expect(validateCatalog(rest, licenses).ok).toBe(true)
+  })
   it('pins every ASR model with a sha256', () => {
     const r = validateCatalog(real, licenses)
     if (!r.ok) throw new Error(r.errors.join('; '))

@@ -12,6 +12,11 @@ describe('department policy (contracts/policy-file.md)', () => {
     expect(DEFAULT_POLICY.audioDays).toBe(30)
     expect(DEFAULT_POLICY.transcriptDays).toBe(365)
   })
+  it('feature 007 FR-018: the default consent says voices are told apart here and not kept; a new version, so consent is asked in the new words', () => {
+    expect(DEFAULT_POLICY.consentWording).toMatch(/voices are told apart on this computer to show who said what/i)
+    expect(DEFAULT_POLICY.consentWording).toMatch(/nothing about .*voice.* is kept afterwards/i)
+    expect(DEFAULT_POLICY.consentWordingVersion).toBe('default-2')
+  })
 
   it('takes shorter periods and new wording; clamps longer periods down', () => {
     const p = loadPolicy(file(JSON.stringify({ format: 1, audioDays: 3, transcriptDays: 900, consentWording: 'Agreed.', consentWordingVersion: 'v2' })))

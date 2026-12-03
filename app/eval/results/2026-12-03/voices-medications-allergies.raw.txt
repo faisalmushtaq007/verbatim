@@ -1,0 +1,15 @@
+Label each voice in this psychiatric consultation, recorded on one microphone and separated by voice.
+C = the clinician (asks questions, examines, explains, plans). P = the patient (describes their own experience). O = someone else (carer, family, interpreter). U = cannot tell.
+Answer one line per voice, exactly "V<number>: C", "V<number>: P", "V<number>: O" or "V<number>: U", and nothing else.
+<transcript>
+V1:
+- What medications are you on at the moment?
+- Any allergies?
+V2:
+- Escitalopram 10 milligrams in the morning and quetiapine 25 at night.
+- Penicillin gives me a rash.
+</transcript>
+
+--- answer ---
+V1: C
+V2: P

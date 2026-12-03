@@ -46,6 +46,9 @@ export async function windowOf(app: ElectronApplication, hash: string): Promise<
 
 /** a consultation recorded, transcribed and drafted: the note is open with its summary done */
 export async function consultation(app: ElectronApplication, page: Page, heard = 'The site goes live on Tuesday') {
+  // reduced motion: tabs switch inside a view transition, which a window that is never shown never runs, and animated
+  // controls never settle; the app does without both for reduced motion, as it does for clinicians who ask for it
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await fake(app, 'signals', { micApps: [], events: [] })
   await fake(app, 'signals', { micApps: [zoom], events: [] })
   await (await windowOf(app, '#prompt')).getByTestId('prompt-take-notes').click()
@@ -54,8 +57,9 @@ export async function consultation(app: ElectronApplication, page: Page, heard =
   await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
   await page.getByRole('tab', { name: 'Transcript', exact: true }).click()
   await expect(page.getByTestId('transcript-line').filter({ hasText: heard })).toBeVisible({ timeout: 30_000 })
-  await page.getByTestId('note-stop').click()
-  await page.getByRole('tab', { name: 'Summary', exact: true }).click()
+  // dispatched: the stop button's pulse never settles in a window that is not shown, so it is never "stable"
+  await page.getByTestId('note-stop').dispatchEvent('click')
+  await page.getByRole('tab', { name: 'Summary', exact: true }).dispatchEvent('click')
   await expect(page.getByTestId('note-enhanced')).toHaveAttribute('data-status', 'done', { timeout: 60_000 })
 }
 

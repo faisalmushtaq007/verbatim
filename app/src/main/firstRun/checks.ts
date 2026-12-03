@@ -66,7 +66,9 @@ export function downloadReason(err: unknown): ReasonCode {
 export function modelsResult(s: SetupState, installed: Installed | undefined, now = Date.now()): StepResult | 'running' {
   if (s.phase === 'error') return fail(now, s.reason ?? 'MODELS_SETUP_FAILED')
   if (s.phase !== 'ready') return 'running'
-  if (installed?.asr && installed.llm) return ok(now)
+  // feature 007: the voice models are part of setup, verified like the others (they are small and land after the notes model)
+  if (installed?.asr && installed.llm && installed.diar) return ok(now)
   if (s.notesError) return fail(now, s.notesReason ?? 'MODELS_SETUP_FAILED')
+  if (s.voicesError) return fail(now, s.voicesReason ?? 'MODELS_SETUP_FAILED')
   return 'running'
 }

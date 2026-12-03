@@ -25,8 +25,8 @@ export const DEFAULT_POLICY: Policy = {
   audioDays: 30,
   transcriptDays: 365,
   auditYears: 7,
-  consentWording: "I've explained that a scribe will record and transcribe this consultation on this computer only, to help write the notes. Everyone present has agreed.",
-  consentWordingVersion: 'default-1',
+  consentWording: "I've explained that a scribe will record and transcribe this consultation on this computer only, to help write the notes. Voices are told apart on this computer to show who said what, and nothing about a patient's or companion's voice is kept afterwards. Everyone present has agreed.",
+  consentWordingVersion: 'default-2',
   noteTemplate: DEFAULT_NOTE_TEMPLATE,
   letterLayouts: DEFAULT_LETTER_LAYOUTS,
 }

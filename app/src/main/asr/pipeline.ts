@@ -75,9 +75,12 @@ export function createPipeline(p: {
   /** wall clock minus meeting time, from the newest audio: how long after it was said a line shows */
   let wallOffset = Date.now()
   const delays: Array<{ track: Track; partial: boolean; ms: number }> = []
+  /** final lines' delays with when they were shown, for finalLagMs */
+  const finals: Array<{ at: number; ms: number }> = []
   const timing = (track: Track, partial: boolean, audioEndMs: number) => {
     const ms = Date.now() - (wallOffset + audioEndMs)
     delays.push({ track, partial, ms })
+    if (!partial) { const now = Date.now(); finals.push({ at: now, ms }); while (finals.length && finals[0].at < now - 30_000) finals.shift() }
     console.log(`TIMING asr ${partial ? 'partial' : 'final'} ${track}: shown ${ms} ms after the speech ended`)
   }
   /**
@@ -112,7 +115,7 @@ export function createPipeline(p: {
   const spell = (t: string) => { try { return p.respell?.(t) ?? t } catch { return t } }
   // the mic is always the person using Yogurt
   const speakerOf = (l: Line) => { if (l.track === 'me') return 'me'; try { return segmentSpeaker(p.nameOf?.(l.startMs, l.endMs)) } catch { return null } }
-  const out = (l: Line, hidden = false): Out => ({ meetingId: p.meetingId, track: l.track, startMs: l.startMs, endMs: l.endMs, text: spell(l.text), speaker: speakerOf(l), ...(hidden ? { hidden: true } : {}) })
+  const out = (l: Line, hidden = false): Out => ({ meetingId: p.meetingId, track: l.track, startMs: l.startMs, endMs: l.endMs, text: spell(l.text), speaker: speakerOf(l), ...(hidden ? { hidden: true } : {}), ...(!hidden && l.words?.length ? { words: l.words } : {}) })
   const give = (lines: Line[]) => {
     if (!lines.length) return
     const segs = lines.map((l) => out(l))
@@ -291,6 +294,11 @@ export function createPipeline(p: {
     busy: () => !finishing || queued('me') + queued('them') + held.length > 0,
     span: () => ({ firstMs: Number.isFinite(firstMs) ? firstMs : 0, endMs }),
     stats: () => ({ echoDropped, dropped: [...dropped], delays: [...delays] }),
+    /** median delay of the final lines shown in the last 30 s, in ms (null: none); voice grouping makes way when it grows (feature 007) */
+    finalLagMs: (): number | null => {
+      const recent = finals.filter((f) => f.at >= Date.now() - 30_000).map((f) => f.ms).sort((a, b) => a - b)
+      return recent.length ? recent[Math.floor(recent.length / 2)] : null
+    },
     /** echo was heard in this meeting (their voice on the mic): the sweep after it may hide lines; whether the mic echoed at a moment; what a line's own audio says */
     echoPresent: () => echoCheck().echo ?? false,
     echoAt: (ms: number) => echoCheck().correlatedAt?.(ms) ?? true,

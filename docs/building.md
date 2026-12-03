@@ -14,6 +14,12 @@
 
 On Linux, clone into a folder whose path has no spaces: Electron's sandbox can't start from one.
 
+The voice grouping helper (`yogurt-diarize`, clinical edition, feature 007) needs only CMake and a C++17 compiler:
+`pnpm -C app native` downloads sherpa-onnx's prebuilt C library and ONNX Runtime from sherpa-onnx's pinned GitHub
+release (checked against pinned SHA-256s) and builds the helper against them. `YOGURT_NO_DIARIZE=1` skips it; fake
+mode (`YOGURT_FAKE=1`) groups voices from a script, so the app and its tests run without it.
+`node app/scripts/diarize-smoke.mjs` runs the built helper on a two-voice clip with the catalog's real voice models.
+
 ## Run it
 
 ```sh

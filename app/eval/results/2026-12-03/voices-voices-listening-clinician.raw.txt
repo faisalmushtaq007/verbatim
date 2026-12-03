@@ -1,0 +1,22 @@
+Label each voice in this psychiatric consultation, recorded on one microphone and separated by voice.
+C = the clinician (asks questions, examines, explains, plans). P = the patient (describes their own experience). O = someone else (carer, family, interpreter). U = cannot tell.
+Answer one line per voice, exactly "V<number>: C", "V<number>: P", "V<number>: O" or "V<number>: U", and nothing else.
+<transcript>
+V1:
+- I wanted to come in because things have been getting on top of me since my dad died in March.
+- I keep going over the last conversation we had, and I can't switch it off at night.
+- Work have been good about it but I've had about six days off in the last month.
+- My partner says I'm short with everyone and I suppose that's fair.
+- I'm not drinking more than usual, maybe two or three beers on a Friday.
+- I haven't thought about hurting myself, I just feel tired all the time.
+V2:
+- Mm.
+- That sounds really hard.
+- Tell me more about the nights.
+- Okay. And how has your appetite been?
+- We'll talk about some options before you go today.
+</transcript>
+
+--- answer ---
+V1: P
+V2: C

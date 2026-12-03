@@ -65,8 +65,18 @@ describe('models step (research §3, FR-011)', () => {
     expect(downloadReason(Object.assign(new TypeError('fetch failed'), { cause: { code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', message: 'unable to verify the first certificate' } }))).toBe('TLS_FAILED')
     expect(downloadReason(new Error('The download stopped receiving data. Check your internet connection and try again.'))).toBe('DOWNLOAD_STALLED')
   })
-  it('passes once speech and the first notes model are in; the better notes model is never required', () => {
-    expect(modelsResult({ phase: 'ready', fraction: 1, notesUpgradeBytes: 9e9, notesUpgradeInstalled: false }, { asr: '/m/asr.bin', llm: '/m/small.gguf' }, 1)).toEqual({ status: 'passed', checkedAt: 1 })
+  const diar = { segmentation: '/m/diar/seg.onnx', embedding: '/m/diar/emb.onnx' }
+  it('passes once speech, the first notes model and the voice models are in; the better notes model is never required', () => {
+    expect(modelsResult({ phase: 'ready', fraction: 1, notesUpgradeBytes: 9e9, notesUpgradeInstalled: false }, { asr: '/m/asr.bin', llm: '/m/small.gguf', diar }, 1)).toEqual({ status: 'passed', checkedAt: 1 })
+  })
+  it('feature 007: waits for the voice models, verified like the others', () => {
+    expect(modelsResult({ phase: 'ready', fraction: 1 }, { asr: '/m/asr.bin', llm: '/m/small.gguf' }, 1)).toBe('running')
+  })
+  it('feature 007: a voice-model download that fails says why; a blocked host is HOSTS_BLOCKED (huggingface.co, nothing new to allow)', () => {
+    expect(modelsResult({ phase: 'ready', fraction: 1, voicesError: 'x', voicesReason: 'HOSTS_BLOCKED' }, { asr: '/m/asr.bin', llm: '/m/small.gguf' })).toMatchObject({ status: 'failed', reason: 'HOSTS_BLOCKED' })
+    expect(modelsResult({ phase: 'ready', fraction: 1, voicesError: 'x' }, { asr: '/m/asr.bin', llm: '/m/small.gguf' })).toMatchObject({ status: 'failed', reason: 'MODELS_SETUP_FAILED' })
+    // once they land the error is gone
+    expect(modelsResult({ phase: 'ready', fraction: 1 }, { asr: '/m/asr.bin', llm: '/m/small.gguf', diar }, 2)).toEqual({ status: 'passed', checkedAt: 2 })
   })
   it('is still running while anything required downloads', () => {
     expect(modelsResult({ phase: 'checking', fraction: 0 }, undefined)).toBe('running')

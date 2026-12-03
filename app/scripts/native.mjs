@@ -95,3 +95,6 @@ if (!existsSync(words) || sha(words) !== WORDS_SHA256) {
 
 if (process.env.YOGURT_NO_WHISPER === '1') console.log('whisper-server left out (YOGURT_NO_WHISPER=1)')
 else run(process.execPath, [join(here, 'whisper-build.mjs'), ...process.argv.slice(2)])
+
+// voice grouping (feature 007): yogurt-diarize and its sherpa-onnx / ONNX Runtime libraries; YOGURT_NO_DIARIZE=1 skips it
+run(process.execPath, [join(here, 'diarize-build.mjs')])

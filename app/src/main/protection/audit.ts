@@ -21,6 +21,8 @@ export const AUDIT_ACTIONS = [
   'letter.drafted', 'letter.signed_off', 'letter.copied',
   // feature 006: first-run setup (the step id at most; never names or paths)
   'setup.completed', 'setup.step_failed', 'setup.test_confirmed',
+  // feature 007: voice grouping and the clinician's own voice (counts only; never a voice print, name or timing)
+  'voices.grouped', 'voice.matched', 'voice.enrolled', 'voice.enrolment_deleted',
 ] as const
 export type AuditAction = typeof AUDIT_ACTIONS[number]
 

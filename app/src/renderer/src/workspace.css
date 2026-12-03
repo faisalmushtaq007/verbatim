@@ -750,4 +750,9 @@
   color: var(--ink); background: var(--card); border: 1px solid var(--line); cursor: pointer; }
 .role-badge.role-suggested { color: var(--muted); border-style: dashed; font-style: italic; }
 .role-badge[data-role="unassigned"] { color: var(--muted); }
+/* feature 007: a line that only repeats its voice's label (the turn header shows it): out of the way until the line is
+   hovered or the badge focused, so one line can still be labelled on its own */
+.role-badge.role-follows { max-width: 0; padding: 0; margin: 0; border-width: 0; overflow: hidden; opacity: 0; transition: opacity .12s; }
+.bubble:hover .role-badge.role-follows, .role-badge.role-follows:focus-visible { max-width: none; padding: 0 6px; margin-inline-end: 4px; border-width: 1px; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .role-badge.role-follows { transition: none; } }
 .confirm-roles { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; font-size: 13px; color: var(--muted); }

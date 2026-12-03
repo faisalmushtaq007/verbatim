@@ -623,6 +623,12 @@ export const transcriptPartials = (): TranscriptPartial[] => [...sessions.values
 /** The most audio waiting for transcription on any track of any meeting, in ms: model work makes way past 30 s */
 export const transcriptionBacklogMs = (): number => Math.max(0, ...[...sessions.values()].map((s) => s.pipeline?.backlogMs() ?? 0))
 
+/** The worst live-transcription lag of any meeting being recorded: median of the last 30 s of final lines, in ms (null: no lines lately) */
+export const liveLagMs = (): number | null => {
+  const lags = [...sessions.values()].map((s) => s.pipeline?.finalLagMs() ?? null).filter((x): x is number => x !== null)
+  return lags.length ? Math.max(...lags) : null
+}
+
 /** Lines are still being worked on or held */
 export const transcribing = (): boolean => sessions.size > 0
 

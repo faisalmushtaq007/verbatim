@@ -51,3 +51,40 @@ it('short status text and numbers pass through; longer text is withheld whole', 
   expect(redactArgs(['x'.repeat(CLINICAL_TEXT_MAX)])).toEqual(['x'.repeat(CLINICAL_TEXT_MAX)])
   expect(redactArgs(['x'.repeat(CLINICAL_TEXT_MAX + 50)])).toEqual([`[text of ${CLINICAL_TEXT_MAX + 50} characters withheld]`])
 })
+
+// feature 007 (T060): voice grouping and enrolment log counts and reasons, never transcript text, vectors or names
+it('DIARIZE lines and helper errors hold no transcript text, voice vectors or names', async () => {
+  const { openStore } = await import('../src/main/store')
+  const { rolesTables } = await import('../src/main/notes/roles')
+  const { diarizeTables } = await import('../src/main/diarize/tables')
+  const { createVoiceGrouping } = await import('../src/main/diarize/run')
+  const { DiarizeError } = await import('../src/main/diarize/helper')
+  const file = join(dir, 'main.log')
+  logToFile(file, { redact: true })
+  const store = openStore(':memory:'); rolesTables(store.db); diarizeTables(store)
+  const ids = [0, 1].map(() => store.createMeeting({ title: PATIENT, endedAt: 2, eventId: null, app: null, attendees: [], state: 'done', startedAt: 1 }).id)
+  for (const id of ids) store.addSegments([
+    { meetingId: id, track: 'me', startMs: 0, endMs: 900, text: `My name is ${PATIENT}`, speaker: 'me', words: [{ text: ' ZZPATIENT', startMs: 0, endMs: 400 }] },
+    { meetingId: id, track: 'me', startMs: 2000, endMs: 2900, text: `Medicare ${MEDICARE}`, speaker: 'me', words: [{ text: ' Medicare', startMs: 2000, endMs: 2400 }] },
+  ])
+  const VEC = [0.123456789, 0.987654321]
+  let fail = false
+  const g = createVoiceGrouping({
+    store, models: () => ({ segmentation: 's', embedding: 'e', modelId: 'm' }), thresholds: () => ({ cluster: 0.5, minRegionMs: 300, confident: 0.2, enrolMatch: 0.6, enrolMargin: 0.1 }),
+    audio: () => (async function* () { yield new Float32Array(16000) })(), recording: () => false, lagMs: () => null,
+    diarize: async () => {
+      if (fail) throw new DiarizeError('helper-failed', `yogurt-diarize exited 1: ${NOTE} vector ${VEC.join(',')}`)
+      return { regions: [{ startMs: 0, endMs: 1000, voice: 1, overlap: false, confidence: 0.9 }, { startMs: 1900, endMs: 3000, voice: 2, overlap: false, confidence: 0.9 }], centroids: [{ voice: 1, vector: VEC }, { voice: 2, vector: [0, 1] }], voices: 2, audioMs: 3000, elapsedMs: 1 }
+    },
+    voiceprint: async () => VEC, audit: () => {}, send: () => {}, tickMs: 5,
+  })
+  await g.group(ids[0])
+  fail = true
+  await g.group(ids[1])
+  const log = readFileSync(file, 'utf8')
+  expect(log).toContain('DIARIZE')
+  expect(log).not.toContain('ZZPATIENT')
+  expect(log).not.toContain(MEDICARE)
+  expect(log).not.toContain('ZZNOTE')
+  expect(log).not.toMatch(/0\.1234|0\.9876/)
+})

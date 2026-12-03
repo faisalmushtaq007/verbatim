@@ -58,7 +58,10 @@ export type Segment = { id: number; meetingId: string; track: 'me' | 'them'; sta
   /** High-confidence echo: retained for recovery, omitted from inline disclosures. */
   echoConfident?: boolean
   /** Shared display-only palette index, supplied by the transcript bridge. */
-  speakerColor?: number }
+  speakerColor?: number
+  /** word timings from speech recognition: write-only, kept by the clinical edition for voice grouping (feature 007) */
+  words?: SegmentWord[] }
+export type SegmentWord = { text: string; startMs: number; endMs: number }
 export type Notes = { mine: string; enhanced: string | null; edited: boolean }
 
 const toMeeting = (r: Row): Meeting => ({
@@ -214,6 +217,8 @@ function companionTables(db: DatabaseSync) {
 export class Store {
   /** public only so tests can poke at tables */
   readonly db: DatabaseSync
+  /** called inside the same transaction for each line saved; the clinical edition keeps word timings here (feature 007) */
+  onSegmentSaved?: (id: number, s: Omit<Segment, 'id'>) => void
   /** open: how the database is opened (the clinical edition passes the encrypted one, protection/db.ts) */
   constructor(file: string, open: (file: string) => DatabaseSync = (f) => new DatabaseSync(f)) {
     this.db = open(file)
@@ -551,6 +556,7 @@ export class Store {
       const insert = this.db.prepare('INSERT INTO segments (meeting_id,track,start_ms,end_ms,text,speaker,hidden,echo_confident) VALUES (?,?,?,?,?,?,?,?)')
       for (const s of segments) {
         const result=insert.run(id,s.track,s.startMs,s.endMs,s.text,s.speaker,s.hidden?1:0,s.echoConfident?1:0)
+        this.onSegmentSaved?.(Number(result.lastInsertRowid), s)
         if(s.hidden)this.db.prepare("INSERT INTO segments_fts(segments_fts,rowid,text) VALUES ('delete',?,?)").run(result.lastInsertRowid,s.text)
       }
       this.clearTranscriptionDraft(id)
@@ -566,6 +572,7 @@ export class Store {
     try {
       for (const s of segs) {
         const r = ins.run(s.meetingId, s.track, s.startMs, s.endMs, s.text, segmentSpeaker(s.speaker), s.hidden ? 1 : 0, s.hidden && s.echoConfident ? 1 : 0)
+        this.onSegmentSaved?.(Number(r.lastInsertRowid), s)
         // a hidden line is not for search
         if (s.hidden) this.db.prepare("INSERT INTO segments_fts(segments_fts, rowid, text) VALUES ('delete', ?, ?)").run(r.lastInsertRowid, s.text)
       }

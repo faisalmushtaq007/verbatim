@@ -49,8 +49,13 @@ HTTPS on port 443 to exactly these hosts:
 - `us.aws.cdn.hf.co` (CDN redirect; run `scripts/trace-download-hosts.mjs` from the hospital network before rollout,
   because another region may get a different CDN host)
 
+The two voice models used to tell speakers apart on a single microphone (about 50 MB together) come from the same
+host and are part of setup: there is nothing new to allow. A computer set up before voice grouping existed fetches
+them in the background after the update; until they arrive, transcripts are labelled line by line. If they cannot be
+downloaded, setup's models step and Settings → Models say why, with the same reason codes as the other models.
+
 TLS inspection must not alter downloads. Every file is checked against its pinned SHA-256, and a mismatch is
-discarded. No other connection is ever made.
+discarded. No other connection is ever made. Voice grouping itself runs on this computer; audio is never sent.
 
 ## Department policy
 

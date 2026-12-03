@@ -34,6 +34,18 @@ describe('audit log (FR-008–FR-011)', () => {
     expect(audit.append('consent.recorded', null, { persons: 1, 'name Jane': 3 } as never).counts).toEqual({ persons: 1 })
   })
 
+  it('voice grouping (feature 007) is recorded by counts only: never a voice print, a name or a timing', () => {
+    const { audit, key, file } = setup()
+    const ref = refOf(key, '3f2c0d6e-1111-4222-8333-944455556666')
+    audit.append('voices.grouped', ref, { voices: 3, unassigned: 4, split: 2 })
+    audit.append('voice.matched', ref, { voices: 1 })
+    audit.append('voice.enrolled', null, { seconds: 32 })
+    audit.append('voice.enrolment_deleted')
+    expect(audit.append('voices.grouped', ref, { voices: 2, 'Speaker 1 is Jane': 1, vector: 0.12 } as never).counts).toEqual({ voices: 2 })
+    expect(audit.verify()).toEqual({ ok: true, entries: 5 })
+    expect(readFileSync(file, 'utf8')).not.toMatch(/Jane|vector/)
+  })
+
   it('detects an edited, removed, reordered or truncated entry', () => {
     for (const harm of ['edit', 'remove', 'reorder', 'truncate'] as const) {
       const s = setup()

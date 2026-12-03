@@ -23,6 +23,12 @@ describe('installed models, by name (T047)', () => {
     expect(got.find((m) => m.role === 'Speech')?.id).toBe(catalog.asr[1].id)
   })
 
+  it('lists both voice grouping models under Voices (feature 007)', () => {
+    const d = catalog.diarization
+    const got = installedModels({ asr: file(catalog.asr[0].url), diar: { segmentation: `/m/diar/${d.segmentation.id}.onnx`, embedding: `C:\\m\\diar\\${d.embedding.id}.onnx` } }, catalog)
+    expect(got.filter((m) => m.role === 'Voices').map((m) => [m.id, m.license])).toEqual([[d.segmentation.id, 'MIT'], [d.embedding.id, 'CC-BY-4.0']])
+  })
+
   it('nothing before setup, and unknown files are left out', () => {
     expect(installedModels(undefined, catalog)).toEqual([])
     expect(installedModels({ asr: '/x/not-a-catalog-model.bin' }, catalog)).toEqual([])

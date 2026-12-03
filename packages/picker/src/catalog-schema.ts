@@ -47,6 +47,21 @@ const Embedding = z.object({
   url: z.string().url(), sha256: Sha, bytes: z.number().int().positive(), dims: z.number().int().positive(),
 })
 
+/** voice grouping (feature 007): one ONNX file, at a pinned huggingface revision, with its credit */
+const OnnxModel = z.object({
+  id: Id, name: z.string().min(1), license: z.string().min(1), attribution: z.string().min(1),
+  url: z.string().url().regex(/\/resolve\/[a-f0-9]{40}\//, 'url must pin a commit'), sha256: Sha, bytes: z.number().int().positive(),
+})
+/** the segmentation and speaker-embedding models, and the thresholds tuned for that embedding model on the evaluation set */
+const Diarization = z.object({
+  segmentation: OnnxModel,
+  embedding: OnnxModel.extend({ dims: z.number().int().positive() }),
+  thresholds: z.object({
+    cluster: z.number().positive(), minRegionMs: z.number().int().positive(),
+    confident: z.number().min(-1).max(1), enrolMatch: z.number().min(-1).max(1), enrolMargin: z.number().min(0).max(2),
+  }),
+})
+
 // a program Yogurt downloads has url, sha256 and bytes; one that is pending or bundled in the app has none
 const Binary = z.object({
   id: Id, tag: z.string().min(1),
@@ -63,6 +78,7 @@ export const CatalogSchema = z.object({
   whisperServer: Binary,
   parakeetServer: Binary.optional(),
   embedding: Embedding,
+  diarization: Diarization.optional(),
 })
 
 export function validateCatalog(raw: unknown, allowedLicenses: string[]): { ok: true; catalog: Catalog } | { ok: false; errors: string[] } {
@@ -80,6 +96,8 @@ export function validateCatalog(raw: unknown, allowedLicenses: string[]): { ok: 
   if (pk && !allowedLicenses.includes(pk.license)) errors.push(`${pk.id}: license ${pk.license} not allowed`)
   if (pk && !parsed.data.asr.some((a) => a.id === pk.languageId)) errors.push(`${pk.id}: languageId ${pk.languageId} is not a speech model in the catalog`)
   if (!allowedLicenses.includes(parsed.data.embedding.license)) errors.push(`${parsed.data.embedding.id}: license ${parsed.data.embedding.license} not allowed`)
+  const d = parsed.data.diarization
+  if (d) for (const m of [d.segmentation, d.embedding]) if (!allowedLicenses.includes(m.license)) errors.push(`${m.id}: license ${m.license} not allowed`)
   if (!parsed.data.models.some((m) => m.starter)) errors.push('catalog needs at least one starter model')
   return errors.length ? { ok: false, errors } : { ok: true, catalog: parsed.data as Catalog }
 }

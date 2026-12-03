@@ -29,7 +29,7 @@ else if (mode === '--model') {
   const model = process.env.YOGURT_EVAL_MODEL || downloaded()
   if (!model) { console.error('No notes model found: open the app once so it downloads one, or set YOGURT_EVAL_MODEL'); process.exit(2) }
   console.info(`notes model: ${model}`)
-  process.exit(run(['test/notes/evalModel.test.ts', 'test/letters/evalModel.test.ts'], { YOGURT_EVAL_MODEL: model, ...(process.argv.includes('--record') ? { YOGURT_EVAL_RECORD: '1' } : {}) }))
+  process.exit(run(['test/notes/evalModel.test.ts', 'test/notes/evalVoices.test.ts', 'test/letters/evalModel.test.ts'], { YOGURT_EVAL_MODEL: model, ...(process.argv.includes('--record') ? { YOGURT_EVAL_RECORD: '1' } : {}) }))
 } else if (mode === '--rescore') {
   // a results folder's saved raw drafts through the current checker, without the model
   const folder = process.argv[3]

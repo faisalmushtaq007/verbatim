@@ -66,3 +66,7 @@ if [ ! -f "$vad" ] || [ "$(shasum -a 256 "$vad" | cut -d' ' -f1)" != "$VAD_SHA25
   mv "$vad.part" "$vad"
   echo "fetched $vad"
 fi
+
+# voice grouping (feature 007): yogurt-diarize and its sherpa-onnx / ONNX Runtime libraries, checked against pinned
+# SHA-256s, then its smoke test. YOGURT_NO_DIARIZE=1 skips it.
+node scripts/diarize-build.mjs

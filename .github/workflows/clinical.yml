@@ -63,6 +63,7 @@ jobs:
       - name: Build the clinical edition
         env:
           YOGURT_NO_WHISPER: '1'
+          YOGURT_NO_DIARIZE: '1'
         run: pnpm -C app build:clinical
       - name: Bundle scan
         run: pnpm -C app check:clinical-bundle
@@ -124,6 +125,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - env:
           YOGURT_NO_WHISPER: '1'
+          YOGURT_NO_DIARIZE: '1'
         run: pnpm -C app build:clinical
       - run: pnpm -C app exec playwright install-deps && sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: cd app && scripts/egress-os.sh soak 5

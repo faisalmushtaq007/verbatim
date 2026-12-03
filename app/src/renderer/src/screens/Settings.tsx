@@ -4,6 +4,7 @@ import { sectionFor, sections } from '../settingsSections'
 import { ImportSettings } from '../components/GranolaImport'
 import { BUILD_ID, FEATURES, IS_CLINICAL, IS_PILOT, PILOT_LABEL } from '../../../shared/edition'
 import type { InstalledModel } from '../../../shared/installedModels'
+import { VoiceEnrolment } from '../components/settings/VoiceEnrolment'
 import { AboutYogurt } from '../components/AboutYogurt'
 import { SetupCheck } from '../components/SetupCheck'
 import { retryToast, toasts } from '../components/TrashToast'
@@ -384,6 +385,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           {FEATURES.granolaImport && <ImportSettings reveal={focus === 'import' && storageReady && !!perms} />}
           {!IS_CLINICAL && <Backup onImported={() => { void window.yogurt.settings.get().then(setPrefs) }} />}
           {IS_CLINICAL && <AuditLog />}
+          {IS_CLINICAL && <VoiceEnrolment />}
           {IS_CLINICAL && <SetupCheck />}
           <p className="settings-privacy">{t("Meetings you remove stay in the Trash for {count} days, then they're deleted for good.", { count: TRASH_DAYS })}</p>
           <p className="settings-privacy"><Lock size={12} aria-hidden="true" />{t('Yogurt stores your meetings, notes and audio on this computer.')}</p>
@@ -767,18 +769,29 @@ function AuditLog() {
  */
 function InstalledModels() {
   const [models, setModels] = useState<InstalledModel[]>()
+  const [voicesError, setVoicesError] = useState<string>()
   useEffect(() => {
     let active = true
     const load = () => { void window.yogurt.setup.models().then((m) => { if (active) setModels(m) }, () => {}) }
+    const state = (s: { voicesError?: string }) => { if (active) setVoicesError(s.voicesError) }
     load()
+    void window.yogurt.setup.state().then(state, () => {})
     // a better model can arrive in the background: show it once it is in
-    const off = window.yogurt.setup.onState(load)
+    const off = window.yogurt.setup.onState((s) => { load(); state(s) })
     return () => { active = false; off() }
   }, [])
   if (!models) return null
-  return <p data-testid="installed-models" className="settings-description">
-    {models.length ? models.map((m) => `${m.role}: ${m.name}`).join(' · ') : 'Models: still setting up'}
-  </p>
+  // feature 007 (T045): voice grouping's models, when they have not arrived, say why and can be tried again
+  const voicesMissing = models.length > 0 && !models.some((m) => m.role === 'Voices')
+  return <>
+    <p data-testid="installed-models" className="settings-description">
+      {models.length ? models.map((m) => `${m.role}: ${m.name}`).join(' · ') : 'Models: still setting up'}
+    </p>
+    {voicesMissing && <div data-testid="voices-models-missing" className="settings-description">
+      <span>Voices: {voicesError ? `not installed — ${voicesError}` : 'downloading in the background'}</span>
+      {voicesError && <> <button type="button" data-testid="voices-models-retry" className="underline" onClick={() => void window.yogurt.setup.retry()}>Try again</button></>}
+    </div>}
+  </>
 }
 
 /** The recording preference uses the same switch row as the other meeting settings. */

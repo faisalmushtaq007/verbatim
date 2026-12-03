@@ -131,12 +131,12 @@ function ModelsStep({ res, download }: { res?: StepResult; download?: SetupState
   const notes = download?.phase === 'ready' ? (download.notesDownloading ? download.notesFraction ?? 0 : 1) : 0
   const pct = Math.round(((speech + notes) / 2) * 100)
   return <>
-    <p className="vsetup-text">Verbatim transcribes and drafts on this computer, with speech and notes models it downloads once from approved hosts. Nothing about you or your patients is sent.</p>
+    <p className="vsetup-text">Verbatim transcribes and drafts on this computer, with speech, notes and voice models it downloads once from approved hosts. Nothing about you or your patients is sent.</p>
     {res?.status === 'passed'
       ? <p data-testid="setup-passed" className="vsetup-ok">The models are in place and verified.</p>
       : running && download?.phase !== 'error' && <div data-testid="models-progress" className="vsetup-progress">
         <div className="vsetup-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Model download"><span style={{ width: `${pct}%` }} /></div>
-        <p className="vsetup-note">{pct}%{download?.notesTotalBytes ? ` · notes model ${gb(download.notesTotalBytes)}` : ''}. You can leave this open; it carries on if Verbatim is closed and opened again.</p>
+        <p className="vsetup-note">{pct}%{download?.notesTotalBytes ? ` · notes model ${gb(download.notesTotalBytes)}` : notes === 1 ? ' · voice models (about 50 MB)' : ''}. You can leave this open; it carries on if Verbatim is closed and opened again.</p>
       </div>}
     {res?.status === 'failed' && <Continue step="models" res={res} />}
   </>

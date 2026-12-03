@@ -2,8 +2,8 @@
  * Which models this computer uses, by name, for Settings (specs/001-offline-lockdown T047): IT and clinicians can see
  * what setup downloaded without opening a folder. Matched by file name against the bundled catalog's URLs.
  */
-export type ModelPaths = { asr?: string; asrMulti?: string; parakeet?: string; llm?: string; recommendedLlm?: string; embed?: string }
-export type InstalledModel = { role: 'Speech' | 'Speech, other languages' | 'Notes' | 'Search'; id: string; name: string; license?: string }
+export type ModelPaths = { asr?: string; asrMulti?: string; parakeet?: string; llm?: string; recommendedLlm?: string; embed?: string; diar?: { segmentation: string; embedding: string } }
+export type InstalledModel = { role: 'Speech' | 'Speech, other languages' | 'Notes' | 'Search' | 'Voices'; id: string; name: string; license?: string }
 
 type Entry = { id: string; name: string; license?: string; url?: string }
 type CatalogLike = {
@@ -11,6 +11,8 @@ type CatalogLike = {
   asr?: Entry[]
   parakeet?: Entry
   embedding?: Entry
+  /** voice grouping (feature 007): saved under their ids, not their URL's file name */
+  diarization?: { segmentation: Entry; embedding: Entry }
 }
 
 const fileOf = (pathOrUrl: string): string => decodeURIComponent(pathOrUrl.split(/[\\/]/).pop() ?? '').split('?')[0]
@@ -32,5 +34,7 @@ export function installedModels(paths: ModelPaths | undefined, catalog: CatalogL
   add('Speech, other languages', paths.asrMulti)
   add('Notes', paths.recommendedLlm ?? paths.llm)
   add('Search', paths.embed)
+  const d = catalog.diarization
+  if (paths.diar && d) for (const e of [d.segmentation, d.embedding]) out.push({ role: 'Voices', id: e.id, name: e.name, ...(e.license ? { license: e.license } : {}) })
   return out
 }

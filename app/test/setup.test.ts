@@ -168,6 +168,49 @@ describe('SetupController', () => {
     expect(asked.filter((u) => u === embedUrl).length).toBe(6)
   })
 
+  // feature 007 (T042): the voice models, after the search model, like it
+  const diarUrls = [catalog.diarization!.segmentation.url, catalog.diarization!.embedding.url]
+  it('an existing install without the voice models gets them in the background, after the search model; ready never waits', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'yogurt-setup-'))
+    const first = new SetupController({ getHardware: async () => m1max, getCatalog: async () => catalog, modelsDir: root, download: fakeDownloadDeps({ stepMs: 0 }), sha256Override: 'FAKE', retryDelaysMs: [0] })
+    await first.start(); await first.idle()
+    expect(first.installed()?.diar).toBeUndefined()
+    // the update that brings voice grouping
+    const rec = recorder((u) => diarUrls.includes(u))
+    const c = new SetupController({ getHardware: async () => m1max, getCatalog: async () => catalog, modelsDir: root, download: rec.deps, sha256Override: 'FAKE', retryDelaysMs: [0], diarization: true })
+    await c.start()
+    expect(c.state.phase).toBe('ready')
+    await vi.waitFor(() => expect(rec.asked).toContain(diarUrls[0]))
+    expect(c.installed()?.diar).toBeUndefined()
+    rec.release()
+    await vi.waitFor(() => expect(rec.asked).toContain(diarUrls[1]))
+    rec.release()
+    await c.idle()
+    expect(rec.asked.indexOf(diarUrls[0])).toBeGreaterThan(rec.asked.indexOf(embedUrl))
+    expect(c.installed()?.diar).toEqual({ segmentation: expect.stringMatching(/diar[\\/].+\.onnx$/), embedding: expect.stringMatching(/diar[\\/].+\.onnx$/) })
+  })
+
+  it('voice models that fail say why (a blocked host is HOSTS_BLOCKED), keep being tried, and Try again wakes them', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'yogurt-setup-'))
+    const inner = fakeDownloadDeps({ stepMs: 0 })
+    let blocked = true
+    const download: DownloadDeps['download'] = async (u, ...rest) => {
+      if (diarUrls.includes(u) && blocked) throw Object.assign(new Error('refused'), { code: 'DOWNLOAD_HOST_REFUSED' })
+      return inner.download(u, ...rest)
+    }
+    // the next try would be an hour away: only Try again brings it sooner
+    const c = new SetupController({ getHardware: async () => m1max, getCatalog: async () => catalog, modelsDir: root, download: { ...inner, download }, sha256Override: 'FAKE', retryDelaysMs: [0], notesRetryMs: [3_600_000], diarization: true })
+    await c.start()
+    await vi.waitFor(() => expect(c.state.voicesReason).toBe('HOSTS_BLOCKED'))
+    expect(c.state.voicesError).toBeTruthy()
+    expect(c.state.phase).toBe('ready')
+    blocked = false
+    await c.retry()
+    await vi.waitFor(() => expect(c.installed()?.diar).toBeTruthy())
+    expect(c.state.voicesError).toBeUndefined()
+    expect(c.state.voicesReason).toBeUndefined()
+  })
+
   it('the bigger notes model says in the log when it starts downloading and when it is in, and logs nothing when it is already there', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {})
     try {
