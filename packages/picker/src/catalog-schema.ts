@@ -59,6 +59,7 @@ const Diarization = z.object({
   thresholds: z.object({
     cluster: z.number().positive(), minRegionMs: z.number().int().positive(),
     confident: z.number().min(-1).max(1), enrolMatch: z.number().min(-1).max(1), enrolMargin: z.number().min(0).max(2),
+    merge: z.number().min(-1).max(1).optional(), fold: z.number().min(-1).max(1).optional(), minVoiceMs: z.number().int().min(0).optional(),
   }),
 })
 

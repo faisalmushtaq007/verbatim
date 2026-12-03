@@ -107,6 +107,11 @@ export interface CatalogDiarization {
     enrolMatch: number
     /** and how far ahead of every other voice it must be */
     enrolMargin: number
+    /** clusters whose centroids are at least this alike are one voice (absent: not merged) */
+    merge?: number
+    /** a cluster that spoke less than minVoiceMs joins the most alike longer voice when at least this alike */
+    fold?: number
+    minVoiceMs?: number
   }
 }
 

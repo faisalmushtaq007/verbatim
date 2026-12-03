@@ -4,7 +4,11 @@
 //   YOGURT_DIAR_MODELS      folder with <id>.onnx for the catalog's models (default native/.diarize-build/models,
 //                           which `node scripts/diarize-smoke.mjs` fills)
 //   YOGURT_DIAR_EMBEDDING   another embedding model to compare (an .onnx path); its id is the file name
-//   YOGURT_DIAR_CASES       another cases folder (trying the runner out; results still go to eval/results)
+//   YOGURT_DIAR_CASES       another cases folder, e.g. eval/.primock57 (node scripts/primock57.mjs)
+//   YOGURT_DIAR_THRESHOLDS  JSON merged over the catalog's thresholds, to try other values ({"cluster":0.7})
+//   YOGURT_DIAR_LIMIT       score only the first N cases (sweeps)
+//   YOGURT_DIAR_JOBS        cases run at once (default 1; each helper uses YOGURT_DIAR_THREADS threads, default 2)
+//   YOGURT_DIAR_TAG         added to the result file name, so runs side by side do not replace each other
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { cpus, totalmem } from 'node:os'
 import { basename, join } from 'node:path'
@@ -44,7 +48,9 @@ describe.skipIf(!on)('voice grouping with the real helper (eval:diar)', () => {
   it('scores every case', { timeout: 6 * 60 * 60_000 }, async () => {
     const catalog = JSON.parse(readFileSync(join(app, '..', 'catalog', 'catalog.json'), 'utf8'))
     const d = catalog.diarization
-    const thresholds: Thresholds = d.thresholds
+    const thresholds: Thresholds = { ...d.thresholds, ...JSON.parse(process.env.YOGURT_DIAR_THRESHOLDS ?? '{}') }
+    const jobs = Math.max(1, Number(process.env.YOGURT_DIAR_JOBS ?? 1)), threads = Math.max(1, Number(process.env.YOGURT_DIAR_THREADS ?? 2))
+    const tag = process.env.YOGURT_DIAR_TAG ? `-${process.env.YOGURT_DIAR_TAG.replace(/[^\w.-]/g, '_')}` : ''
     const models = process.env.YOGURT_DIAR_MODELS ?? join(app, 'native', '.diarize-build', 'models')
     const segmentation = join(models, `${d.segmentation.id}.onnx`)
     const embedding = process.env.YOGURT_DIAR_EMBEDDING ?? join(models, `${d.embedding.id}.onnx`)
@@ -53,15 +59,15 @@ describe.skipIf(!on)('voice grouping with the real helper (eval:diar)', () => {
     const bin = join(app, 'resources', 'bin', process.platform === 'win32' ? 'yogurt-diarize.exe' : 'yogurt-diarize')
     expect(existsSync(bin), 'yogurt-diarize is not built (pnpm native)').toBe(true)
 
-    const names = existsSync(casesDir) ? readdirSync(casesDir).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, '')).filter((n) => existsSync(join(casesDir, `${n}.wav`))).sort() : []
+    const names = existsSync(casesDir) ? readdirSync(casesDir).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, '')).filter((n) => existsSync(join(casesDir, `${n}.wav`))).sort().slice(0, Number(process.env.YOGURT_DIAR_LIMIT ?? Infinity)) : []
     // no result without cases: an empty one would read as a pass
     expect(names.length, `no cases in ${casesDir} yet (each needs <case>.wav and <case>.json; see eval/diarization/README.md)`).toBeGreaterThan(0)
-    const rows: Array<{ case: string; title: string; audioSec: number; seconds: number; secondsPer30Min: number; peakMb: number | null; voices: number; enrolment?: 'matched' | 'missed' | 'false-match' | 'no-match' | 'wrong-voice' } & CaseScore> = []
-    for (const name of names) {
+    const rows: Array<{ case: string; title: string; audioSec: number; seconds: number; secondsPer30Min: number; peakMb: number | null; voices: number; speakers: number; enrolment?: 'matched' | 'missed' | 'false-match' | 'no-match' | 'wrong-voice' } & CaseScore> = []
+    const one = async (name: string) => {
       const c = JSON.parse(readFileSync(join(casesDir, `${name}.json`), 'utf8')) as Case
       const peak = peakWatcher()
       const t0 = performance.now()
-      const result = await runDiarize({ bin, pcm: pcmOf(join(casesDir, `${name}.wav`)), models: { segmentation, embedding }, thresholds, centroids: !!c.enrolled, setPriority: peak.setPriority })
+      const result = await runDiarize({ bin, pcm: pcmOf(join(casesDir, `${name}.wav`)), models: { segmentation, embedding }, thresholds, centroids: !!c.enrolled, threads, setPriority: peak.setPriority })
       const seconds = (performance.now() - t0) / 1000
       const peakMb = peak.stop()
       const score = scoreCase(c, result.regions, thresholds)
@@ -74,26 +80,42 @@ describe.skipIf(!on)('voice grouping with the real helper (eval:diar)', () => {
         enrolment = voice === null ? (present ? 'missed' : 'no-match') : !present ? 'false-match' : score.mapping[voice] === c.enrolled ? 'matched' : 'wrong-voice'
       }
       const audioSec = result.audioMs / 1000
-      rows.push({ case: name, title: c.title, audioSec, seconds, secondsPer30Min: audioSec ? seconds / audioSec * 1800 : 0, peakMb, voices: result.voices, ...(enrolment ? { enrolment } : {}), ...score })
-      console.info('EVAL diar', name, `DER ${(score.der * 100).toFixed(1)}%`, `right ${(score.correctShare * 100).toFixed(1)}%`, `unassigned ${(score.unassignedShare * 100).toFixed(1)}%`, `leaks ${score.clinicianLeaks}`, `${seconds.toFixed(1)} s`, enrolment ?? '')
+      const speakers = new Set(c.timeline.map((x) => x.speaker)).size
+      rows.push({ case: name, title: c.title, audioSec, seconds, secondsPer30Min: audioSec ? seconds / audioSec * 1800 : 0, peakMb, voices: result.voices, speakers, ...(enrolment ? { enrolment } : {}), ...score })
+      console.info('EVAL diar', name, `DER ${(score.der * 100).toFixed(1)}%`, `right ${(score.correctShare * 100).toFixed(1)}%`, `unassigned ${(score.unassignedShare * 100).toFixed(1)}%`, `leaks ${score.clinicianLeaks}`, `voices ${result.voices}/${speakers}`, `${seconds.toFixed(1)} s`, enrolment ?? '')
     }
+    // a few at a time: each helper is its own process
+    const queue = [...names]
+    await Promise.all(Array.from({ length: Math.min(jobs, names.length) }, async () => { for (let n = queue.shift(); n; n = queue.shift()) await one(n) }))
+    rows.sort((a, b) => a.case.localeCompare(b.case))
     const speech = rows.reduce((n, r) => n + r.speechMs, 0)
+    let patientTurns = 0
+    for (const name of names) {
+      const c = JSON.parse(readFileSync(join(casesDir, `${name}.json`), 'utf8')) as Case
+      const clin = new Set(c.speakers.filter((x) => x.role === 'clinician').map((x) => x.id))
+      patientTurns += c.timeline.filter((x) => !clin.has(x.speaker)).length
+    }
     const summary = {
       cases: rows.length,
       embeddingModel: embeddingId,
       machine: { cpus: cpus().length, cpu: cpus()[0]?.model, ramGb: Math.round(totalmem() / 1e9), platform: process.platform, arch: process.arch },
-      thresholds,
+      thresholds, set: casesDir === join(app, 'eval', 'diarization') ? 'eval/diarization' : casesDir.replace(app + '/', ''),
       der: speech ? rows.reduce((n, r) => n + r.der * r.speechMs, 0) / speech : null,
       correctShare: speech ? rows.reduce((n, r) => n + r.correctShare * r.speechMs, 0) / speech : null, // SC-001 ≥ 0.90
       unassignedShare: rows.length ? Math.max(...rows.map((r) => r.unassignedShare)) : null, // SC-002 (two-person cases) ≤ 0.10
       clinicianLeaks: rows.reduce((n, r) => n + r.clinicianLeaks, 0), // SC-003 = 0
+      overlapLeaks: rows.reduce((n, r) => n + r.overlapLeaks, 0),
+      patientTurns: patientTurns,
+      // over- and under-splitting: how often the number of voices found is the number of people who spoke
+      speakerCountExact: rows.length ? rows.filter((r) => r.voices === r.speakers).length / rows.length : null,
+      meanExtraVoices: rows.length ? rows.reduce((n, r) => n + (r.voices - r.speakers), 0) / rows.length : null,
       maxSecondsPer30Min: rows.length ? Math.max(...rows.map((r) => r.secondsPer30Min)) : null, // SC-004
       peakMb: rows.some((r) => r.peakMb !== null) ? Math.max(...rows.map((r) => r.peakMb ?? 0)) : null, // plan: ≤ 1024
       enrolment: Object.fromEntries(['matched', 'missed', 'false-match', 'no-match', 'wrong-voice'].map((k) => [k, rows.filter((r) => r.enrolment === k).length])), // SC-008
     }
     const out = join(app, 'eval', 'results', new Date().toISOString().slice(0, 10))
     mkdirSync(out, { recursive: true })
-    writeFileSync(join(out, embeddingId === d.embedding.id ? 'diarization.json' : `diarization-${embeddingId}.json`), JSON.stringify({ summary, cases: rows }, null, 2) + '\n')
+    writeFileSync(join(out, `${embeddingId === d.embedding.id ? 'diarization' : `diarization-${embeddingId}`}${tag}.json`), JSON.stringify({ summary, cases: rows }, null, 2) + '\n')
     console.info('EVAL diar summary', JSON.stringify(summary))
   })
 })

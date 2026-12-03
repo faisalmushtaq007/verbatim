@@ -1,0 +1,258 @@
+{
+  "summary": {
+    "cases": 10,
+    "embeddingModel": "nemo-titanet-small",
+    "machine": {
+      "cpus": 12,
+      "cpu": "13th Gen Intel(R) Core(TM) i7-1355U",
+      "ramGb": 16,
+      "platform": "linux",
+      "arch": "x64"
+    },
+    "thresholds": {
+      "cluster": 0.8,
+      "minRegionMs": 300,
+      "confident": 0.2,
+      "enrolMatch": 0.6,
+      "enrolMargin": 0.1
+    },
+    "set": "eval/.primock57",
+    "der": 0.19060967883425117,
+    "correctShare": 0.8357249378624689,
+    "unassignedShare": 0.3125,
+    "clinicianLeaks": 97,
+    "speakerCountExact": 0.3,
+    "meanExtraVoices": 1.5,
+    "maxSecondsPer30Min": 1214.185630369138,
+    "peakMb": 377,
+    "enrolment": {
+      "matched": 0,
+      "missed": 0,
+      "false-match": 0,
+      "no-match": 0,
+      "wrong-voice": 0
+    }
+  },
+  "cases": [
+    {
+      "case": "day1_consultation01",
+      "title": "PriMock57 day1_consultation01 (two tracks mixed to mono)",
+      "audioSec": 457.92,
+      "seconds": 306.91392385100005,
+      "secondsPer30Min": 1206.422656647013,
+      "peakMb": 339,
+      "voices": 2,
+      "speakers": 2,
+      "der": 0.12915642535825256,
+      "correctShare": 0.8961183508788202,
+      "unassignedShare": 0.17037037037037037,
+      "clinicianLeaks": 17,
+      "missMs": 33550,
+      "falseAlarmMs": 10900,
+      "confusionMs": 11250,
+      "speechMs": 431260,
+      "mapping": {
+        "1": "doctor",
+        "2": "patient"
+      }
+    },
+    {
+      "case": "day1_consultation02",
+      "title": "PriMock57 day1_consultation02 (two tracks mixed to mono)",
+      "audioSec": 559.2,
+      "seconds": 368.64958975700006,
+      "secondsPer30Min": 1186.6403103766095,
+      "peakMb": 353,
+      "voices": 3,
+      "speakers": 2,
+      "der": 0.0970015845285012,
+      "correctShare": 0.9311745825376834,
+      "unassignedShare": 0.15151515151515152,
+      "clinicianLeaks": 16,
+      "missMs": 27580,
+      "falseAlarmMs": 13870,
+      "confusionMs": 6300,
+      "speechMs": 492260,
+      "mapping": {
+        "1": "doctor",
+        "2": "patient"
+      }
+    },
+    {
+      "case": "day1_consultation03",
+      "title": "PriMock57 day1_consultation03 (two tracks mixed to mono)",
+      "audioSec": 544.32,
+      "seconds": 327.62577047800005,
+      "secondsPer30Min": 1083.4185531679893,
+      "peakMb": 347,
+      "voices": 2,
+      "speakers": 2,
+      "der": 0.09976232174130598,
+      "correctShare": 0.9190434492536069,
+      "unassignedShare": 0.15337423312883436,
+      "clinicianLeaks": 3,
+      "missMs": 37910,
+      "falseAlarmMs": 9020,
+      "confusionMs": 920,
+      "speechMs": 479640,
+      "mapping": {
+        "1": "doctor",
+        "2": "patient"
+      }
+    },
+    {
+      "case": "day1_consultation04",
+      "title": "PriMock57 day1_consultation04 (two tracks mixed to mono)",
+      "audioSec": 615.48,
+      "seconds": 394.78420675000007,
+      "secondsPer30Min": 1154.5648471924353,
+      "peakMb": 355,
+      "voices": 5,
+      "speakers": 2,
+      "der": 0.40162721893491127,
+      "correctShare": 0.6264413594295251,
+      "unassignedShare": 0.19148936170212766,
+      "clinicianLeaks": 0,
+      "missMs": 43200,
+      "falseAlarmMs": 14800,
+      "confusionMs": 153770,
+      "speechMs": 527280,
+      "mapping": {
+        "1": "doctor",
+        "2": "patient"
+      }
+    },
+    {
+      "case": "day1_consultation05",
+      "title": "PriMock57 day1_consultation05 (two tracks mixed to mono)",
+      "audioSec": 577.02,
+      "seconds": 389.227440242,
+      "secondsPer30Min": 1214.185630369138,
+      "peakMb": 350,
+      "voices": 2,
+      "speakers": 2,
+      "der": 0.07730796614191915,
+      "correctShare": 0.9349537220156633,
+      "unassignedShare": 0.1366906474820144,
+      "clinicianLeaks": 5,
+      "missMs": 32740,
+      "falseAlarmMs": 6200,
+      "confusionMs": 150,
+      "speechMs": 505640,
+      "mapping": {
+        "1": "doctor",
+        "2": "patient"
+      }
+    },
+    {
+      "case": "day1_consultation06",
+      "title": "PriMock57 day1_consultation06 (two tracks mixed to mono)",
+      "audioSec": 662.52,
+      "seconds": 431.633751513,
+      "secondsPer30Min": 1172.70535640192,
+      "peakMb": 355,
+      "voices": 4,
+      "speakers": 2,
+      "der": 0.16164796322407432,
+      "correctShare": 0.8770594711529175,
+      "unassignedShare": 0.14732142857142858,
+      "clinicianLeaks": 9,
+      "missMs": 36470,
+      "falseAlarmMs": 20040,
+      "confusionMs": 27180,
+      "speechMs": 517730,
+      "mapping": {
+        "1": "doctor",
+        "3": "patient"
+      }
+    },
+    {
+      "case": "day1_consultation07",
+      "title": "PriMock57 day1_consultation07 (two tracks mixed to mono)",
+      "audioSec": 858.24,
+      "seconds": 508.6700218019999,
+      "secondsPer30Min": 1066.841488678691,
+      "peakMb": 377,
+      "voices": 6,
+      "speakers": 2,
+      "der": 0.24487950272583686,
+      "correctShare": 0.7885820553319407,
+      "unassignedShare": 0.2837370242214533,
+      "clinicianLeaks": 15,
+      "missMs": 74560,
+      "falseAlarmMs": 26270,
+      "confusionMs": 91420,
+      "speechMs": 785080,
+      "mapping": {
+        "1": "doctor",
+        "3": "patient"
+      }
+    },
+    {
+      "case": "day1_consultation08",
+      "title": "PriMock57 day1_consultation08 (two tracks mixed to mono)",
+      "audioSec": 466.2,
+      "seconds": 267.481784231,
+      "secondsPer30Min": 1032.7482016640927,
+      "peakMb": 269,
+      "voices": 4,
+      "speakers": 2,
+      "der": 0.25035895736690966,
+      "correctShare": 0.7725590899050143,
+      "unassignedShare": 0.11333333333333333,
+      "clinicianLeaks": 4,
+      "missMs": 38010,
+      "falseAlarmMs": 8300,
+      "confusionMs": 44360,
+      "speechMs": 362160,
+      "mapping": {
+        "1": "doctor",
+        "4": "patient"
+      }
+    },
+    {
+      "case": "day1_consultation09",
+      "title": "PriMock57 day1_consultation09 (two tracks mixed to mono)",
+      "audioSec": 536.82,
+      "seconds": 329.7835834349999,
+      "secondsPer30Min": 1105.7904887727725,
+      "peakMb": 347,
+      "voices": 4,
+      "speakers": 2,
+      "der": 0.24696347478434696,
+      "correctShare": 0.7734393672728853,
+      "unassignedShare": 0.24113475177304963,
+      "clinicianLeaks": 10,
+      "missMs": 38900,
+      "falseAlarmMs": 9390,
+      "confusionMs": 65370,
+      "speechMs": 460230,
+      "mapping": {
+        "1": "doctor",
+        "3": "patient"
+      }
+    },
+    {
+      "case": "day1_consultation10",
+      "title": "PriMock57 day1_consultation10 (two tracks mixed to mono)",
+      "audioSec": 620.34,
+      "seconds": 281.15076589299997,
+      "secondsPer30Min": 815.7967866128251,
+      "peakMb": 356,
+      "voices": 3,
+      "speakers": 2,
+      "der": 0.16773092687388957,
+      "correctShare": 0.8609425299488099,
+      "unassignedShare": 0.3125,
+      "clinicianLeaks": 18,
+      "missMs": 56440,
+      "falseAlarmMs": 16300,
+      "confusionMs": 22610,
+      "speechMs": 568470,
+      "mapping": {
+        "1": "doctor",
+        "2": "patient"
+      }
+    }
+  ]
+}

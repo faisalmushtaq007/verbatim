@@ -7,6 +7,7 @@
 //   yogurt-diarize --version
 //   yogurt-diarize diarize --segmentation SEG.onnx --embedding EMB.onnx --threads N --cluster-threshold F
 //                          [--min-region-ms N] [--max-voices 6] [--centroids]
+//                          [--merge-threshold F] [--fold-threshold F] [--min-voice-ms N]   (merge.h; off unless given)
 //   yogurt-diarize embed   --embedding EMB.onnx --threads N
 //
 // Exit codes: 0 ok, 2 bad arguments, 3 a model failed to load, 4 less than a second of audio, 5 internal error.
@@ -18,6 +19,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include "merge.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -38,6 +40,7 @@ struct Args {
   int threads = 1, minRegionMs = 300, maxVoices = 6;
   float clusterThreshold = 0.5f;
   bool centroids = false;
+  yogurt::MergeParams merge;
 };
 
 [[noreturn]] void fail(int code, const char *msg) {
@@ -62,6 +65,9 @@ Args parse(int argc, char **argv) {
     else if (k == "--min-region-ms") a.minRegionMs = std::max(0, std::atoi(value().c_str()));
     else if (k == "--max-voices") a.maxVoices = std::clamp(std::atoi(value().c_str()), 1, 6);
     else if (k == "--centroids") a.centroids = true;
+    else if (k == "--merge-threshold") a.merge.merge = static_cast<float>(std::atof(value().c_str()));
+    else if (k == "--fold-threshold") a.merge.fold = static_cast<float>(std::atof(value().c_str()));
+    else if (k == "--min-voice-ms") a.merge.minVoiceMs = std::max(0, std::atoi(value().c_str()));
     else fail(2, "unknown argument");
   }
   if (a.mode == "diarize" && (a.segmentation.empty() || a.embedding.empty())) fail(2, "diarize needs both models");
@@ -125,6 +131,53 @@ int32_t progress(int32_t done, int32_t total, void *) {
 
 struct Region { int32_t startMs, endMs, speaker; float confidence; int voice = 0; bool overlap = false; };
 
+/**
+ * Each cluster's centroid from up to five of its longest stretches that no other cluster talks over (each at most 10 s,
+ * at least 1.5 s, or 0.75 s when it has nothing longer), then merge.h joins the clusters of one voice: their regions
+ * take the surviving cluster's id.
+ */
+void mergeSplitVoices(const Args &a, const std::vector<float> &samples, std::vector<Region> &regions) {
+  std::map<int32_t, int64_t> talk;
+  for (const Region &g : regions) talk[g.speaker] += g.endMs - g.startMs;
+  auto clean = [&](const Region &g) {
+    for (const Region &o : regions) if (o.speaker != g.speaker && g.startMs < o.endMs && o.startMs < g.endMs) return false;
+    return true;
+  };
+  const SherpaOnnxSpeakerEmbeddingExtractor *ex = extractor(a);
+  std::vector<yogurt::Cluster> clusters;
+  for (auto &[sp, ms] : talk) {
+    std::vector<const Region *> mine;
+    for (int32_t least : {1500, 750}) {
+      for (const Region &g : regions) if (g.speaker == sp && g.endMs - g.startMs >= least && clean(g)) mine.push_back(&g);
+      if (!mine.empty()) break;
+    }
+    std::sort(mine.begin(), mine.end(), [](auto x, auto y) { return x->endMs - x->startMs > y->endMs - y->startMs; });
+    if (mine.size() > 5) mine.resize(5);
+    std::vector<double> sum;
+    for (const Region *g : mine) {
+      int64_t from = int64_t(g->startMs) * kRate / 1000;
+      int64_t to = std::min<int64_t>({int64_t(g->endMs) * kRate / 1000, from + 10 * int64_t(kRate), int64_t(samples.size())});
+      if (to - from < kRate / 2) continue;
+      std::vector<float> e = embed(ex, samples.data() + from, int32_t(to - from));
+      if (e.empty()) continue;
+      double n = 0;
+      for (float x : e) n += double(x) * x;
+      n = std::sqrt(n);
+      if (n <= 0) continue;
+      if (sum.empty()) sum.assign(e.size(), 0);
+      for (size_t k = 0; k < e.size(); k++) sum[k] += e[k] / n;
+    }
+    std::vector<float> centroid;
+    double n = 0;
+    for (double x : sum) n += x * x;
+    if (n > 0) for (double x : sum) centroid.push_back(static_cast<float>(x / std::sqrt(n)));
+    clusters.push_back({sp, ms, centroid});
+  }
+  SherpaOnnxDestroySpeakerEmbeddingExtractor(ex);
+  std::map<int, int> to = yogurt::mergeClusters(clusters, a.merge);
+  for (Region &g : regions) g.speaker = to[g.speaker];
+}
+
 int diarize(const Args &a, const std::vector<float> &samples) {
   SherpaOnnxOfflineSpeakerDiarizationConfig c;
   std::memset(&c, 0, sizeof(c));
@@ -155,6 +208,9 @@ int diarize(const Args &a, const std::vector<float> &samples) {
   SherpaOnnxOfflineSpeakerDiarizationDestroySegment(segs);
   SherpaOnnxOfflineSpeakerDiarizationDestroyResult(r);
   SherpaOnnxDestroyOfflineSpeakerDiarization(sd);
+
+  // one person split into several clusters: merge them back (merge.h) before the cap leaves any out
+  if (a.merge.merge <= 1 || a.merge.fold <= 1) mergeSplitVoices(a, samples, regions);
 
   // more speakers than the cap: the ones who speak least are left out (voice 0, so their words stay Unassigned)
   std::map<int32_t, int64_t> talk;

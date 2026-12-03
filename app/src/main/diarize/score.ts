@@ -7,7 +7,8 @@
  * - correctShare (SC-001): reference speech that the mapped voice got right.
  * - unassignedShare (SC-002): reference turns, placed as transcript lines without word times, that stay Unassigned.
  * - clinicianLeaks (SC-003): turns by someone other than the clinician placed confidently under the clinician's voice,
- *   so that confirming that voice would label them Clinician.
+ *   so that confirming that voice would label them Clinician. A turn the clinician talks over for most of its length
+ *   (a patient's "mm" while the clinician speaks) is counted apart as overlapLeaks: one microphone cannot separate it.
  */
 import type { Region, Thresholds } from './helper'
 import { placeAndNumber } from './place'
@@ -17,7 +18,7 @@ export type Reference = {
   timeline: Array<{ speaker: string; startMs: number; endMs: number }>
 }
 export type CaseScore = {
-  der: number; correctShare: number; unassignedShare: number; clinicianLeaks: number
+  der: number; correctShare: number; unassignedShare: number; clinicianLeaks: number; overlapLeaks: number
   missMs: number; falseAlarmMs: number; confusionMs: number; speechMs: number
   /** helper's voice → reference speaker */
   mapping: Record<number, string>
@@ -83,19 +84,25 @@ export function scoreCase(ref: Reference, regions: Region[], t: Pick<Thresholds,
   const helperVoice = new Map([...order].map(([h, p]) => [p, h]))
   const clinician = new Set(ref.speakers.filter((s) => s.role === 'clinician').map((s) => s.id))
   const clinicianVoices = new Set([...map].filter(([, s]) => clinician.has(s)).map(([v]) => v))
-  let unassigned = 0, leaks = 0
+  const clinicianTurns = ref.timeline.filter((x) => clinician.has(x.speaker))
+  const overClinician = (x: { startMs: number; endMs: number }) =>
+    clinicianTurns.reduce((n, c) => n + Math.max(0, Math.min(x.endMs, c.endMs) - Math.max(x.startMs, c.startMs)), 0) * 2 > x.endMs - x.startMs
+  let unassigned = 0, leaks = 0, overlapLeaks = 0
   for (const p of plan) {
-    const speaker = ref.timeline[p.id].speaker
+    const turn = ref.timeline[p.id]
     if (p.kind === 'unassigned') { unassigned++; continue }
     const placed = p.kind === 'assign' ? [{ voice: p.voice, confident: p.confident }] : p.pieces
-    if (!clinician.has(speaker) && placed.some((x) => x.confident && clinicianVoices.has(helperVoice.get(x.voice)!))) leaks++
+    if (!clinician.has(turn.speaker) && placed.some((x) => x.confident && clinicianVoices.has(helperVoice.get(x.voice)!))) {
+      if (overClinician(turn)) overlapLeaks++
+      else leaks++
+    }
   }
 
   return {
     der: speech ? (miss + fa + conf) / speech : 0,
     correctShare: speech ? correct / speech : 0,
     unassignedShare: turns.length ? unassigned / turns.length : 0,
-    clinicianLeaks: leaks,
+    clinicianLeaks: leaks, overlapLeaks,
     missMs: miss, falseAlarmMs: fa, confusionMs: conf, speechMs: speech,
     mapping: Object.fromEntries(map),
   }
