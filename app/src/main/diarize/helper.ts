@@ -132,7 +132,10 @@ async function run(args: string[], o: RunOpts, onProgress?: (percent: number) =>
 export async function runDiarize(o: RunOpts & { models: DiarModels; thresholds: Thresholds; centroids?: boolean; onProgress?: (percent: number) => void }): Promise<DiarizeResult> {
   const args = ['diarize', '--segmentation', o.models.segmentation, '--embedding', o.models.embedding, '--threads', String(o.threads ?? defaultThreads()),
     '--cluster-threshold', String(o.thresholds.cluster), '--min-region-ms', String(o.thresholds.minRegionMs), '--max-voices', String(MAX_VOICES),
-    ...(o.centroids ? ['--centroids'] : [])]
+    ...(o.centroids ? ['--centroids'] : []),
+    // one voice split into several clusters is merged back (native/yogurt-diarize/merge.h); off without these
+    ...(o.thresholds.merge !== undefined ? ['--merge-threshold', String(o.thresholds.merge)] : []),
+    ...(o.thresholds.fold !== undefined ? ['--fold-threshold', String(o.thresholds.fold), '--min-voice-ms', String(o.thresholds.minVoiceMs ?? 0)] : [])]
   const r = await run(args, o, o.onProgress)
   if (!r.done) throw new DiarizeError('helper-failed', 'yogurt-diarize stopped without finishing')
   return { regions: r.regions.sort((a, b) => a.startMs - b.startMs), centroids: r.centroids, voices: r.done.voices, audioMs: r.done.audioMs, elapsedMs: r.done.elapsedMs }

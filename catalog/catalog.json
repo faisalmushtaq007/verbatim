@@ -285,11 +285,14 @@
       "dims": 192
     },
     "thresholds": {
-      "cluster": 0.5,
+      "cluster": 0.9,
       "minRegionMs": 300,
       "confident": 0.2,
       "enrolMatch": 0.6,
-      "enrolMargin": 0.1
+      "enrolMargin": 0.1,
+   "merge": 0.6,
+   "fold": 0.5,
+   "minVoiceMs": 15000
     }
   }
 }

@@ -46,3 +46,13 @@ speak in the consultation tests the false-match rule (SC-008).
 8. Enrolled clinician absent (a colleague consults).
 9. Background noise (fan, corridor) and a phone on speaker.
 10. A long consultation (≥ 30 minutes) for the speed target (SC-004).
+
+## Public cases: PriMock57
+
+Until the recorded set exists, thresholds are tuned on PriMock57 (Babylon Health, CC BY 4.0): 57 mock primary-care
+consultations, doctor and patient on separate tracks. `node app/scripts/primock57.mjs` downloads it (pinned commit) into
+`app/eval/.primock57/` (not in git, ~2.8 GB), mixes each pair to one mono track and builds the reference from each
+track's audible speech; `--three` adds 3-person cases (another consultation's patient as a carer) in
+`app/eval/.primock57-3/`. Score with `YOGURT_DIAR_CASES=eval/.primock57 node scripts/eval-diarization.mjs` and compare
+runs with `node scripts/eval-diar-compare.mjs eval/results/<date>/diarization-*.json`. The tracks never bleed into
+each other, so these cases are easier than a room with one microphone: they do not replace the recorded set (T056).

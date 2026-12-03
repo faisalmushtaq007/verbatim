@@ -37,6 +37,12 @@ describe('scoreCase', () => {
     expect(s.unassignedShare).toBeCloseTo(0.5)
     expect(s.clinicianLeaks).toBe(0)
   })
+  it('a patient "mm" said over the clinician lands in the clinician\'s voice: counted apart, not as a leak (SC-003)', () => {
+    const back: Reference = { ...ref, timeline: [...ref.timeline, { speaker: 'B', startMs: 1000, endMs: 1300 }] }
+    const s = scoreCase(back, [r(1, 0, 4000), r(2, 4000, 8000)], t)
+    expect(s.clinicianLeaks).toBe(0)
+    expect(s.overlapLeaks).toBe(1)
+  })
   it('a low-confidence turn under the clinician\'s voice is not counted as a leak: it is only suggested (FR-008)', () => {
     const s = scoreCase(ref, [r(1, 0, 4000), r(1, 4000, 8000, { confidence: 0.1 })], t)
     expect(s.clinicianLeaks).toBe(0)

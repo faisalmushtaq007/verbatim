@@ -25,17 +25,26 @@ object, so the key and its zod schema are added there and the type in `types.ts`
     "dims": 192
   },
   "thresholds": {
-    "cluster": 0.5,
+    "cluster": 0.9,
     "minRegionMs": 300,
     "confident": 0.2,
     "enrolMatch": 0.6,
-    "enrolMargin": 0.1
+    "enrolMargin": 0.1,
+    "merge": 0.6,
+    "fold": 0.5,
+    "minVoiceMs": 15000
   }
 }
 ```
 
 Placeholders (`<repo>`, `<commit>`, `sha256`, `bytes`, threshold values) are filled from the R2/R6 work; the schema
 requires them to be concrete before merge.
+
+`merge`, `fold` and `minVoiceMs` are optional (absent: clusters are not merged). After threshold clustering the helper
+joins clusters whose centroids are at least `merge` alike, then folds a cluster that spoke less than `minVoiceMs` into
+the most alike longer voice when they are at least `fold` alike (`native/yogurt-diarize/merge.h`). Values tuned on
+PriMock57 (57 two-person consultations) and 3-person cases built from it (`scripts/primock57.mjs`), 2026-12-03:
+DER 14.7 % (was ~64 % at cluster 0.5), right voice count in 91 % of consultations, a third person kept apart in 10/10.
 
 ## Rules
 

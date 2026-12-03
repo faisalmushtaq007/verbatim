@@ -64,6 +64,12 @@ describe('yogurt-diarize client (contracts/diarize-helper.md)', () => {
     expect(Buffer.concat(s.calls[0].stdin).length).toBe((16000 + 8000) * 4)
   })
 
+  it('passes the merge thresholds when the catalog has them (research: merging one voice split in two)', async () => {
+    const s = stub(['{"type":"done","voices":0,"audioMs":1500,"elapsedMs":40}\n'])
+    await run(s, { thresholds: { ...thresholds, merge: 0.7, fold: 0.45, minVoiceMs: 8000 } })
+    expect(s.calls[0].args.slice(-6)).toEqual(['--merge-threshold', '0.7', '--fold-threshold', '0.45', '--min-voice-ms', '8000'])
+  })
+
   it('a helper that stops without its done line, or with an error code, has failed; a model that will not load says so', async () => {
     await expect(run(stub(['{"type":"region","startMs":0,"endMs":1400,"voice":1,"overlap":false,"confidence":0.8}\n']))).rejects.toMatchObject({ reason: 'helper-failed' })
     await expect(run(stub([], 5))).rejects.toMatchObject({ reason: 'helper-failed' })
