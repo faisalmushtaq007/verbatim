@@ -1,0 +1,76 @@
+{
+  "summary": {
+    "cases": 1,
+    "embeddingModel": "nemo-titanet-small",
+    "machine": {
+      "cpus": 12,
+      "cpu": "13th Gen Intel(R) Core(TM) i7-1355U",
+      "ramGb": 16,
+      "platform": "linux",
+      "arch": "x64"
+    },
+    "thresholds": {
+      "cluster": 0.9,
+      "minRegionMs": 300,
+      "confident": 0.2,
+      "enrolMatch": 0.6,
+      "enrolMargin": 0.1,
+      "merge": 0.6,
+      "fold": 0.5,
+      "minVoiceMs": 15000,
+      "edgeMs": 300,
+      "edgeLineMs": 1500
+    },
+    "set": "eval/.primock57-long",
+    "der": 0.5462874782437358,
+    "correctShare": 0.47532511247578074,
+    "unassignedShare": 0.16582278481012658,
+    "unsureShare": 0.28354430379746837,
+    "unsureSpeechShare": 0.09861284132538405,
+    "clinicianLeaks": 0,
+    "overlapLeaks": 0,
+    "patientTurns": 723,
+    "speakerCountExact": 0,
+    "meanExtraVoices": -4,
+    "maxSecondsPer30Min": 262.94975493975903,
+    "peakMb": 572,
+    "enrolment": {
+      "matched": 0,
+      "missed": 0,
+      "false-match": 0,
+      "no-match": 0,
+      "wrong-voice": 0
+    }
+  },
+  "cases": [
+    {
+      "case": "long45",
+      "title": "5 PriMock57 consultations joined (speed check only; speakers repeat across parts, so DER is not meaningful)",
+      "audioSec": 2753.94,
+      "seconds": 402.304360066,
+      "secondsPer30Min": 262.94975493975903,
+      "peakMb": 572,
+      "voices": 6,
+      "speakers": 10,
+      "der": 0.5462874782437358,
+      "correctShare": 0.47532511247578074,
+      "unassignedShare": 0.16582278481012658,
+      "unsureShare": 0.28354430379746837,
+      "unsureSpeechShare": 0.09861284132538405,
+      "clinicianLeaks": 0,
+      "overlapLeaks": 0,
+      "missMs": 173180,
+      "falseAlarmMs": 52650,
+      "confusionMs": 1104970,
+      "speechMs": 2436080,
+      "mapping": {
+        "1": "doctor4",
+        "2": "patient0",
+        "3": "patient1",
+        "4": "patient2",
+        "5": "patient3",
+        "6": "patient4"
+      }
+    }
+  ]
+}

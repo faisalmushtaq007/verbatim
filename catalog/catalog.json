@@ -292,7 +292,9 @@
       "enrolMargin": 0.1,
    "merge": 0.6,
    "fold": 0.5,
-   "minVoiceMs": 15000
+   "minVoiceMs": 15000,
+   "edgeMs": 300,
+   "edgeLineMs": 1500
     }
   }
 }

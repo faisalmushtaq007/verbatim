@@ -6,6 +6,7 @@
  *   one onto the reference speakers so that the most speech agrees. Overlapping speech counts once per speaker.
  * - correctShare (SC-001): reference speech that the mapped voice got right.
  * - unassignedShare (SC-002): reference turns, placed as transcript lines without word times, that stay Unassigned.
+ * - unsureShare: reference turns placed in a voice but not confidently (only suggested): the clinician checks them.
  * - clinicianLeaks (SC-003): turns by someone other than the clinician placed confidently under the clinician's voice,
  *   so that confirming that voice would label them Clinician. A turn the clinician talks over for most of its length
  *   (a patient's "mm" while the clinician speaks) is counted apart as overlapLeaks: one microphone cannot separate it.
@@ -18,7 +19,7 @@ export type Reference = {
   timeline: Array<{ speaker: string; startMs: number; endMs: number }>
 }
 export type CaseScore = {
-  der: number; correctShare: number; unassignedShare: number; clinicianLeaks: number; overlapLeaks: number
+  der: number; correctShare: number; unassignedShare: number; unsureShare: number; unsureSpeechShare: number; clinicianLeaks: number; overlapLeaks: number
   missMs: number; falseAlarmMs: number; confusionMs: number; speechMs: number
   /** helper's voice → reference speaker */
   mapping: Record<number, string>
@@ -51,7 +52,7 @@ function bestMapping(overlap: Map<number, Map<string, number>>, voices: number[]
   return m
 }
 
-export function scoreCase(ref: Reference, regions: Region[], t: Pick<Thresholds, 'confident'>): CaseScore {
+export function scoreCase(ref: Reference, regions: Region[], t: Pick<Thresholds, 'confident' | 'edgeMs' | 'edgeLineMs'>): CaseScore {
   const end = Math.max(0, ...ref.timeline.map((x) => x.endMs), ...regions.map((r) => r.endMs))
   const frames = Math.ceil(end / FRAME)
   const at = (ms: number) => Math.floor(ms / FRAME)
@@ -87,11 +88,12 @@ export function scoreCase(ref: Reference, regions: Region[], t: Pick<Thresholds,
   const clinicianTurns = ref.timeline.filter((x) => clinician.has(x.speaker))
   const overClinician = (x: { startMs: number; endMs: number }) =>
     clinicianTurns.reduce((n, c) => n + Math.max(0, Math.min(x.endMs, c.endMs) - Math.max(x.startMs, c.startMs)), 0) * 2 > x.endMs - x.startMs
-  let unassigned = 0, leaks = 0, overlapLeaks = 0
+  let unassigned = 0, unsure = 0, unsureMs = 0, leaks = 0, overlapLeaks = 0
   for (const p of plan) {
     const turn = ref.timeline[p.id]
     if (p.kind === 'unassigned') { unassigned++; continue }
     const placed = p.kind === 'assign' ? [{ voice: p.voice, confident: p.confident }] : p.pieces
+    if (!placed.some((x) => x.confident)) { unsure++; unsureMs += turn.endMs - turn.startMs }
     if (!clinician.has(turn.speaker) && placed.some((x) => x.confident && clinicianVoices.has(helperVoice.get(x.voice)!))) {
       if (overClinician(turn)) overlapLeaks++
       else leaks++
@@ -102,6 +104,8 @@ export function scoreCase(ref: Reference, regions: Region[], t: Pick<Thresholds,
     der: speech ? (miss + fa + conf) / speech : 0,
     correctShare: speech ? correct / speech : 0,
     unassignedShare: turns.length ? unassigned / turns.length : 0,
+    unsureShare: turns.length ? unsure / turns.length : 0,
+    unsureSpeechShare: unsureMs / Math.max(1, ref.timeline.reduce((n, x) => n + x.endMs - x.startMs, 0)),
     clinicianLeaks: leaks, overlapLeaks,
     missMs: miss, falseAlarmMs: fa, confusionMs: conf, speechMs: speech,
     mapping: Object.fromEntries(map),

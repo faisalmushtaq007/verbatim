@@ -71,4 +71,22 @@ describe('placing lines in voices (research R4, FR-001a, FR-003)', () => {
     const plan = placeLines([line(1, 0, 'a b'), line(2, 2000, 'c d')], [r(0, 3000, 1)], T)
     expect(plan.map((p) => p.kind === 'assign' && p.voice)).toEqual([1, 1])
   })
+
+  it('a short reply at the edge of another voice\'s region is placed there, but not confidently (edgeMs)', () => {
+    // the doctor's region runs on over the patient's quick "Yes please": the segmentation found no patient region there
+    const E = { ...T, edgeMs: 800, edgeLineMs: 2000 }
+    const lines = [line(1, 1000, 'Shall I go on'), line(2, 3000, 'Yes please')]
+    expect(placeLines(lines, [r(0, 3900, 1)], E)).toEqual([{ id: 1, kind: 'assign', voice: 1, confident: true }, { id: 2, kind: 'assign', voice: 1, confident: false }])
+    // without edgeMs, as before: both confident
+    expect(placeLines(lines, [r(0, 3900, 1)], T)).toEqual([{ id: 1, kind: 'assign', voice: 1, confident: true }, { id: 2, kind: 'assign', voice: 1, confident: true }])
+  })
+
+  it('only short lines lose confidence at a region\'s edge: a whole turn filling its region stays confident', () => {
+    const E = { ...T, edgeMs: 500, edgeLineMs: 2000 }
+    expect(placeLines([line(1, 0, 'one two three four five six')], [r(0, 2900, 1)], E)).toEqual([{ id: 1, kind: 'assign', voice: 1, confident: true }])
+    expect(placeLines([line(2, 0, 'one two three four five six', { noWords: true })], [r(0, 2900, 1)], E)).toEqual([{ id: 2, kind: 'assign', voice: 1, confident: true }])
+    expect(placeLines([line(3, 0, 'yes mm', { noWords: true })], [r(0, 900, 1)], E)).toEqual([{ id: 3, kind: 'assign', voice: 1, confident: false }])
+    // a short line well inside its region is confident
+    expect(placeLines([line(4, 2000, 'yes mm', { noWords: true })], [r(0, 6000, 1)], E)).toEqual([{ id: 4, kind: 'assign', voice: 1, confident: true }])
+  })
 })

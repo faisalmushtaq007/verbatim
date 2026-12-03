@@ -9,12 +9,15 @@
 //   YOGURT_DIAR_LIMIT       score only the first N cases (sweeps)
 //   YOGURT_DIAR_JOBS        cases run at once (default 1; each helper uses YOGURT_DIAR_THREADS threads, default 2)
 //   YOGURT_DIAR_TAG         added to the result file name, so runs side by side do not replace each other
+//   YOGURT_DIAR_DUMP        a folder to save each case's regions in (<case>.regions.json), to study errors afterwards
+//   YOGURT_DIAR_REGIONS     a DUMP folder to score again instead of running the helper (placement settings only:
+//                           confident, edgeMs; seconds and memory are then those of no run)
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { cpus, totalmem } from 'node:os'
 import { basename, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { averageVectors, match } from '../../src/main/diarize/enrol'
-import { runDiarize, runEmbed, type Thresholds } from '../../src/main/diarize/helper'
+import { runDiarize, runEmbed, type Region, type Thresholds } from '../../src/main/diarize/helper'
 import { scoreCase, type CaseScore, type Reference } from '../../src/main/diarize/score'
 
 const on = process.env.YOGURT_EVAL_DIAR === '1'
@@ -67,10 +70,12 @@ describe.skipIf(!on)('voice grouping with the real helper (eval:diar)', () => {
       const c = JSON.parse(readFileSync(join(casesDir, `${name}.json`), 'utf8')) as Case
       const peak = peakWatcher()
       const t0 = performance.now()
-      const result = await runDiarize({ bin, pcm: pcmOf(join(casesDir, `${name}.wav`)), models: { segmentation, embedding }, thresholds, centroids: !!c.enrolled, threads, setPriority: peak.setPriority })
+      const saved = process.env.YOGURT_DIAR_REGIONS && join(process.env.YOGURT_DIAR_REGIONS, `${name}.regions.json`)
+      const result = saved ? ((regions: Region[]) => ({ regions, centroids: [], voices: new Set(regions.filter((x) => x.voice > 0).map((x) => x.voice)).size, audioMs: 0, elapsedMs: 0 }))(JSON.parse(readFileSync(saved, 'utf8'))) : await runDiarize({ bin, pcm: pcmOf(join(casesDir, `${name}.wav`)), models: { segmentation, embedding }, thresholds, centroids: !!c.enrolled, threads, setPriority: peak.setPriority })
       const seconds = (performance.now() - t0) / 1000
       const peakMb = peak.stop()
       const score = scoreCase(c, result.regions, thresholds)
+      if (process.env.YOGURT_DIAR_DUMP) { mkdirSync(process.env.YOGURT_DIAR_DUMP, { recursive: true }); writeFileSync(join(process.env.YOGURT_DIAR_DUMP, `${name}.regions.json`), JSON.stringify(result.regions)) }
       let enrolment: (typeof rows)[number]['enrolment']
       if (c.enrolled) {
         const vectors: number[][] = []
@@ -103,6 +108,8 @@ describe.skipIf(!on)('voice grouping with the real helper (eval:diar)', () => {
       der: speech ? rows.reduce((n, r) => n + r.der * r.speechMs, 0) / speech : null,
       correctShare: speech ? rows.reduce((n, r) => n + r.correctShare * r.speechMs, 0) / speech : null, // SC-001 ≥ 0.90
       unassignedShare: rows.length ? Math.max(...rows.map((r) => r.unassignedShare)) : null, // SC-002 (two-person cases) ≤ 0.10
+      unsureShare: rows.length ? rows.reduce((n, r) => n + r.unsureShare, 0) / rows.length : null,
+      unsureSpeechShare: rows.length ? rows.reduce((n, r) => n + r.unsureSpeechShare, 0) / rows.length : null,
       clinicianLeaks: rows.reduce((n, r) => n + r.clinicianLeaks, 0), // SC-003 = 0
       overlapLeaks: rows.reduce((n, r) => n + r.overlapLeaks, 0),
       patientTurns: patientTurns,

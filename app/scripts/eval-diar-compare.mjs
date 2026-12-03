@@ -11,11 +11,11 @@ const rows = process.argv.slice(2).map((f) => {
   const t = s.thresholds
   return {
     run: basename(f, '.json').replace(/^diarization-?/, '') || 'catalog',
-    thresholds: [`cluster ${t.cluster}`, t.merge !== undefined && `merge ${t.merge}`, t.fold !== undefined && `fold ${t.fold}/${t.minVoiceMs}ms`].filter(Boolean).join(', '),
+    thresholds: [`cluster ${t.cluster}`, t.merge !== undefined && `merge ${t.merge}`, t.fold !== undefined && `fold ${t.fold}/${t.minVoiceMs}ms`, t.edgeMs && `edge ${t.edgeMs}/<${t.edgeLineMs}ms`].filter(Boolean).join(', '),
     cases: s.cases, DER: pct(s.der), miss: pct(part('missMs')), falseAlarm: pct(part('falseAlarmMs')), confusion: pct(part('confusionMs')),
     right: pct(s.correctShare), unassignedMax: pct(s.unassignedShare),
     unassignedMean: pct(cases.reduce((n, c) => n + c.unassignedShare, 0) / cases.length),
-    leaks: s.clinicianLeaks, overLeaks: s.overlapLeaks ?? '—', ofTurns: s.patientTurns ?? '—', countExact: pct(s.speakerCountExact), extraVoices: s.meanExtraVoices?.toFixed(2),
+    unsure: pct(s.unsureShare), unsureTime: pct(s.unsureSpeechShare), leaks: s.clinicianLeaks, overLeaks: s.overlapLeaks ?? '—', ofTurns: s.patientTurns ?? '—', countExact: pct(s.speakerCountExact), extraVoices: s.meanExtraVoices?.toFixed(2),
     voices: [...new Set(cases.map((c) => c.voices))].sort().join('/'),
   }
 })
