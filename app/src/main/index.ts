@@ -64,9 +64,9 @@ import { resumesNote } from '../shared/agendaNote'
 import { relaunchOptions, stripAppImageEnv } from './relaunch'
 import { capabilities, micListHelper, platformOf, supportedKinds } from '../shared/platform'
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, nativeTheme, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell } from 'electron'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { logToFile } from './log'
@@ -117,7 +117,7 @@ import { setJargon, setOwnerName } from './vocab'
 import { cleanJargon } from '../shared/jargon'
 import { setGenericTitles } from './titles'
 import { installAppMenu } from './appMenu'
-import { backendOrder, engineShim, SHIM, UtilityEngine } from './engine'
+import { backendOrder, SHIM, usableShim, UtilityEngine } from './engine'
 import { createNotesModel } from './notes/model'
 import { FakeEngine } from './notes/fake'
 import { hookNotes } from './notes'
@@ -999,7 +999,9 @@ app.whenReady().then(() => {
   const readsAhead = !isFake() && readAheadAllowed(os.totalmem())
   // the notes model: one job at a time, recording first; loaded when needed, the best one downloaded
   // Linux: the shim that keeps the engine from crashing on the processor (#32); without it, the card is the only way
-  const shim = engineShim(process.platform, [process.resourcesPath && join(process.resourcesPath, 'bin', SHIM), join(__dirname, '../../resources/bin', SHIM)].filter((x): x is string => !!x), existsSync)
+  // a folder with a space in its path (a checkout like this one) can't be preloaded from: a copy in the profile is
+  const shim = usableShim(process.platform, [process.resourcesPath && join(process.resourcesPath, 'bin', SHIM), join(__dirname, '../../resources/bin', SHIM)].filter((x): x is string => !!x), join(userDataDir(), 'bin'), existsSync,
+    (from, to) => { mkdirSync(dirname(to), { recursive: true, mode: 0o700 }); const tmp = `${to}.part`; copyFileSync(from, tmp); renameSync(tmp, to) })
   if (process.platform === 'linux') console.info('NOTES', shim ? `big allocations go through ${shim}` : `${SHIM} is missing: the notes engine can crash on the processor`)
   // Windows and Linux: a CUDA build that won't start finds no card; Vulkan is tried next, and kept when it finds one (#32)
   const saved = loadSettings(settingsFile)

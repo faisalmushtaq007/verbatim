@@ -36,6 +36,20 @@ export const engineShim = (platform: string, candidates: string[], exists: (p: s
   // LD_PRELOAD splits on spaces and colons, so a path with one would never load
   platform === 'linux' ? candidates.find((p) => !/[\s:]/.test(p) && exists(p)) : undefined
 
+/**
+ * The shim to preload, copied first when it only exists under a path LD_PRELOAD can't take (a checkout or install
+ * folder with a space): into `dir` (the profile's, private to the user). A failed copy means none.
+ */
+export function usableShim(platform: string, candidates: string[], dir: string, exists: (p: string) => boolean, copy: (from: string, to: string) => void): string | undefined {
+  if (platform !== 'linux') return undefined
+  const ready = engineShim(platform, candidates, exists)
+  if (ready) return ready
+  const shipped = candidates.find(exists)
+  const to = `${dir.replace(/\/+$/, '')}/${SHIM}`
+  if (!shipped || /[\s:]/.test(to)) return undefined
+  try { copy(shipped, to); return to } catch { return undefined }
+}
+
 /** what node-llama-cpp runs the model with: its own pick (CUDA first where it finds CUDA), or Vulkan */
 export type Backend = 'auto' | 'vulkan'
 

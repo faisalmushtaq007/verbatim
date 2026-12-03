@@ -13,7 +13,7 @@ class Proc extends EventEmitter {
 }
 const procs: Proc[] = []
 vi.mock('electron', () => ({ utilityProcess: { fork: (_p: string, _a: string[], o: { env?: Record<string, string> }) => { const p = new Proc(o.env); procs.push(p); return p } } }))
-const { UtilityEngine, GraphicsGaveUpError, engineShim } = await import('../src/main/engine')
+const { UtilityEngine, GraphicsGaveUpError, engineShim, usableShim } = await import('../src/main/engine')
 
 const limits = { probeMs: 1000, loadMs: 1000, firstTokenMs: 1000, cpuLoadMs: 5000, cpuFirstTokenMs: 5000 }
 const chat = { messages: [{ role: 'user' as const, content: 'hi' }] }
@@ -167,6 +167,24 @@ describe('Linux: big allocations kept away from Electron\'s allocator (#32)', ()
     expect(engineShim('win32', ['/r/bin/libyogurt-bigalloc.so'], has)).toBeUndefined()
     // LD_PRELOAD splits on spaces and colons: such a path would never load, so the next one (or none) is used
     expect(engineShim('linux', ['/My Apps/bin/libyogurt-bigalloc.so', '/a:b/libyogurt-bigalloc.so', '/r/bin/libyogurt-bigalloc.so'], has)).toBe('/r/bin/libyogurt-bigalloc.so')
+  })
+
+  it('a shim only shipped under a path with a space (a checkout like ~/My Projects) is copied to a clean path and used from there', () => {
+    const copies: Array<[string, string]> = []
+    const copy = (from: string, to: string) => { copies.push([from, to]) }
+    const at = (...ok: string[]) => (p: string) => ok.includes(p)
+    // usable where it is: no copy
+    expect(usableShim('linux', ['/r/bin/libyogurt-bigalloc.so'], '/home/me/.config/Verbatim/bin', at('/r/bin/libyogurt-bigalloc.so'), copy)).toBe('/r/bin/libyogurt-bigalloc.so')
+    expect(copies).toEqual([])
+    // only under a space: copied into the profile
+    expect(usableShim('linux', ['/My Apps/bin/libyogurt-bigalloc.so'], '/home/me/.config/Verbatim/bin', at('/My Apps/bin/libyogurt-bigalloc.so'), copy)).toBe('/home/me/.config/Verbatim/bin/libyogurt-bigalloc.so')
+    expect(copies).toEqual([['/My Apps/bin/libyogurt-bigalloc.so', '/home/me/.config/Verbatim/bin/libyogurt-bigalloc.so']])
+    // the profile has a space too, or nothing was shipped, or not Linux: none
+    expect(usableShim('linux', ['/My Apps/bin/libyogurt-bigalloc.so'], '/home/My Name/.config/Verbatim/bin', at('/My Apps/bin/libyogurt-bigalloc.so'), copy)).toBeUndefined()
+    expect(usableShim('linux', ['/r/bin/libyogurt-bigalloc.so'], '/home/me/.config/Verbatim/bin', at(), copy)).toBeUndefined()
+    expect(usableShim('darwin', ['/My Apps/bin/libyogurt-bigalloc.so'], '/home/me/bin', at('/My Apps/bin/libyogurt-bigalloc.so'), copy)).toBeUndefined()
+    // a copy that fails: none, never a half-written file in LD_PRELOAD
+    expect(usableShim('linux', ['/My Apps/bin/libyogurt-bigalloc.so'], '/home/me/bin', at('/My Apps/bin/libyogurt-bigalloc.so'), () => { throw new Error('EACCES') })).toBeUndefined()
   })
 
   it('with the shim, every engine process gets it in LD_PRELOAD, on the card or not, next to one already set', async () => {
