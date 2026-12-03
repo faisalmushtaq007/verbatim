@@ -29,7 +29,9 @@ The app pipes the decode helper's stdout straight in; no plaintext file is creat
 {"type":"done","voices":2,"audioMs":1800000,"elapsedMs":201000}
 ```
 
-- `region`: ordered by `startMs`; regions may overlap in time (then each has `overlap: true`). `voice` is 1-based, in
+- `region`: ordered by `startMs`; regions may overlap in time. A voice's region is split where another voice speaks at the same time: only the
+  overlapped part has `overlap: true`, the parts before and after are clean (`overlap: false`) and keep the same `voice`
+  and `confidence`. `voice` is 1-based, in
   order of first speech. `confidence` is the grouping's own per-region certainty in [-1, 1] (larger = more certain),
   or `-2` when it could not be computed (treated as not confident). Regions shorter than `--min-region-ms` are dropped.
 - When more than `--max-voices` voices are found, the regions of the voices that spoke least are emitted with

@@ -172,12 +172,33 @@ int diarize(const Args &a, const std::vector<float> &samples) {
     if (!voiceOf.count(g.speaker)) voiceOf[g.speaker] = ++voices;
     g.voice = voiceOf[g.speaker];
   }
-  // overlap: another speaker talking over any part of the region
-  for (size_t i = 0; i < regions.size(); i++)
+  // overlap: only the stretch where another speaker talks over this one is marked, so a region that touches the next
+  // speaker's for a moment at a turn keeps the rest of its words (each region becomes clean and overlapped parts)
+  std::vector<Region> parts;
+  for (size_t i = 0; i < regions.size(); i++) {
+    const Region &g = regions[i];
+    std::vector<std::pair<int32_t, int32_t>> over;
     for (size_t j = 0; j < regions.size(); j++)
-      if (i != j && regions[i].speaker != regions[j].speaker && regions[i].startMs < regions[j].endMs &&
-          regions[j].startMs < regions[i].endMs)
-        regions[i].overlap = true;
+      if (i != j && regions[j].speaker != g.speaker && g.startMs < regions[j].endMs && regions[j].startMs < g.endMs)
+        over.push_back({std::max(g.startMs, regions[j].startMs), std::min(g.endMs, regions[j].endMs)});
+    std::sort(over.begin(), over.end());
+    std::vector<std::pair<int32_t, int32_t>> merged;
+    for (auto &o : over) {
+      if (!merged.empty() && o.first <= merged.back().second) merged.back().second = std::max(merged.back().second, o.second);
+      else merged.push_back(o);
+    }
+    int32_t at = g.startMs;
+    auto piece = [&](int32_t from, int32_t to, bool overlap) {
+      if (to <= from) return;
+      Region p = g;
+      p.startMs = from; p.endMs = to; p.overlap = overlap;
+      parts.push_back(p);
+    };
+    for (auto &m : merged) { piece(at, m.first, false); piece(m.first, m.second, true); at = m.second; }
+    piece(at, g.endMs, false);
+  }
+  std::stable_sort(parts.begin(), parts.end(), [](const Region &x, const Region &y) { return x.startMs < y.startMs; });
+  regions = std::move(parts);
 
   for (const Region &g : regions)
     std::printf("{\"type\":\"region\",\"startMs\":%d,\"endMs\":%d,\"voice\":%d,\"overlap\":%s,\"confidence\":%.4f}\n",
