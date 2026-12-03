@@ -15,6 +15,17 @@ const NAMES: Array<[string, string, RoleChoice]> = [
 const valueOf = (r: RoleChoice) => r.role === 'other' ? r.otherRole ?? 'other' : r.role
 const nameOf = (r: RoleChoice) => NAMES.find(([v]) => v === valueOf(r))?.[1] ?? 'Other'
 
+/**
+ * Feature 007: the line only repeats its voice's label (or is Unassigned while the voice has none), which the turn
+ * header already shows: its own badge stays out of the way until hovered or focused. Lines labelled one by one, lines
+ * placed without confidence (FR-008) and lines no voice holds keep theirs.
+ */
+export function followsVoice(line: LineRoleView): boolean {
+  if (typeof line.voice !== 'number' || line.confident === false) return false
+  const v = line.voiceRole
+  return v ? valueOf(line) === valueOf(v) && line.status === v.status : line.role === 'unassigned'
+}
+
 /** revision: read again when it changes (the transcript grew or was replaced) */
 export function useRoles(meetingId: string, enabled: boolean, revision = 0): Map<number, LineRoleView> {
   const [roles, setRoles] = useState<Map<number, LineRoleView>>(new Map())
@@ -39,8 +50,10 @@ export function RoleBadge({ meetingId, line }: { meetingId: string; line: LineRo
   const suggested = line.status === 'suggested'
   // feature 007: placed in a voice without confidence: the voice's label is only a suggestion here (FR-008)
   const unsure = line.confident === false && typeof line.voice === 'number'
+  const follows = followsVoice(line)
   return <select data-testid="role-badge" data-role={valueOf(line)} data-status={line.status} {...(line.confident !== undefined ? { 'data-confident': String(line.confident) } : {})}
-    className={`role-badge${suggested ? ' role-suggested' : ''}`} title={unsure ? `Not sure this line is Speaker ${line.voice} — check it` : undefined}
+    {...(follows ? { 'data-follows': 'true' } : {})}
+    className={`role-badge${suggested ? ' role-suggested' : ''}${follows ? ' role-follows' : ''}`} title={unsure ? `Not sure this line is Speaker ${line.voice} — check it` : undefined}
     aria-label={`Who said this: ${nameOf(line)}${suggested ? ' (suggested)' : ''}${unsure ? `, not sure this line is Speaker ${line.voice}` : ''}`} value="" onClick={(e) => e.stopPropagation()} onChange={(e) => set(e.target.value)}>
     <option value="" hidden>{nameOf(line)}{suggested && line.role !== 'unassigned' ? '?' : ''}</option>
     <optgroup label="This line">{NAMES.map(([v, n]) => <option key={v} value={`line:${v}`}>{n}</option>)}</optgroup>

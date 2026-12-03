@@ -43,7 +43,9 @@ test('two choices label every line; unsure lines stay suggested; a line changed 
     await expect(page.locator('[data-testid="voice-role"][data-voice="1"]').first()).toHaveAttribute('data-role', 'clinician')
 
     // a line changed on its own keeps its label when its voice is relabelled
-    await badge('patient', 'confirmed').first().selectOption('line:carer')
+    // a line that only repeats its voice's label keeps its badge out of the way until hovered (force: no hover here)
+    await expect(badge('patient', 'confirmed').first()).toHaveAttribute('data-follows', 'true')
+    await badge('patient', 'confirmed').first().selectOption('line:carer', { force: true })
     await expect(badge('carer', 'confirmed')).toHaveCount(1)
     await page.locator('[data-testid="voice-role"][data-voice="2"]').first().selectOption('family')
     await expect(badge('family', 'confirmed')).toHaveCount(1)
