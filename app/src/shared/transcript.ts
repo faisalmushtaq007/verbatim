@@ -1,5 +1,6 @@
 import { AUDIO_SPEAKER } from './audioUpload'
 import { t } from './i18n'
+import { voiceOf } from './voices'
 import type { LiveWord } from './liveWords'
 export { joinSaid, unspaced } from './said'
 /** A transcript line as the view needs it */
@@ -124,4 +125,10 @@ export function recentRuns<L extends object, R extends { lines: L[] }>(runs: R[]
   return { runs: out, earlier }
 }
 
-export const transcriptSpeaker = (line: { track: string; speaker?: string | null }): string => line.speaker === AUDIO_SPEAKER ? t('Audio') : line.track === 'me' ? t('You') : line.speaker || t('Them')
+export const transcriptSpeaker = (line: { track: string; speaker?: string | null }): string => {
+  // a voice found by grouping (feature 007): Speaker N, or Unassigned when it could not be placed. Clinical edition
+  // only, English like its other screens (upstream never stores a voice)
+  const voice = voiceOf(line.speaker)
+  if (voice !== undefined) return voice === null ? 'Unassigned' : `Speaker ${voice}`
+  return line.speaker === AUDIO_SPEAKER ? t('Audio') : line.track === 'me' ? t('You') : line.speaker || t('Them')
+}

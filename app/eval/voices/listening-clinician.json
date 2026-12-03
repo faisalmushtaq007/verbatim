@@ -1,0 +1,20 @@
+{
+  "title": "Clinician mostly listens; patient talks at length",
+  "voices": [
+    { "role": "patient", "lines": [
+      "I wanted to come in because things have been getting on top of me since my dad died in March.",
+      "I keep going over the last conversation we had, and I can't switch it off at night.",
+      "Work have been good about it but I've had about six days off in the last month.",
+      "My partner says I'm short with everyone and I suppose that's fair.",
+      "I'm not drinking more than usual, maybe two or three beers on a Friday.",
+      "I haven't thought about hurting myself, I just feel tired all the time."
+    ] },
+    { "role": "clinician", "lines": [
+      "Mm.",
+      "That sounds really hard.",
+      "Tell me more about the nights.",
+      "Okay. And how has your appetite been?",
+      "We'll talk about some options before you go today."
+    ] }
+  ]
+}

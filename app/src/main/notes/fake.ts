@@ -2,7 +2,7 @@ import type { ChatRequest, Engine } from '../engine'
 import { fakePrompts } from '../fake'
 import { PSYCH_PROMPT_MARK } from './psychPrompt'
 import { LETTER_PROMPT_MARK } from '../letters/letterPrompt'
-import { SUGGEST_MARK } from './roleSuggest'
+import { SUGGEST_MARK, VOICE_SUGGEST_MARK } from './roleSuggest'
 
 /**
  * Fake mode: no model. The notes for the e2e meeting (meeting-me.wav / meeting-them.wav), streamed a few words at a
@@ -45,6 +45,8 @@ export class FakeEngine implements Engine {
       ...(prompt.includes('What was decided?\n</question>') ? ['- The plan is at [the launch page](https://example.com/plan).'] : []),
     ].join('\n'), onToken, signal)
     // clinical, one microphone: who said each line, alternating clinician and patient
+    // feature 007: voices alternate Clinician, Patient (V1: C, V2: P, …)
+    if (prompt.startsWith(VOICE_SUGGEST_MARK)) return this.stream([...prompt.matchAll(/^V(\d+):$/gm)].map((m) => `V${m[1]}: ${Number(m[1]) % 2 ? 'C' : 'P'}`).join('\n'), onToken, signal)
     if (prompt.startsWith(SUGGEST_MARK)) return this.stream([...prompt.matchAll(/^L(\d+): /gm)].map((m, k) => `L${m[1]}: ${k % 2 ? 'P' : 'C'}`).join('\n'), onToken, signal)
     // clinical letters (specs/004): prose citing the statements, with one invented recommendation the checker must
     // remove and the last Plan statement left out, which the checker must put back

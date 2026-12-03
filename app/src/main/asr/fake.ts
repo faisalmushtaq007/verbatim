@@ -31,5 +31,9 @@ export async function fakeTranscribe(c: Chunk, o?: { partial?: boolean }, prompt
   const overlaps = c.startMs < near.end && endMs > near.at
   const text = o?.partial ? words.slice(0, Math.max(2, Math.min(words.length - 1, Math.round(words.length * (c.samples.length / 16000) / 5)))).join(' ')
     : !overlaps ? near.text : words.filter((_, i) => { const at = near.at + (i + 0.5) / words.length * (near.end - near.at); return at >= c.startMs && at < endMs }).join(' ')
-  return text ? [{ track: c.track, startMs: c.startMs, endMs, text }] : []
+  if (!text) return []
+  // a final line carries word times, spread evenly, like whisper's (voice grouping splits lines at them: feature 007)
+  const said = text.split(' '), slot = (endMs - c.startMs) / said.length
+  const timed = o?.partial ? undefined : said.map((w, i) => ({ text: ` ${w}`, startMs: Math.round(c.startMs + i * slot), endMs: Math.round(c.startMs + (i + 1) * slot - Math.min(50, slot / 4)) }))
+  return [{ track: c.track, startMs: c.startMs, endMs, text, ...(timed ? { words: timed } : {}) }]
 }

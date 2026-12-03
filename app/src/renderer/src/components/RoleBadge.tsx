@@ -37,11 +37,30 @@ export function RoleBadge({ meetingId, line }: { meetingId: string; line: LineRo
     void (scope === 'speaker' ? window.yogurt.roles.setSpeaker(meetingId, line.speakerKey, choice) : window.yogurt.roles.setLine(meetingId, line.segmentId, choice))
   }
   const suggested = line.status === 'suggested'
-  return <select data-testid="role-badge" data-role={valueOf(line)} data-status={line.status} className={`role-badge${suggested ? ' role-suggested' : ''}`}
-    aria-label={`Who said this: ${nameOf(line)}${suggested ? ' (suggested)' : ''}`} value="" onClick={(e) => e.stopPropagation()} onChange={(e) => set(e.target.value)}>
+  // feature 007: placed in a voice without confidence: the voice's label is only a suggestion here (FR-008)
+  const unsure = line.confident === false && typeof line.voice === 'number'
+  return <select data-testid="role-badge" data-role={valueOf(line)} data-status={line.status} {...(line.confident !== undefined ? { 'data-confident': String(line.confident) } : {})}
+    className={`role-badge${suggested ? ' role-suggested' : ''}`} title={unsure ? `Not sure this line is Speaker ${line.voice} — check it` : undefined}
+    aria-label={`Who said this: ${nameOf(line)}${suggested ? ' (suggested)' : ''}${unsure ? `, not sure this line is Speaker ${line.voice}` : ''}`} value="" onClick={(e) => e.stopPropagation()} onChange={(e) => set(e.target.value)}>
     <option value="" hidden>{nameOf(line)}{suggested && line.role !== 'unassigned' ? '?' : ''}</option>
     <optgroup label="This line">{NAMES.map(([v, n]) => <option key={v} value={`line:${v}`}>{n}</option>)}</optgroup>
-    <optgroup label="Every line from this voice">{NAMES.map(([v, n]) => <option key={v} value={`speaker:${v}`}>{n}</option>)}</optgroup>
+    {/* lines grouping could not place (Unassigned) are not a voice: labelled one by one */}
+    {line.voice !== null && <optgroup label="Every line from this voice">{NAMES.map(([v, n]) => <option key={v} value={`speaker:${v}`}>{n}</option>)}</optgroup>}
+  </select>
+}
+
+/**
+ * Feature 007: a voice's label, in its turn header. One choice labels every line of the voice, except lines the
+ * clinician labelled one by one. `line`: any line of the voice (it carries the voice's own label).
+ */
+export function VoiceRole({ meetingId, voice, line }: { meetingId: string; voice: number; line: LineRoleView | undefined }) {
+  if (!line) return null
+  const r = line.voiceRole
+  return <select data-testid="voice-role" data-voice={voice} data-role={r ? valueOf(r) : ''} data-status={r?.status ?? ''} className={`role-badge voice-role${r?.status === 'suggested' ? ' role-suggested' : ''}`}
+    aria-label={`Speaker ${voice} is: ${r ? nameOf(r) : 'not labelled'}${r?.status === 'suggested' ? ' (suggested)' : ''}`} value="" onClick={(e) => e.stopPropagation()}
+    onChange={(e) => { const choice = NAMES.find(([x]) => x === e.target.value)?.[2]; if (choice) void window.yogurt.roles.setSpeaker(meetingId, line.speakerKey, choice) }}>
+    <option value="" hidden>{r ? `${nameOf(r)}${r.status === 'suggested' ? '?' : ''}` : 'Label this voice'}</option>
+    {NAMES.filter(([v]) => v !== 'unassigned').map(([v, n]) => <option key={v} value={v}>{n}</option>)}
   </select>
 }
 

@@ -14,15 +14,22 @@ import { hookConsent } from './protection/consentIpc'
 import { purgeAudio, purgeConsultation } from './protection/purge'
 import { signedOff, signOff, signOffTable } from './protection/signoff'
 import { runRetention } from './protection/retention'
-import { applySuggestions, confirmAll, effectiveRoles, isTwoTrack, OTHER_ROLES, ROLES, rolesTables, setLineRole, setSpeakerRole, speakerKey, type LineRole, type OtherRole, type Role } from './notes/roles'
-import { suggestRoles } from './notes/roleSuggest'
+import { diarizeTables, lineVoices } from './diarize/tables'
+import { voiceOf, VOICE_UNASSIGNED } from '../shared/voices'
+import type { Catalog } from '@yogurt/picker'
+import { createVoiceGrouping } from './diarize/run'
+import { runDiarize, runEmbed } from './diarize/helper'
+import { fakeDiarize, fakeEmbed } from './diarize/fake'
+import { createEnrolment, type Enrolment } from './diarize/enrol'
+import { applySuggestions, applyVoiceSuggestions, confirmAll, effectiveRoles, isTwoTrack, OTHER_ROLES, ROLES, rolesTables, setLineRole, setSpeakerRole, speakerKey, type LineRole, type OtherRole, type Role } from './notes/roles'
+import { suggestRoles, suggestVoiceRoles } from './notes/roleSuggest'
 import { readSources, saveSources, sourcesTable } from './notes/sources'
 import { lettersTables } from './letters/store'
 import { createLetters, hookLetters } from './letters'
 import type { Numbered } from './notes/psychPrompt'
 import type { Llm } from './notes/enhance'
 import { createAudit, dbTail, refOf, type Audit, type AuditAction } from './protection/audit'
-import { auditKey } from './protection/state'
+import { auditKey, dataKey as profileDataKey } from './protection/state'
 import { loadPolicy } from './protection/policy'
 import { createFirstRun, hookFirstRun, SetupIncomplete, type FirstRun } from './firstRun'
 import { signerFor } from '../shared/setup'
@@ -57,7 +64,7 @@ import { resumesNote } from '../shared/agendaNote'
 import { relaunchOptions, stripAppImageEnv } from './relaunch'
 import { capabilities, micListHelper, platformOf, supportedKinds } from '../shared/platform'
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, nativeTheme, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell } from 'electron'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -102,7 +109,7 @@ import { isId, text, rewriteNote } from './ipcArgs'
 import { hookMics } from './mics'
 import { activeCapture, audioHelperPath, hookCapture, startCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
 import { createWidget } from './widget'
-import { liveSilentMs, hookTranscription, transcribing, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, transcriptOpen, transcriptPartials, transcribeClip } from './asr'
+import { liveLagMs, liveSilentMs, hookTranscription, transcribing, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, transcriptOpen, transcriptPartials, transcribeClip } from './asr'
 import { hookCallNames, type Watch } from './callNames'
 import { helperWatch, killAllWatches } from './callNames/watch'
 import { macFullName } from './user'
@@ -294,6 +301,8 @@ function createSetup(): SetupController {
   console.info(`MODELS dir=${modelsDir}`)
   return new SetupController({
     modelsDir,
+    // the clinical edition groups single-microphone consultations by voice (feature 007): its two small models come after the search model
+    diarization: IS_CLINICAL,
     upgradePreference: {
       load: () => loadSettings(join(userDataDir(), 'settings.json')).notesUpgradeSkipped === true,
       save: (skipped) => { updateSettings(join(userDataDir(), 'settings.json'), { notesUpgradeSkipped: skipped }) },
@@ -822,6 +831,8 @@ app.whenReady().then(() => {
     consentTable(store.db)
     signOffTable(store.db)
     rolesTables(store.db)
+    // voice grouping (feature 007): its tables, and word timings kept for single-microphone lines
+    diarizeTables(store)
     sourcesTable(store.db)
     lettersTables(store.db)
     // the backstop under every start route: no consent, no capture
@@ -1040,13 +1051,82 @@ app.whenReady().then(() => {
     removed: id => { for (const w of BrowserWindow.getAllWindows()) w.webContents.send('audio:deleted', id) },
     ...(automatic ? { keep: endedAt => keepsRecording(loadSettings(settingsFile), endedAt) } : {}),
   })
+  // clinical, one microphone or an imported file: the voices are found before the draft is written (feature 007, research R5)
+  const voiceCatalog = () => (bundledCatalog as unknown as Catalog).diarization
+  // the clinician's own voice (feature 007 US5): optional; userData/voiceprint.enc, outside the database and the
+  // meetings folder, so no export, letter or copy can carry it. Passages are recorded into memory only.
+  const enrolment: Enrolment | null = IS_CLINICAL ? createEnrolment({
+    path: join(userDataDir(), 'voiceprint.enc'),
+    dataKey: profileDataKey,
+    modelId: () => (setup.installed()?.diar ? voiceCatalog()?.embedding.id ?? null : null),
+    record: (ms) => recordPassage(ms),
+    embed: (pcm) => {
+      const diar = setup.installed()?.diar
+      if (!diar) throw new Error('the voice models are not installed')
+      return (isFake() ? fakeEmbed : runEmbed)({ pcm, embedding: diar.embedding })
+    },
+    busy: () => !!activeMeeting(),
+    audit: (action, counts) => auditOf?.(action, null, counts),
+  }) : null
+  // anything a crash left of an enrolment passage's recorder goes at launch
+  if (IS_CLINICAL) { try { rmSync(join(userDataDir(), 'enrol-capture'), { recursive: true, force: true }) } catch { /* nothing there */ } }
+  /** the microphone for `ms` into memory; the recorder's working folder goes when it stops. Level goes to the window. */
+  async function recordPassage(ms: number): Promise<Float32Array> {
+    const dir = join(userDataDir(), 'enrol-capture')
+    const parts: Float32Array[] = []
+    let count = 0
+    const max = ms * 16
+    const level = (s: Float32Array) => { let sum = 0; for (const x of s) sum += x * x; win?.webContents.send('enrolment:level', Math.min(1, Math.sqrt(sum / (s.length || 1)) * 4)) }
+    const take = (track: 'me' | 'them', _ms: number, s: Float32Array) => {
+      if (track !== 'me' || count >= max) return
+      const part = s.length > max - count ? s.slice(0, max - count) : s
+      parts.push(part); count += part.length; level(part)
+    }
+    if (isFake()) {
+      // a steady voice for the whole passage, at once
+      take('me', 0, new Float32Array(max).fill(0.1))
+    } else {
+      const cap = startCapture(dir, { mic: loadSettings(join(userDataDir(), 'settings.json')).mic ?? null })
+      cap.on('pcm', take)
+      await new Promise((r) => setTimeout(r, ms))
+      try { await cap.stop() } catch { /* the recorder ended on its own */ }
+      try { rmSync(dir, { recursive: true, force: true }) } catch { /* nothing to remove */ }
+    }
+    const out = new Float32Array(count)
+    let at = 0
+    for (const p of parts) { out.set(p, at); at += p.length; p.fill(0) }
+    return out
+  }
+  const voices = IS_CLINICAL ? createVoiceGrouping({
+    store,
+    voiceprint: () => enrolment?.voiceprint() ?? Promise.resolve(null),
+    models: () => { const diar = setup.installed()?.diar, c = voiceCatalog(); return diar && c ? { ...diar, modelId: c.embedding.id } : null },
+    thresholds: () => voiceCatalog()?.thresholds ?? null,
+    // the recording read through the same short-lived plaintext copy as transcribing again: no new plaintext file
+    audio: (id, track) => {
+      const file = trackFile(meetingDir(id), track, audioKinds)
+      return !file ? null : file.endsWith(ENC_SUFFIX) ? fromPlainCopy(file) : file.endsWith('.wav') ? uploadedAudio(file) : helperDecode(audioHelperPath(), file)
+    },
+    hasAudio: (id, track) => !!trackFile(meetingDir(id), track, audioKinds),
+    recording: () => !!activeMeeting(), lagMs: liveLagMs,
+    diarize: isFake() ? fakeDiarize : runDiarize,
+    audit: (action, id, counts) => auditOf?.(action, id, counts),
+    send: (e) => {
+      win?.webContents.send('voices:changed', e)
+      // lines have new speakers, and some were split: the transcript and roles are read again
+      if (e.state === 'done') { win?.webContents.send('transcript:replaced', e.meetingId); win?.webContents.send('roles:changed', e.meetingId) }
+    },
+  }) : null
+  // a grouping the app closed during starts again from the beginning (catchUp, below)
+  const regroup = voices?.interrupted() ?? []
   const notes = hookNotes({
     summarized: id => { folderSuggestions.schedule(id); void removeRecording(id, true) },
     // Windows and Linux: a note waiting while the model loads says so (a Mac shows what it always did)
     showLoading: platform !== 'darwin',
     summaryLanguage: () => summaryLanguageSetting(loadSettings(settingsFile)),
     store, queue, model, language: meetingLanguage, onStop: onMeetingStopSaved, named: (id) => callNames.finished(id), earlier: (id) => readAhead.parts(id), me,
-    transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id) },
+    // the draft waits for voice grouping too (done, failed, cancelled or unavailable: it goes on either way)
+    transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id); await voices?.group(id) },
     send: (v) => win?.webContents.send('notes:changed', v),
     // the notes are written: the meeting goes into the library for chat across meetings
     changed: () => { win?.webContents.send('meetings:changed'); void indexer.schedule() },
@@ -1055,6 +1135,24 @@ app.whenReady().then(() => {
       // one microphone: the notes model suggests who said the lines nobody has labelled yet (shown for the clinician to confirm)
       suggest: async (llm: Llm, signal?: AbortSignal) => {
         const roles = effectiveRoles(store.db, id, segs)
+        // grouped by voice (feature 007): one suggestion per voice the clinician has not labelled; lines grouping could
+        // not place stay Unassigned rather than guessed one by one
+        if (voices?.status(id)?.state === 'done') {
+          const byVoice = new Map<number, string[]>()
+          let track: 'me' | 'them' = 'me'
+          for (const x of segs) {
+            const v = voiceOf(x.speaker)
+            if (typeof v !== 'number') continue
+            track = x.track
+            const labelled = store.db.prepare("SELECT 1 AS x FROM speaker_roles WHERE meeting_id = ? AND speaker_key = ? AND status = 'confirmed'").get(id, speakerKey(x))
+            if (!labelled) byVoice.set(v, [...(byVoice.get(v) ?? []), x.text])
+          }
+          if (!byVoice.size) return roles
+          const n = applyVoiceSuggestions(store.db, id, track, await suggestVoiceRoles(llm, byVoice, signal))
+          console.info('NOTES', `suggested roles for ${n} of ${byVoice.size} voices`)
+          if (n) win?.webContents.send('roles:changed', id)
+          return effectiveRoles(store.db, id, segs)
+        }
         const open = isTwoTrack(segs) ? [] : segs.filter((x) => roles.get(x.id)?.role === 'unassigned')
         if (!open.length) return roles
         const n = applySuggestions(store.db, id, segs, await suggestRoles(llm, open, signal))
@@ -1094,7 +1192,7 @@ app.whenReady().then(() => {
       // read again with the bigger whisper: notes nobody edited were written from the small one's transcript, so they are written again
       if(replaced&&!store.meeting(id)?.summaryManual&&rereads?.reread(id)&&store.notes(id).enhanced?.trim()&&!store.notes(id).edited)void notes.writeAgain(id)
     },
-    summarize: id => {void notes.writeAgain(id); conversations.refresh()},
+    summarize: id => {void (async () => { await voices?.group(id); await notes.writeAgain(id) })(); conversations.refresh()},
   })
   const uploads = hookAudioUploads({
     root: join(userDataDir(), 'meetings'), store, window: () => win, exiting: () => allowQuit,
@@ -1341,13 +1439,21 @@ app.whenReady().then(() => {
       if (!isId(id)) return []
       const segs = store.segments(id)
       const roles = effectiveRoles(store.db, id, segs)
-      return segs.map((x) => ({ segmentId: x.id, speakerKey: speakerKey(x), ...roles.get(x.id)! }))
+      // feature 007: the voice each line was placed in, and whether with confidence
+      const placed = lineVoices(store.db, segs.map((x) => x.id))
+      const voiceRoles = new Map((store.db.prepare('SELECT speaker_key, role, other_role, status FROM speaker_roles WHERE meeting_id = ?').all(id) as Array<{ speaker_key: string; role: string; other_role: string | null; status: string }>)
+        .map((r) => [r.speaker_key, { role: r.role, ...(r.other_role ? { otherRole: r.other_role } : {}), status: r.status }]))
+      return segs.map((x) => {
+        const v = placed.get(x.id), voiceRole = v?.voice ? voiceRoles.get(speakerKey(x)) : undefined
+        return { segmentId: x.id, speakerKey: speakerKey(x), ...roles.get(x.id)!, ...(v ? { voice: v.voice, confident: v.confident } : {}), ...(voiceRole ? { voiceRole } : {}) }
+      })
     })
     ipcMain.handle('roles:set-speaker', (_e, id: unknown, key: unknown, role: unknown) => {
       const r = choice(role)
       if (!isId(id) || typeof key !== 'string' || key.length > 300 || !r) return false
       const segs = store.segments(id).filter((x) => speakerKey(x) === key)
-      if (!segs.length) return false
+      // Unassigned lines (feature 007) are not a voice: each is labelled on its own
+      if (!segs.length || segs.some((x) => x.speaker === VOICE_UNASSIGNED)) return false
       setSpeakerRole(store.db, id, key, r)
       // the speaker's lines follow, except lines the clinician set one by one
       const own = new Set((store.db.prepare(`SELECT segment_id FROM line_roles WHERE status = 'confirmed' AND segment_id IN (${segs.map(() => '?').join(',')})`).all(...segs.map((x) => x.id)) as Array<{ segment_id: number }>).map((x) => Number(x.segment_id)))
@@ -1361,6 +1467,34 @@ app.whenReady().then(() => {
       setLineRole(store.db, segmentId as number, r)
       relabelled(id, 1)
       return true
+    })
+    // feature 007: voice grouping progress, and stopping it
+    // the clinician's own voice (contracts/ipc.md): no audio crosses here, only state, reasons and the level
+    ipcMain.handle('enrolment:status', () => enrolment?.status() ?? null)
+    ipcMain.handle('enrolment:start', (_e, o: unknown) => enrolment?.start(o) ?? { ok: false, reason: 'no-model' })
+    ipcMain.handle('enrolment:passage', (_e, i: unknown) => enrolment?.passage(i) ?? { ok: false, reason: 'not-started' })
+    ipcMain.handle('enrolment:finish', () => enrolment?.finish() ?? { ok: false, reason: 'not-started' })
+    ipcMain.handle('enrolment:cancel', () => { enrolment?.cancel() })
+    ipcMain.handle('enrolment:delete', () => enrolment?.delete() ?? { ok: true })
+    ipcMain.handle('voices:status', (_e, id: unknown) => {
+      if (!isId(id) || !voices) return null
+      const why = voices.cannotGroup(id)
+      // telehealth, or nothing to group
+      if (why === 'two-track' || why === 'no-lines') return null
+      const r = voices.status(id)
+      return { ...(r ? { state: r.state, progress: r.progress, ...(r.reason ? { reason: r.reason } : {}), voices: r.voices, matched: !!r.matched } : { progress: 0 }), canGroup: why === null }
+    })
+    ipcMain.handle('voices:cancel', (_e, id: unknown) => { if (isId(id)) voices?.cancel(id) })
+    // "Group voices" (FR-009a): any one-microphone consultation whose recording is kept; an unedited draft is written again after
+    ipcMain.handle('voices:group', (_e, id: unknown) => {
+      if (!isId(id) || !voices) return { started: false, reason: 'two-track' }
+      const why = voices.cannotGroup(id)
+      if (why) return { started: false, reason: why }
+      void voices.group(id).then((state) => {
+        const n = store.notes(id)
+        if (state === 'done' && n?.enhanced?.trim() && !n.edited && !store.meeting(id)?.summaryManual) void notes.writeAgain(id)
+      })
+      return { started: true }
     })
     ipcMain.handle('roles:confirm-all', (_e, id: unknown) => {
       if (!isId(id)) return 0
@@ -1445,7 +1579,7 @@ app.whenReady().then(() => {
   // meetings whose notes a quit or crash cut short: caught up once the models are ready, one at a time
   let caughtUp = false
   // and meetings not in the library yet (or changed since) are indexed, once nothing else is waiting
-  const catchUp = () => { if (!caughtUp && setup.state.phase === 'ready') { caughtUp = true; void rejoined.catch(e => console.warn('audio startup repair retained its files', e)).finally(() => { notes.recover(); folderSuggestions.refresh(); void indexer.schedule() }) } }
+  const catchUp = () => { if (!caughtUp && setup.state.phase === 'ready') { caughtUp = true; void rejoined.catch(e => console.warn('audio startup repair retained its files', e)).finally(() => { for (const id of regroup.splice(0)) void voices?.group(id); notes.recover(); folderSuggestions.refresh(); void indexer.schedule() }) } }
   setup.onState(catchUp)
   // meetings recorded before the speech model was in (#30): transcribed from their saved recording once it is, one at
   // a time and never while recording (a new recording pauses it; it carries on after)

@@ -7,6 +7,7 @@ import { REDIRECT_HOSTS } from '../shared/downloadHosts'
 import type { Helper } from './calendar'
 import type { Reading } from './detectSignals'
 import type { Store } from './store'
+import { fakeDiarizeHooks } from './diarize/fake'
 
 let releaseAudioMetadata: (() => void) | undefined, audioMetadataGate: Promise<void> | undefined
 let audioMetadataReleased = false
@@ -187,6 +188,7 @@ export const fakeNow = () => Date.now() + skew
  *   micDevices(list | null)       the Mac's mics are now these ({uid, name, default}; null: the usual three)
  *   chatMeetings()                two finished meetings with transcripts and notes, indexed for chat across meetings (their ids)
  *   prompts()                     what whisper and the notes model were given so far
+ *   diarize.fail(reason) / slow(ms) / oneVoice(on) / runs() / reset()   the scripted voice grouping (diarize/fake.ts)
  */
 export function installFakeHooks(h: { silence(ms: number | null): Promise<void>; signals(r: Reading): Promise<void>; advance(ms: number): Promise<void>; widget(): unknown; main(): unknown; go(route: string): void; crashCapture(): void; warn(code: string): void; bigMeeting(n: number): string; manyMeetings(o: number | { n: number; clean?: boolean }): void; calendarChanged(): void; tray(): string[]; trayClick(id: string): void; trayAccelerators(): Record<string, string | undefined>; permissions(): Promise<unknown>; notice(): unknown; noticeClick(): void; chatMeetings(): Promise<string[]> }) {
   // kept: hooks other modules added before these
@@ -219,6 +221,7 @@ export function installFakeHooks(h: { silence(ms: number | null): Promise<void>;
     calendarStatus: (status: string) => setFakeCalendar({ status }),
     micDevices: (list: FakeMic[] | null) => setFakeMics(list),
     prompts: () => fakePrompts,
+    diarize: fakeDiarizeHooks,
   }
 }
 

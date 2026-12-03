@@ -11,6 +11,11 @@
 
 - Q: Does confirming a voice as Clinician confirm all of that voice's lines for clinician-only sections? → A: Only lines the app placed in that voice with confidence are confirmed with the voice; lines placed with low confidence stay suggested until the clinician confirms them individually.
 - Q: Can the clinician enrol their own voice so the app recognises "Clinician" automatically? → A: Yes, optional: the clinician's own voice only, stored encrypted on their computer, deletable from Settings.
+- Q: What happens to a transcript line spoken by two people? → A: The line is split wherever the voice changes, so each piece has one voice; splitting happens before the draft is written, and the draft cites the split lines.
+- Q: Can the department turn voice enrolment off? → A: No department setting; each clinician decides for themselves whether to enrol.
+- Q: Does the patient's recording consent need to mention voice grouping? → A: Yes: the default consent wording gains one sentence saying voices are told apart on this computer to show who said what and nothing about a voice is kept afterwards; departments can still replace the wording.
+- Q: Can grouping be run again, and on consultations recorded before this feature? → A: Yes: a "Group voices" action on any single-track consultation whose recording is kept; re-running replaces the grouping but keeps lines the clinician labelled or confirmed; an unedited draft is rewritten, an edited one is left for the clinician to regenerate.
+- Q: What laptop is the speed target measured on? → A: The minimum: a 4-core laptop processor from 2021 or later, 16 GB RAM, no graphics card. Clinicians may have higher-end machines; the target is set at the minimum so it holds on all of them.
 
 ## Context
 
@@ -163,6 +168,10 @@ and no longer used.
 
 - **Overlapping speech**: lines where two voices overlap are Unassigned unless one voice clearly
   dominates.
+- **Question and answer in one line** ("How have you been sleeping? Not well."): split into a Clinician
+  line and a Patient line at the voice change (FR-001a).
+- **Voice change in the middle of a word or with no pause**: the split falls on the nearest word
+  boundary; if the app cannot tell which words belong to which voice, the whole line is Unassigned.
 - **Very short utterances** ("yes", "mm"): placed in a voice only when the app is confident; otherwise
   Unassigned.
 - **Similar voices** (e.g. parent and adult child): the app may merge them into one voice; the clinician
@@ -175,14 +184,16 @@ and no longer used.
 - **Clinician steps out and someone else speaks**: a new voice appears; it is not assumed to be anyone.
 - **Background noise, TV, a phone on speaker**: grouped as its own voice or Unassigned; never merged
   into the patient or clinician by default.
-- **Recording deleted before grouping runs** (retention, sign-off, 002): grouping cannot run; lines keep
-  003's per-line suggestions and the transcript says why.
+- **Recording deleted before grouping runs** (retention, sign-off, 002): grouping cannot run and "Group
+  voices" is not offered; lines keep 003's per-line suggestions and the transcript says why.
+- **Re-grouping after a poor result** (two similar voices merged): "Group voices" runs again; the
+  clinician's own labels are kept (FR-009a).
 - **Long consultations** (e.g. 90 minutes): grouping still completes, with progress, and can be cancelled
   without losing the transcript.
 - **App closed during grouping**: grouping restarts from the beginning the next time the consultation is
   opened, while the recording is still kept.
 - **Clinician already confirmed per-line labels before grouping finished**: their confirmed labels are
-  kept; voice labels never overwrite a confirmed line.
+  kept; voice labels never overwrite a confirmed line, and a confirmed line is never split.
 - **Enrolled clinician absent** (a colleague uses the consultation room): no voice matches, so none is
   labelled Clinician automatically.
 - **Two enrolled-looking voices** (the match is close for more than one voice): no voice is labelled
@@ -193,6 +204,9 @@ and no longer used.
   which replaces the old voiceprint.
 - **Low-power laptop or battery**: grouping runs after the consultation, in the background, and never
   slows live transcription during a consultation.
+- **Back-to-back consultations**: grouping of the previous consultation continues during the next
+  recording at the lowest priority, so its draft is usually ready within minutes; it waits only while live
+  transcription is falling behind.
 
 ## Requirements *(mandatory)*
 
@@ -201,6 +215,11 @@ and no longer used.
 - **FR-001**: For single-track consultations (one microphone, or an imported audio file), the app MUST
   group transcript lines by voice from the audio, labelling voices "Speaker 1", "Speaker 2", … in order of
   first speech.
+- **FR-001a**: Where the voice changes within a transcript line, the app MUST split the line at the
+  change so each resulting line has one voice (or is Unassigned). Splitting MUST keep the words, their
+  order and their times, and MUST happen before the draft is written, so the draft's sources (003
+  FR-006) point to the split lines. The draft for a single-track consultation MUST be written after
+  grouping finishes, or immediately when grouping is unavailable, fails or is cancelled (FR-013).
 - **FR-002**: Voice grouping MUST run entirely on the clinician's computer. Audio, transcripts and any
   derived voice characteristics MUST NOT leave the computer (Constitution Principle I; feature 001).
 - **FR-003**: A line the app cannot place in one voice with confidence (overlap, too short, unclear)
@@ -213,8 +232,9 @@ and no longer used.
   labelled individually.
 - **FR-006**: The clinician MUST be able to change the label of any single line; a line's own label
   MUST take precedence over its voice's label and MUST survive later changes to the voice's label.
-- **FR-007**: When no voice has been labelled, the app MUST suggest a role per voice from what that voice
-  said, shown as a suggestion until confirmed (003 FR-010). "Confirm all" MUST confirm suggested voice
+- **FR-007**: For each voice that has no role yet (including after an enrolment match labels another
+  voice), the app MUST suggest a role from what that voice said, shown as a suggestion until confirmed
+  (003 FR-010). "Confirm all" MUST confirm suggested voice
   roles. A voice the suggestion cannot judge MUST be left without a suggested role.
 - **FR-008**: Clinician-only note sections (003 FR-010a) MUST use a line only when it is confirmed as
   the clinician's. Confirming a voice as Clinician MUST confirm only the lines the app placed in that
@@ -222,7 +242,15 @@ and no longer used.
   confirmable individually or all at once by the clinician.
 - **FR-009**: Grouping MUST start automatically when a single-track consultation's recording ends or an
   imported file has been transcribed, MUST show progress, MUST be cancellable, and MUST NOT slow live
-  transcription of a consultation in progress.
+  transcription of a consultation in progress: while a recording is active, grouping uses one thread at
+  the lowest priority and stops whenever live transcription falls behind, continuing once it has caught
+  up or the recording ends.
+- **FR-009a**: Any single-track consultation whose recording is kept — including consultations recorded
+  before this feature, and those whose grouping failed, was cancelled or ran without the model — MUST
+  offer a "Group voices" action. Re-running MUST replace the voice grouping but MUST keep every line the
+  clinician labelled or confirmed. It MUST NOT merge, split or remove any line that a draft cites, so
+  the draft's sources stay valid; other lines MAY be split. Afterwards an unedited draft MUST be rewritten; an
+  edited draft MUST be left as it is, and the clinician can regenerate it (003 FR-011).
 - **FR-010**: Grouping MUST be possible only while the consultation's recording is kept (feature 002);
   when the recording has been deleted the app MUST say grouping is unavailable for that consultation.
 - **FR-011**: Voice grouping MUST NOT keep any voice characteristics beyond the consultation they came
@@ -230,7 +258,8 @@ and no longer used.
   across consultations, and MUST NOT store voiceprints of patients or other speakers.
 - **FR-011a**: The clinician MAY enrol their own voice. Enrolment MUST be opt-in, preceded by an
   explanation of what is stored, where, and how to delete it, and an explicit agreement. Only one
-  voiceprint, the clinician's own, MAY be stored per clinician profile on the computer.
+  voiceprint, the clinician's own, MAY be stored per clinician profile on the computer. Whether to enrol
+  is the clinician's own decision; the department policy file (feature 002) has no enrolment setting.
 - **FR-011b**: The enrolled voiceprint MUST be encrypted at rest with the computer's keystore (feature
   002), MUST never leave the computer, MUST NOT be included in exports, letters or copies, and MUST be
   deletable from Settings in one action; deletion MUST remove it from disk.
@@ -244,8 +273,9 @@ and no longer used.
   once from the approved hosts, size shown, verified, resumable, and re-checkable from Settings; not
   bundled in installers.
 - **FR-013**: When voice grouping is unavailable (model missing or unverified, recording deleted,
-  grouping failed or cancelled), the app MUST fall back to 003's per-line suggestions and MUST say that
-  voice grouping did not run and why.
+  grouping failed or cancelled), the app MUST fall back to 003's per-line suggestions, MUST say that
+  voice grouping did not run and why, and MUST offer "Group voices" once grouping becomes possible
+  (FR-009a).
 - **FR-014**: Voice labels and line labels MUST be stored with the consultation under feature 002's
   protection (encrypted at rest, deleted with the consultation).
 - **FR-015**: The audit log MUST record voice grouping run, voice relabelled, line relabelled, voice
@@ -256,13 +286,16 @@ and no longer used.
   (two-person, three-person with carer or interpreter, similar voices, overlapping speech, an enrolled
   clinician and a non-enrolled clinician) and grouping and matching accuracy MUST be scored on it before
   release (Constitution VI).
+- **FR-018**: The default recording consent wording (feature 002) MUST state, in one sentence, that
+  voices are told apart on this computer to show who said what and that nothing about a voice is kept
+  afterwards. A department's own consent wording in the policy file replaces the default as today.
 
 ### Key Entities
 
 - **Voice**: One distinct speaker found in a single-track consultation; a number in order of first
   speech, an optional role (Clinician, Patient, Other with role) with status suggested or confirmed. Exists
   only within its consultation.
-- **Line voice**: Which voice a transcript line belongs to, or Unassigned, with whether the app was
+- **Line voice**: Which voice a transcript line (after splitting at voice changes) belongs to, or Unassigned, with whether the app was
   confident (only confident lines are confirmed when their voice is confirmed).
 - **Clinician voiceprint**: The enrolled clinician's own voice characteristics, one per clinician
   profile; encrypted, local only, deletable; records when it was enrolled. Never created for anyone
@@ -282,25 +315,27 @@ and no longer used.
   overlapping speech.
 - **SC-003**: On the evaluation set, 0 lines from a non-clinician speaker reach a clinician-only section
   of the draft after the clinician has labelled voices as suggested by the app and confirmed them.
-- **SC-004**: For a 30-minute consultation on the department's reference CPU-only laptop, voice grouping
-  finishes within 5 minutes of the recording ending.
+- **SC-004**: For a 30-minute consultation on the minimum laptop (Assumptions), voice grouping finishes
+  within 5 minutes of the recording ending, without a graphics card; higher-end computers finish no
+  slower.
 - **SC-005**: Clinicians label the speakers of a 30-minute single-microphone consultation in under 30
   seconds, compared with labelling line by line today.
 - **SC-006**: With the network disconnected, voice grouping works for 100% of consultations whose
   recording is kept, and 0 network connections are attempted by it.
-- **SC-007a**: On the evaluation set, an enrolled clinician's voice is labelled Clinician automatically in
+- **SC-007**: 100% of telehealth consultations keep the microphone-based labels unchanged.
+- **SC-008**: On the evaluation set, an enrolled clinician's voice is labelled Clinician automatically in
   ≥ 90% of their consultations, and a voice is labelled Clinician automatically in 0 consultations where
   the enrolled clinician does not speak.
-- **SC-007b**: After deleting an enrolment, 0 voiceprint data remains on the computer.
-- **SC-007**: 100% of telehealth consultations keep the microphone-based labels unchanged.
+- **SC-009**: After deleting an enrolment, 0 voiceprint data remains on the computer.
 
 ## Assumptions
 
 - Grouping runs after the consultation ends (or after an imported file is transcribed), not live; the
   live transcript during a single-microphone consultation shows no voice grouping.
 - Up to 6 distinct voices per consultation are supported; typical consultations have 2–3.
-- The department's reference CPU-only laptop is the same one used for 006's performance checks; no
-  graphics card is required.
+- The minimum laptop for the speed target is a 4-core laptop processor from 2021 or later with 16 GB
+  RAM and no graphics card. Clinicians may use higher-end computers; grouping needs no graphics card
+  but may use one when present.
 - The model or models used for grouping come from the existing approved model catalog and hosts; adding
   them to the catalog follows the same approval and checksum process as the speech and notes models.
 - Disk space for the grouping model is small relative to the existing models (well under 1 GB); setup's

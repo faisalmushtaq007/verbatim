@@ -1,4 +1,5 @@
 import { AUDIO_SPEAKER } from '../shared/audioUpload'
+import { isVoiceKey } from '../shared/voices'
 
 const ABBREVIATION = /^(?:(?:\p{L}\.)+|(?:Dr|Prof|Mr|Mrs|Ms|Jr|Sr|St)\.),?$/iu
 
@@ -17,4 +18,5 @@ export function speakerName(value: unknown): string | null {
   return name
 }
 
-export const segmentSpeaker = (value: unknown) => value === AUDIO_SPEAKER ? AUDIO_SPEAKER : speakerName(value)
+/** a call app's name, or one of the reserved markers: an imported file (AUDIO_SPEAKER) or a voice (feature 007) */
+export const segmentSpeaker = (value: unknown) => value === AUDIO_SPEAKER || (typeof value === 'string' && isVoiceKey(value)) ? value as string : speakerName(value)

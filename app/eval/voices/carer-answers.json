@@ -1,0 +1,23 @@
+{
+  "title": "A carer answers for the patient; the patient asks the clinician questions",
+  "voices": [
+    { "role": "clinician", "lines": [
+      "Thanks for coming in, both of you. Who would like to start?",
+      "How has his sleep been over the past fortnight?",
+      "Has he said anything about not wanting to be here?",
+      "I'd like to check his blood pressure and do a quick memory test today.",
+      "We'll review the medication in two weeks."
+    ] },
+    { "role": "other", "lines": [
+      "I'm his daughter, I look after him most days.",
+      "He's up three or four times a night, wandering around the house.",
+      "He told me last week he's a burden, which isn't like him.",
+      "He's been forgetting to take his tablets, so I've started a blister pack."
+    ] },
+    { "role": "patient", "lines": [
+      "Why do I need a memory test?",
+      "Will the new tablets make me sleepy?",
+      "I just don't see the point of much any more."
+    ] }
+  ]
+}

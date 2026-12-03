@@ -1,0 +1,17 @@
+Label each voice in this psychiatric consultation, recorded on one microphone and separated by voice.
+C = the clinician (asks questions, examines, explains, plans). P = the patient (describes their own experience). O = someone else (carer, family, interpreter). U = cannot tell.
+Answer one line per voice, exactly "V<number>: C", "V<number>: P", "V<number>: O" or "V<number>: U", and nothing else.
+<transcript>
+V1:
+- How has your mood been?
+- Mood is low and she appears tearful.
+- Plan is to see her again Monday.
+V2:
+- Honestly I feel hopeless and I can't concentrate.
+</transcript>
+
+--- answer ---
+V1: C
+V1: O
+V1: C
+V2: P

@@ -75,6 +75,29 @@ export async function encryptFile(path: string, dataKey: Buffer): Promise<string
   return out
 }
 
+/**
+ * The same format from bytes in memory, written to `out` (via a .part file, flushed, then renamed): for small secrets
+ * that must never be on disk in plaintext, even briefly (feature 007's voiceprint).
+ */
+export async function encryptBuffer(plain: Buffer, out: string, dataKey: Buffer): Promise<void> {
+  const fileId = randomBytes(16)
+  const fileKey = randomBytes(32)
+  const header = buildHeader(fileId, fileKey, dataKey, plain.length)
+  const h = { aadBase: createHash('sha256').update(header).digest() }
+  const tmp = `${out}.part`
+  const dst = await open(tmp, 'w', 0o600)
+  try {
+    await dst.write(header)
+    for (let i = 0, pos = 0; pos < plain.length; i++, pos += CHUNK) {
+      const c = createCipheriv('aes-256-gcm', fileKey, nonceOf(fileId, i))
+      c.setAAD(aadOf(h, i))
+      await dst.write(Buffer.concat([c.update(plain.subarray(pos, pos + CHUNK)), c.final(), c.getAuthTag()]))
+    }
+    await dst.sync()
+  } finally { await dst.close() }
+  await rename(tmp, out)
+}
+
 async function readHeader(fh: Awaited<ReturnType<typeof open>>, dataKey: Buffer): Promise<Header> {
   const buf = Buffer.alloc(HEADER_LEN)
   await fh.read(buf, 0, HEADER_LEN, 0)

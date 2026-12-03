@@ -13,12 +13,12 @@ const keystore = (ok = true): SafeStorageLike => ({
   encryptString: (p) => Buffer.from(p), decryptString: (c) => c.toString(),
 })
 
-function harness(o: { file?: string; mic?: PermissionStatus['mic']; appVersion?: string; models?: SetupState; installed?: { asr: string; llm?: string } } = {}) {
+function harness(o: { file?: string; mic?: PermissionStatus['mic']; appVersion?: string; models?: SetupState; installed?: { asr: string; llm?: string; diar?: { segmentation: string; embedding: string } } } = {}) {
   const file = o.file ?? join(mkdtempSync(join(tmpdir(), 'firstrun-')), 'settings.json')
   const audits: Array<[string, string | null, Record<string, number> | undefined]> = []
   const sent: SetupView[] = []
   let modelState: SetupState = o.models ?? { phase: 'ready', fraction: 1 }
-  let installed = o.installed ?? { asr: '/m/a.bin', llm: '/m/l.gguf' }
+  let installed = o.installed ?? { asr: '/m/a.bin', llm: '/m/l.gguf', diar: { segmentation: '/m/s.onnx', embedding: '/m/e.onnx' } }
   const listeners: Array<(s: SetupState) => void> = []
   let retries = 0
   const mic = { v: o.mic ?? 'granted' as PermissionStatus['mic'] }
@@ -35,7 +35,7 @@ function harness(o: { file?: string; mic?: PermissionStatus['mic']; appVersion?:
   const f = createFirstRun(deps)
   return {
     f, file, audits, sent, mic,
-    setModels(s: SetupState, i?: { asr: string; llm?: string }) { modelState = s; if (i) installed = i; listeners.forEach((l) => l(s)) },
+    setModels(s: SetupState, i?: { asr: string; llm?: string; diar?: { segmentation: string; embedding: string } }) { modelState = s; if (i) installed = i; listeners.forEach((l) => l(s)) },
     get retries() { return retries },
   }
 }
@@ -73,7 +73,7 @@ describe('first-run controller (contracts/setup-ipc.md)', () => {
     expect(h.f.view().record.steps.permissions).toMatchObject({ status: 'failed', reason: 'MIC_BLOCKED_BY_ORG' })
   })
 
-  it('follows the download: running, then passed once speech and notes are in; a failed one is retried', async () => {
+  it('follows the download: running, then passed once speech, notes and voice models are in; a failed one is retried', async () => {
     const h = harness({ models: { phase: 'downloading', fraction: 0.1 }, installed: { asr: '' } })
     await h.f.check('keystore'); await h.f.check('permissions')
     await h.f.check('models')
@@ -82,7 +82,7 @@ describe('first-run controller (contracts/setup-ipc.md)', () => {
     expect(h.f.view().record.steps.models).toMatchObject({ status: 'failed', reason: 'HOSTS_BLOCKED' })
     await h.f.check('models')
     expect(h.retries).toBe(1)
-    h.setModels({ phase: 'ready', fraction: 1 }, { asr: '/a', llm: '/l' })
+    h.setModels({ phase: 'ready', fraction: 1 }, { asr: '/a', llm: '/l', diar: { segmentation: '/s', embedding: '/e' } })
     expect(h.f.view().record.steps.models?.status).toBe('passed')
     expect(h.f.view().next).toBe('name')
   })

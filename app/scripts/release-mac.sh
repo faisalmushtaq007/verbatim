@@ -68,7 +68,9 @@ for h in "$APP" "$APP"/Contents/Resources/bin/*; do
   echo "$info" | grep -q "runtime" || { echo "$h has no hardened runtime" >&2; exit 1; }
 done
 # both speech programs are in, and the signed parakeet-server starts (hardened runtime, no entitlements)
-for h in whisper-server parakeet-server; do [ -x "$APP/Contents/Resources/bin/$h" ] || { echo "$h is not in the app" >&2; exit 1; }; done
+for h in whisper-server parakeet-server yogurt-diarize; do [ -x "$APP/Contents/Resources/bin/$h" ] || { echo "$h is not in the app" >&2; exit 1; }; done
+# voice grouping (feature 007): the signed helper loads its signed sherpa-onnx and ONNX Runtime libraries
+"$APP/Contents/Resources/bin/yogurt-diarize" --version >/dev/null 2>&1 || { echo "the packaged yogurt-diarize doesn't start" >&2; exit 1; }
 "$APP/Contents/Resources/bin/parakeet-server" --help >/dev/null 2>&1 || { echo "the packaged parakeet-server doesn't start" >&2; exit 1; }
 # and it reads a clip on this Mac's graphics (Metal), as it will in meetings, when its model is here: the one this Mac's
 # own Yogurt downloaded (only read), or YOGURT_PARAKEET_MODEL

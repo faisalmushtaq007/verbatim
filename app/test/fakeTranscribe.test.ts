@@ -3,6 +3,9 @@ import { fakeTranscribe } from '../src/main/asr/fake'
 import { createPipeline } from '../src/main/asr/pipeline'
 import { afterFinal, joinWords } from '../src/shared/liveWords'
 
+/** the line without its word times (checked on their own below) */
+const plain = (lines: Awaited<ReturnType<typeof fakeTranscribe>>) => lines.map(({ words: _w, ...l }) => l)
+
 describe('fake transcription', () => {
   it('keeps the complete phrases for uninterrupted fixture audio', async () => {
     for (const [track, startMs, endMs, text] of [
@@ -10,19 +13,29 @@ describe('fake transcription', () => {
       ['me', 10500, 13100, 'Great. Who is writing the release notes?'],
       ['them', 5200, 10300, 'Sure. The site goes live on Tuesday, and the email goes out on Wednesday morning.'],
       ['them', 13300, 16400, 'She will send a draft by Friday.'],
-    ] as const) expect(await fakeTranscribe({ track, startMs, samples: new Float32Array((endMs - startMs) * 16) })).toEqual([{ track, startMs, endMs, text }])
+    ] as const) expect(plain(await fakeTranscribe({ track, startMs, samples: new Float32Array((endMs - startMs) * 16) }))).toEqual([{ track, startMs, endMs, text }])
   })
 
   it('does not invent the rest of a phrase in a short pre-pause chunk', async () => {
-    expect(await fakeTranscribe({ track: 'me', startMs: 500, samples: new Float32Array(800 * 16) })).toEqual([
+    expect(plain(await fakeTranscribe({ track: 'me', startMs: 500, samples: new Float32Array(800 * 16) }))).toEqual([
       { track: 'me', startMs: 500, endMs: 1300, text: 'Hi, thanks for' },
     ])
   })
 
   it('keeps resumed fixture recordings transcribing at arbitrary later meeting offsets', async () => {
-    expect(await fakeTranscribe({ track: 'me', startMs: 60000, samples: new Float32Array(1500 * 16) })).toEqual([
+    expect(plain(await fakeTranscribe({ track: 'me', startMs: 60000, samples: new Float32Array(1500 * 16) }))).toEqual([
       { track: 'me', startMs: 60000, endMs: 61500, text: 'Great. Who is writing the release notes?' },
     ])
+  })
+
+  it('a final line carries its words, in order and within the line, like whisper (voice grouping splits at them)', async () => {
+    const [line] = await fakeTranscribe({ track: 'me', startMs: 500, samples: new Float32Array(4500 * 16) })
+    expect(line.words!.map((w) => w.text.trim()).join(' ')).toBe(line.text)
+    expect(line.words![0].startMs).toBe(500)
+    expect(line.words!.at(-1)!.endMs).toBeLessThanOrEqual(line.endMs)
+    expect(line.words!.every((w, i, all) => w.endMs > w.startMs && (i === 0 || w.startMs >= all[i - 1].endMs))).toBe(true)
+    const [partial] = await fakeTranscribe({ track: 'me', startMs: 500, samples: new Float32Array(1500 * 16) }, { partial: true })
+    expect(partial.words).toBeUndefined()
   })
 
   it('a final from before the pause never duplicates later live words', async () => {

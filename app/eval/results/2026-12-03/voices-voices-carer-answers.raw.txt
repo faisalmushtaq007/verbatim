@@ -1,0 +1,25 @@
+Label each voice in this psychiatric consultation, recorded on one microphone and separated by voice.
+C = the clinician (asks questions, examines, explains, plans). P = the patient (describes their own experience). O = someone else (carer, family, interpreter). U = cannot tell.
+Answer one line per voice, exactly "V<number>: C", "V<number>: P", "V<number>: O" or "V<number>: U", and nothing else.
+<transcript>
+V1:
+- Thanks for coming in, both of you. Who would like to start?
+- How has his sleep been over the past fortnight?
+- Has he said anything about not wanting to be here?
+- I'd like to check his blood pressure and do a quick memory test today.
+- We'll review the medication in two weeks.
+V2:
+- I'm his daughter, I look after him most days.
+- He's up three or four times a night, wandering around the house.
+- He told me last week he's a burden, which isn't like him.
+- He's been forgetting to take his tablets, so I've started a blister pack.
+V3:
+- Why do I need a memory test?
+- Will the new tablets make me sleepy?
+- I just don't see the point of much any more.
+</transcript>
+
+--- answer ---
+V1: C
+V2: O
+V3: P

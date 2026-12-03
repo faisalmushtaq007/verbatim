@@ -1,0 +1,11 @@
+TitaNet small
+
+Verbatim tells voices apart with TitaNet small by NVIDIA (NeMo speaker recognition,
+https://catalog.ngc.nvidia.com/orgs/nvidia/teams/nemo/models/titanet_small), licensed under the Creative Commons
+Attribution 4.0 International licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/).
+
+The model is not shipped with Verbatim: it is downloaded on first use. Verbatim downloads a converted file, not
+NVIDIA's original: nemo_en_titanet_small.onnx from https://huggingface.co/csukuangfj/speaker-embedding-models
+(revision a8055d6daef723a6a4ecf4de233708575bf4994f), exported to ONNX for sherpa-onnx. No other changes were made.
+It is run by sherpa-onnx (Apache-2.0, see sherpa-onnx-Apache-2.0.txt) and ONNX Runtime (MIT, see
+onnxruntime-MIT.txt).

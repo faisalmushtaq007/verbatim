@@ -4,7 +4,7 @@ import type { WidgetLayout } from '../shared/widgetMorph'
 import { contextBridge, ipcRenderer } from 'electron'
 import { capabilities, platformOf } from '../shared/platform'
 import { phoneCompanionOn, type CompanionStatus } from '../shared/companion'
-import type { AutoExportState, ChatView, ConversationSummary, ConversationView, NoteView, PromptAction, SetupState, SetupView, UpdateStatus, WidgetView, YogurtApi } from '../shared/types'
+import type { AutoExportState, ChatView, ConversationSummary, ConversationView, NoteView, PromptAction, SetupState, SetupView, UpdateStatus, VoicesEvent, WidgetView, YogurtApi } from '../shared/types'
 
 const api: YogurtApi = {
   reportRendererError: report => ipcRenderer.send('renderer:error', report),
@@ -86,6 +86,21 @@ const api: YogurtApi = {
     setLine: (id, segmentId, role) => ipcRenderer.invoke('roles:set-line', id, segmentId, role),
     confirmAll: (id) => ipcRenderer.invoke('roles:confirm-all', id),
     onChanged: (fn) => { const f = (_e: unknown, id: string) => fn(id); ipcRenderer.on('roles:changed', f); return () => { ipcRenderer.off('roles:changed', f) } },
+  },
+  voices: {
+    status: (id) => ipcRenderer.invoke('voices:status', id),
+    cancel: (id) => ipcRenderer.invoke('voices:cancel', id),
+    group: (id) => ipcRenderer.invoke('voices:group', id),
+    onChanged: (fn) => { const f = (_e: unknown, v: VoicesEvent) => fn(v); ipcRenderer.on('voices:changed', f); return () => { ipcRenderer.off('voices:changed', f) } },
+  },
+  enrolment: {
+    status: () => ipcRenderer.invoke('enrolment:status'),
+    start: (o) => ipcRenderer.invoke('enrolment:start', o),
+    passage: (i) => ipcRenderer.invoke('enrolment:passage', i),
+    finish: () => ipcRenderer.invoke('enrolment:finish'),
+    cancel: () => ipcRenderer.invoke('enrolment:cancel'),
+    delete: () => ipcRenderer.invoke('enrolment:delete'),
+    onLevel: (fn) => { const f = (_e: unknown, v: number) => fn(v); ipcRenderer.on('enrolment:level', f); return () => { ipcRenderer.off('enrolment:level', f) } },
   },
   letters: {
     list: (meetingId) => ipcRenderer.invoke('letters:list', meetingId),

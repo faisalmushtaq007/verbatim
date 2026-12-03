@@ -14,7 +14,7 @@ Location (admin-writable, user-readable):
   "audioDays": 30,
   "transcriptDays": 365,
   "auditYears": 7,
-  "consentWording": "I've explained that a scribe will record and transcribe this consultation on this computer only, to help write the notes. Everyone present has agreed.",
+  "consentWording": "I've explained that a scribe will record and transcribe this consultation on this computer only, to help write the notes. Voices are told apart on this computer to show who said what, and nothing about a patient's or companion's voice is kept afterwards. Everyone present has agreed.",
   "consentWordingVersion": "2026-12-01"
 }
 ```

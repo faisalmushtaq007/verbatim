@@ -108,6 +108,29 @@ export type YogurtApi = {
     confirmAll(id: string): Promise<number>
     onChanged(fn: (meetingId: string) => void): () => void
   }
+  /** clinical edition (feature 007): voice grouping of one-microphone consultations and imported files */
+  voices: {
+    /** null: not for grouping (telehealth) or never run */
+    status(id: string): Promise<VoicesStatus | null>
+    cancel(id: string): Promise<void>
+    /** "Group voices": group a one-microphone consultation (again) */
+    group(id: string): Promise<{ started: boolean; reason?: string }>
+    onChanged(fn: (e: VoicesEvent) => void): () => void
+  }
+  /** clinical edition (feature 007 US5): the clinician's own voice. No audio crosses IPC, only state and a level */
+  enrolment: {
+    /** null: not this edition */
+    status(): Promise<{ enrolled: boolean; enrolledAt?: number; stale?: boolean } | null>
+    /** needs the explicit agreement; gives the three passages to read */
+    start(o: { agreed: true }): Promise<{ ok: true; passages: string[] } | { ok: false; reason: 'not-agreed' | 'busy' | 'no-model' }>
+    /** records passage `index` from the microphone (about 12 s) and checks it */
+    passage(index: number): Promise<{ ok: true } | { ok: false; reason: 'too-short' | 'too-noisy' | 'no-speech' | 'not-started' | 'busy' }>
+    finish(): Promise<{ ok: true } | { ok: false; reason: 'not-started' | 'passages' | 'no-model' }>
+    cancel(): Promise<void>
+    delete(): Promise<{ ok: true }>
+    /** the microphone's level while a passage records, 0 to 1 */
+    onLevel(fn: (level: number) => void): () => void
+  }
   /** clinical edition (feature 004): letters from a signed-off note; the main process builds and checks every text */
   letters: {
     list(meetingId: string): Promise<LetterView[]>
@@ -473,6 +496,9 @@ export type SetupState = {
   reason?: import('./setup').ReasonCode
   /** the same for the first notes model's download */
   notesReason?: import('./setup').ReasonCode
+  /** feature 007: the voice models' download failed (it keeps being tried); grouping by voice waits for them */
+  voicesError?: string
+  voicesReason?: import('./setup').ReasonCode
   /** Speech is ready, but the first notes-model download failed. Recording and transcription still work. */
   notesError?: string
   /** First notes-model progress (0 to 1), retained on failure until retry or completion. */
@@ -632,7 +658,20 @@ export type DraftSourceView = { marker: string; text: string; role: string | nul
 
 export type RoleChoice = { role: 'clinician' | 'patient' | 'other' | 'unassigned'; otherRole?: 'carer' | 'family' | 'interpreter' | 'student' | 'other' }
 /** a line's role: mic (two tracks, certain), suggested (the model guessed), confirmed (the clinician said) */
-export type LineRoleView = RoleChoice & { segmentId: number; speakerKey: string; status: 'mic' | 'suggested' | 'confirmed' }
+export type LineRoleView = RoleChoice & { segmentId: number; speakerKey: string; status: 'mic' | 'suggested' | 'confirmed'
+  /** feature 007: 1…6, null = grouping could not place it, absent = not grouped */
+  voice?: number | null
+  /** feature 007: false → placed without confidence (FR-008) */
+  confident?: boolean
+  /** feature 007: the label of the voice itself (absent: the voice is not labelled) */
+  voiceRole?: RoleChoice & { status: 'suggested' | 'confirmed' } }
+
+/** feature 007: a consultation's voice grouping */
+export type VoicesState = 'waiting' | 'running' | 'done' | 'failed' | 'cancelled' | 'unavailable'
+export type VoicesReason = 'no-model' | 'model-unverified' | 'no-recording' | 'helper-failed' | 'cancelled' | 'timeout' | 'asr-lag'
+/** state absent: never grouped. canGroup: "Group voices" would start now */
+export type VoicesStatus = { state?: VoicesState; progress: number; reason?: VoicesReason; voices?: number; matched?: boolean; canGroup: boolean }
+export type VoicesEvent = { meetingId: string; state: VoicesState; progress: number }
 
 /** feature 006: what the setup screen shows */
 export type SetupView = {

@@ -3,6 +3,11 @@ import { parseDraft } from '../../src/shared/draftMarkers'
 import { DEFAULT_NOTE_TEMPLATE } from '../../src/main/notes/noteTemplate'
 import { checkDraft, overlap, type DraftLine } from '../../src/main/notes/psychCheck'
 import { findJudgements } from '../../src/main/notes/judgementLexicon'
+import { applyPlan } from '../../src/main/diarize/apply'
+import { diarizeTables } from '../../src/main/diarize/tables'
+import { effectiveRoles, rolesTables, setSpeakerRole, speakerKey } from '../../src/main/notes/roles'
+import { openStore } from '../../src/main/store'
+import { VOICE_SPEAKER } from '../../src/shared/voices'
 
 const clin = (text: string, status: 'mic' | 'confirmed' | 'suggested' = 'mic'): DraftLine => ({ text, role: { role: 'clinician', status } })
 const pt = (text: string): DraftLine => ({ text, role: { role: 'patient', status: 'mic' } })
@@ -109,5 +114,32 @@ describe('Principle II checker', () => {
   it('overlap ignores MSE labels', () => {
     expect(overlap('Affect: flat', 'affect is flat')).toBe(1)
     expect(overlap('Mood: euthymic', 'mood is low')).toBe(0)
+  })
+})
+
+describe('voice grouping and clinician-only sections (feature 007, SC-003)', () => {
+  it('a patient line wrongly placed in the Clinician voice without confidence cannot source MSE, Risk, Impression or Plan', () => {
+    const store = openStore(':memory:'); rolesTables(store.db); diarizeTables(store)
+    const m = store.createMeeting({ title: 'c', endedAt: 2, eventId: null, app: null, attendees: [], state: 'done', startedAt: 1 })
+    store.addSegments([
+      { meetingId: m.id, track: 'me', startMs: 0, endMs: 900, text: 'Mood is low, affect is flat, no psychotic features.', speaker: 'me' },
+      { meetingId: m.id, track: 'me', startMs: 1000, endMs: 1900, text: 'I have thought about ending it but I have no plan.', speaker: 'me' },
+    ])
+    const [a, b] = store.segments(m.id)
+    applyPlan(store.db, m.id, [{ id: a.id, kind: 'assign', voice: 1, confident: true }, { id: b.id, kind: 'assign', voice: 1, confident: false }], { voices: 1, modelId: 'm' })
+    setSpeakerRole(store.db, m.id, speakerKey({ track: 'me', speaker: VOICE_SPEAKER(1) }), { role: 'clinician', status: 'confirmed' })
+    const roles = effectiveRoles(store.db, m.id, store.segments(m.id))
+    const draftLines = new Map<string, DraftLine>([['L1', { text: a.text, role: roles.get(a.id)! }], ['L2', { text: b.text, role: roles.get(b.id)! }]])
+    const { md } = checkDraft(`## Mental state examination
+- Affect: flat ⟦L1⟧
+- Thoughts of ending it without plan ⟦L2⟧
+## Risk assessment
+- Thoughts of ending it without plan ⟦L2⟧
+## Impression
+- Thoughts of ending it without plan ⟦L2⟧
+## Plan
+- Thoughts of ending it without plan ⟦L2⟧`, { template: DEFAULT_NOTE_TEMPLATE, lines: draftLines, notes: new Map() })
+    expect(section(md, 'Mental state examination').map((s) => s.text)).toEqual(['Affect: flat'])
+    for (const h of ['Risk assessment', 'Impression', 'Plan']) expect(section(md, h).flatMap((s) => s.sources)).not.toContain('L2')
   })
 })

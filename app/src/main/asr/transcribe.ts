@@ -9,7 +9,7 @@ import { engineFor, garbageSignal, garbageWatch, GARBAGE_MIN_CLEAR_MS, judgeable
 
 /** What a chunk turns into: lines on meeting time. The meeting and the speaker are added where they are saved. */
 export type Line = Omit<Segment, 'id' | 'meetingId' | 'speaker'> & {
-  /** whisper's words with their times (live view only, never saved) */
+  /** whisper's words with their times: the live view, and kept by the clinical edition for voice grouping (feature 007) */
   words?: Array<{ text: string; startMs: number; endMs: number }>
 }
 /** partial: a quick greedy reading of a chunk still being spoken (shown, never saved); the default is the careful beam search */

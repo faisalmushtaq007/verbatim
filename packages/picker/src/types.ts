@@ -81,6 +81,35 @@ export interface CatalogEmbedding {
   dims: number
 }
 
+/** A voice grouping model (feature 007): one ONNX file */
+export interface CatalogOnnxModel {
+  id: string
+  name: string
+  license: string
+  attribution: string
+  url: string
+  sha256: string
+  bytes: number
+}
+
+/** Voice grouping (feature 007): segmentation and speaker-embedding models, and thresholds tuned for the embedding model */
+export interface CatalogDiarization {
+  segmentation: CatalogOnnxModel
+  embedding: CatalogOnnxModel & { dims: number }
+  thresholds: {
+    /** clustering distance: below it two stretches are one voice */
+    cluster: number
+    /** speech shorter than this is not placed in a voice */
+    minRegionMs: number
+    /** a region's confidence at or above this is confident (FR-003, FR-008) */
+    confident: number
+    /** cosine similarity a voice needs to match an enrolled clinician */
+    enrolMatch: number
+    /** and how far ahead of every other voice it must be */
+    enrolMargin: number
+  }
+}
+
 /** One file of a downloaded model folder; path is relative to it */
 export interface CatalogFile {
   path: string
@@ -113,6 +142,8 @@ export interface Catalog {
   whisperServer: CatalogBinary
   parakeetServer?: CatalogBinary
   embedding: CatalogEmbedding
+  /** left out: no voice grouping (upstream) */
+  diarization?: CatalogDiarization
 }
 
 export interface AsrChoice {

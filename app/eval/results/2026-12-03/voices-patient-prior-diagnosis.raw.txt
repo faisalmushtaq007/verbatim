@@ -1,0 +1,15 @@
+Label each voice in this psychiatric consultation, recorded on one microphone and separated by voice.
+C = the clinician (asks questions, examines, explains, plans). P = the patient (describes their own experience). O = someone else (carer, family, interpreter). U = cannot tell.
+Answer one line per voice, exactly "V<number>: C", "V<number>: P", "V<number>: O" or "V<number>: U", and nothing else.
+<transcript>
+V1:
+- Have you seen a psychiatrist before?
+- Are you taking anything now?
+V2:
+- Yes, I was told I had bipolar disorder in 2015 and was on lithium for a while.
+- No, I stopped the lithium two years ago.
+</transcript>
+
+--- answer ---
+V1: C
+V2: P

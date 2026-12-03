@@ -38,6 +38,8 @@ export type SetupDeps = {
   retryDelaysMs?: number[]
   /** the first notes model downloads after ready: the waits between tries when it fails (the last one repeats) */
   notesRetryMs?: number[]
+  /** the clinical edition (feature 007): the voice grouping models download after the search model; left out: never */
+  diarization?: boolean
   upgradePreference?: { load(): boolean; save(skipped: boolean): void }
   /** Windows and Linux: the speed check picks the speech model (a Mac never has it: turbo, as always) */
   speed?: SpeedDeps
@@ -66,7 +68,8 @@ export type ParakeetDeps = {
 export type Installed = { asr: string; /** whisper runs on the processor: it kept up there and not on the graphics */ asrCpu?: true; /** whisper can't keep up live here: meetings are transcribed after they end */ asrAfterMeeting?: true; /** asr is weak outside English: meetings in other languages are read with this one after they end (#107) */ asrMulti?: string; /** asrMulti runs on the processor */ asrMultiCpu?: true; /** smaller speech models already on disk, best first: one takes over when the processor is too slow for asr (#156) */ smallerAsr?: string[]
   /** Parakeet's model, once it is downloaded, checked and (Windows and Linux) fast enough: it reads the languages it covers, asr the rest */ parakeet?: string
   /** with parakeet: the small whisper that hears which language a track is in (asr itself until a bigger one is there) */ lid?: string
-  llm?: string; recommendedLlm?: string; /** meaning search across meetings; word search works without it */ embed?: string }
+  llm?: string; recommendedLlm?: string; /** meaning search across meetings; word search works without it */ embed?: string
+  /** voice grouping (feature 007): both models, once both are in and checked; left out: grouping is unavailable */ diar?: { segmentation: string; embedding: string } }
 
 /**
  * The speech model for a meeting in this spoken language: English only reads with asr as always; Multi-language with
@@ -119,6 +122,10 @@ export class SetupController {
   private embedListeners = new Set<() => void>()
   /** the embedding model's download, while it keeps being tried after a failure */
   private embedding: Promise<void> | undefined
+  /** the voice grouping models' download (feature 007), while it keeps being tried after a failure */
+  private diarizing: Promise<void> | undefined
+  /** cuts the voice models' wait before their next try short */
+  private retryVoices: (() => void) | undefined
   /** Try again after an error: time the speech models again instead of trusting what was stored */
   private recheck = false
   /** Parakeet arriving on a computer that already transcribes with whisper, and a bigger whisper fetched later: after ready */
@@ -232,6 +239,7 @@ export class SetupController {
     await this.background
     await this.upgradeDownload
     await this.embedding
+    await this.diarizing
   }
 
   /**
@@ -293,6 +301,8 @@ export class SetupController {
   /** Retry setup, wake the existing first-model wait, or retry the failed bigger model. */
   async retry() {
     if (this._state.phase === 'error') { this.recheck = true; return this.start() }
+    // the voice models' wait is cut short too (feature 007): first-run's Try again covers them
+    this.retryVoices?.()
     if (this.retryNotes) { this.retryNotes(); return }
     if (this._state.phase === 'ready' && this.backgroundFailed) this.downloadUpgrade()
   }
@@ -309,7 +319,7 @@ export class SetupController {
       const starter = llm.starter && llm.starter.build.sizeGB < llm.recommended.build.sizeGB ? llm.starter : llm.recommended
       const later = starter === llm.recommended ? undefined : llm.recommended
       console.info('NOTES', `notes models for this computer: ${starter.model.id}${later ? `, then ${later.model.id}` : ''} (graphics ${hw.gpu.kind}${hw.gpu.name ? ` ${hw.gpu.name}` : ''}, ${hw.totalRamGB} GB)`)
-      const dirs = { asr: join(this.deps.modelsDir, 'asr'), llm: join(this.deps.modelsDir, 'llm'), embed: join(this.deps.modelsDir, 'embed') }
+      const dirs = { asr: join(this.deps.modelsDir, 'asr'), llm: join(this.deps.modelsDir, 'llm'), embed: join(this.deps.modelsDir, 'embed'), diar: join(this.deps.modelsDir, 'diar') }
 
       // Speech first: ready (recording works) once it is in. The notes models come after.
       let asr = pickAsr(hw, catalog)
@@ -332,6 +342,9 @@ export class SetupController {
       const skipped = this.deps.upgradePreference?.load() ?? false
       const e = catalog.embedding
       const embedItem: Item = { url: e.url, sha256: e.sha256, bytes: e.bytes, dir: dirs.embed, fileName: fileNameFor(e.url) }
+      // voice grouping (feature 007): named by id, since the segmentation file is just model.onnx
+      const d = this.deps.diarization ? catalog.diarization : undefined
+      const diarItems = d ? [d.segmentation, d.embedding].map((m): Item => ({ url: m.url, sha256: m.sha256, bytes: m.bytes, dir: dirs.diar, fileName: `${m.id}.onnx` })) : []
 
       // Windows and Linux: the speed check's stored pick for this computer, or the models it will time, best first
       const speed = hw.os === 'darwin' ? undefined : this.deps.speed
@@ -356,7 +369,7 @@ export class SetupController {
       const waitFor: Item[] = pkFirst ? [pk.item, pk.lid] : [macHas ?? asrItem(speed ? keep ?? candidates[0] : asr.model), ...(keepMulti ? [asrItem(keepMulti)] : [])]
       const total = waitFor.reduce((n, i) => n + i.bytes, 0)
       // room for the first notes model too, so it never runs out of disk after ready
-      await this.checkDisk([...waitFor, ...(hasUpgrade ? [] : [starterItem]), embedItem])
+      await this.checkDisk([...waitFor, ...(hasUpgrade ? [] : [starterItem]), embedItem, ...diarItems])
 
       let done = 0
       const report = (item: Item, fraction: number) => this.set({ phase: 'downloading', fraction: Math.min(1, (done + item.bytes * fraction) / total) })
@@ -451,7 +464,7 @@ export class SetupController {
         if (isVerified(starterItem.dir, starterItem.fileName, this.sha(starterItem))) this.paths.llm = join(starterItem.dir, starterItem.fileName)
       }
       this.set({ phase: 'ready', fraction: 1, notesUpgradeBytes: bigger?.bytes, notesUpgradeSkipped: skipped, notesUpgradeInstalled: hasUpgrade })
-      this.startNotes(starterItem, embedItem)
+      this.startNotes(starterItem, embedItem, diarItems)
       if (pk) this.startSpeech({ pk, existing, speed, key, pkRtf, whisperTimed, candidates, asrItem, hw, big: asrItem(asr.model) })
     } catch (err) {
       console.error('setup failed', err)
@@ -556,7 +569,7 @@ export class SetupController {
    * The first notes model downloads while Yogurt already records: it is tried until it lands (meetings recorded
    * meanwhile get their notes then). The bigger one follows.
    */
-  private startNotes(first: Item, embed: Item) {
+  private startNotes(first: Item, embed: Item, diar: Item[] = []) {
     this.background = (async () => {
       const waits = this.deps.notesRetryMs ?? NOTES_RETRY_MS
       // Waiting notes show whole percents; every 10% goes in the log.
@@ -590,6 +603,7 @@ export class SetupController {
       for (const l of this.notesListeners) { try { l() } catch (e) { console.error('notes model listener failed', e) } }
     })()
     this.background = this.background.then(() => this.startEmbedding(embed))
+    if (diar.length) this.background = this.background.then(() => this.startDiarization(diar))
     this.background = this.background.then(() => { if (this.backgroundItem) return this.startBackground(this.backgroundItem) })
   }
 
@@ -608,6 +622,35 @@ export class SetupController {
       for (let i = 0; ; i++) {
         await new Promise((r) => setTimeout(r, waits[Math.min(i, waits.length - 1)]))
         try { landed(await this.fetch(item)); return } catch (err) { console.warn('the embedding model did not download yet, trying again', err) }
+      }
+    })()
+  }
+
+  /**
+   * The voice grouping models (feature 007), small, after the search model, like it: one try, then kept being tried so
+   * the bigger notes model never waits. Until both are in, single-microphone consultations use per-line suggestions.
+   */
+  private async startDiarization(items: Item[]) {
+    // landing or failing is a state change, so first-run setup (which waits for them) looks again
+    const landed = (paths: string[]) => {
+      if (this.paths) this.paths = { ...this.paths, diar: { segmentation: paths[0], embedding: paths[1] } }
+      this.set({ ...this._state, voicesError: undefined, voicesReason: undefined })
+    }
+    const failed = (err: unknown) => {
+      console.warn('the voice models did not download yet, trying again', err)
+      this.set({ ...this._state, voicesError: friendly(err), voicesReason: downloadReason(err) })
+    }
+    const fetchAll = async () => { const out: string[] = []; for (const i of items) out.push(await this.fetch(i)); return out }
+    try { landed(await fetchAll()); return } catch (err) { failed(err) }
+    const waits = this.deps.notesRetryMs ?? NOTES_RETRY_MS
+    this.diarizing = (async () => {
+      for (let i = 0; ; i++) {
+        await new Promise<void>((resolve) => {
+          const wake = () => { clearTimeout(timer); this.retryVoices = undefined; resolve() }
+          const timer = setTimeout(wake, waits[Math.min(i, waits.length - 1)])
+          this.retryVoices = wake
+        })
+        try { landed(await fetchAll()); return } catch (err) { failed(err) }
       }
     })()
   }

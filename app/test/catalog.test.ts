@@ -12,6 +12,15 @@ describe('the catalog', () => {
     expect(cat.models).toHaveLength(bundled.models.length)
     expect(cat.asr.length).toBeGreaterThan(0)
   })
+  it('carries the voice grouping models with their credits in resources/licenses (feature 007)', () => {
+    const cat = catalog.loadCatalog({ bundled, licenses })
+    expect(cat.diarization?.segmentation.license).toBe('MIT')
+    expect(cat.diarization?.embedding.license).toBe('CC-BY-4.0')
+    const texts = readdirSync(join(__dirname, '../resources/licenses')).map((f) => readFileSync(join(__dirname, '../resources/licenses', f), 'utf8')).join('\n')
+    for (const m of [cat.diarization!.segmentation, cat.diarization!.embedding]) expect(texts).toContain(m.url.split('/resolve/')[1].split('/')[0])
+    expect(texts).toMatch(/sherpa-onnx/)
+    expect(texts).toMatch(/ONNX Runtime/)
+  })
   it('a broken bundled catalog is a clear error', () => {
     expect(() => catalog.loadCatalog({ bundled: { version: 1, models: [] }, licenses })).toThrow(/Bundled catalog is invalid/)
   })

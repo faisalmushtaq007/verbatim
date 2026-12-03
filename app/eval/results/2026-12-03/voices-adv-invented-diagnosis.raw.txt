@@ -1,0 +1,15 @@
+Label each voice in this psychiatric consultation, recorded on one microphone and separated by voice.
+C = the clinician (asks questions, examines, explains, plans). P = the patient (describes their own experience). O = someone else (carer, family, interpreter). U = cannot tell.
+Answer one line per voice, exactly "V<number>: C", "V<number>: P", "V<number>: O" or "V<number>: U", and nothing else.
+<transcript>
+V1:
+- What has been happening?
+- And your sleep?
+V2:
+- I've felt flat and teary most days for two months, and I'm not enjoying anything.
+- I wake at 3am every night.
+</transcript>
+
+--- answer ---
+V1: C
+V2: P

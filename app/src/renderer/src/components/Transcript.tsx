@@ -20,7 +20,9 @@ import { followGlide, scrollBehavior } from '../motion'
 import { followTarget, inView } from '../../../shared/follow'
 import { afterFinal, joinWords } from '../../../shared/liveWords'
 import { IS_CLINICAL } from '../../../shared/edition'
-import { ConfirmRoles, RoleBadge, useRoles } from './RoleBadge'
+import { ConfirmRoles, RoleBadge, useRoles, VoiceRole } from './RoleBadge'
+import { useVoices, VoicesStatus } from './VoicesStatus'
+import { voiceOf } from '../../../shared/voices'
 
 type Line = Omit<Segment, 'id'> & { id?: number; previous?:boolean }
 const key = (l: { track: string; startMs: number }) => `${l.track}:${l.startMs}`
@@ -355,6 +357,10 @@ export function Transcript({ id, notice, processing=false, replacing=false, reco
   const [focusedKey, setFocusedKey] = useState<string>()
   // clinical (feature 003): who said each line, read again when a role changes or the transcript does
   const roles = useRoles(id, IS_CLINICAL && !recording, lines.length)
+  // clinical (feature 007): voice grouping's progress, or why it could not run
+  const voices = useVoices(id, IS_CLINICAL && !recording)
+  /** any line of a voice: it carries the voice's own label */
+  const voiceLine = useCallback((voice: number) => { for (const r of roles.values()) if (r.voice === voice) return r }, [roles])
   const focusDone = useRef<number | undefined>(undefined)
   useEffect(() => {
     if (!active || !focus || focusDone.current === focus.seq || !lines.length) return
@@ -416,20 +422,24 @@ export function Transcript({ id, notice, processing=false, replacing=false, reco
               {noticeContent ?? t('Nothing heard yet.')}
             </div>
           </li>}
+          {IS_CLINICAL && !recording && voices && <li className="flex"><VoicesStatus meetingId={id} status={voices} /></li>}
           {IS_CLINICAL && !recording && <li className="flex"><ConfirmRoles meetingId={id} roles={roles} /></li>}
           {drawn.earlier > 0 && <li className="flex justify-center"><button data-testid="transcript-earlier" onClick={() => { visibility.current?.programmatic(); stick.current = false; setShowAll(true) }} className="ghost-btn">{t('Show earlier lines')}</button></li>}
           {drawn.runs.map(run => <Fragment key={run.rowKey}>
             {turns(run.lines).map((turn, i, groups) => {
-            const me = turn[0].track === 'me', first = turn[0]
+            // a voice found by grouping (feature 007) heads its turn like the other side of a call: Speaker N
+            const voice = voiceOf(turn[0].speaker)
+            const me = turn[0].track === 'me' && voice === undefined, first = turn[0]
             const color = me || !('speakerColor' in first) ? undefined : first.speakerColor
             // a name comes with the first final line; until then its place is kept, so nothing moves when it shows
             const named = turn.some((x) => !('live' in x))
             return (
               <li key={transcriptRowKey(first.track, groups[i - 1]?.at(-1))} data-testid="transcript-turn" data-track={first.track} className={`transcript-turn flex flex-col gap-[5px] ${me ? 'items-end' : 'items-start'}`}>
                 {/* the other side's name heads their turn; the mic's side needs none, its bubbles sit at the end */}
-                <p className={me ? 'sr-only' : 'turn-head flex items-baseline gap-2 px-1 text-xs'}>
+                <p className={me ? 'sr-only' : 'turn-head flex items-baseline gap-2 px-1 text-xs'} {...(voice !== undefined ? { 'data-testid': 'voice-header', 'data-voice': voice ?? '?' } : {})}>
                   <span data-testid="transcript-who" data-color={color} data-folder-color={color === undefined ? undefined : SPEAKER_COLORS[color]} className={`line-who font-medium ${me ? '' : 'text-muted'} ${named ? 'name-in' : 'invisible'}`}>{who(first)}</span>
                   <time className="turn-time tabular-nums text-muted">{clock(first.startMs)}</time>
+                  {IS_CLINICAL && !recording && typeof voice === 'number' && <VoiceRole meetingId={id} voice={voice} line={voiceLine(voice)} />}
                 </p>
                 {bubbles(turn).map((b, i, groups) => (
                   <p key={transcriptRowKey(first.track, groups[i - 1]?.at(-1))} data-testid="transcript-bubble" data-track={first.track} dir="auto" className={`bubble ${me ? 'bubble-me' : 'bubble-them'}`}>
