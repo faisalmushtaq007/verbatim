@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Builds yogurt-diarize (feature 007, native/yogurt-diarize) into resources/bin, with the sherpa-onnx C API and ONNX
+// Builds verbatim-diarize (feature 007, native/verbatim-diarize) into resources/bin, with the sherpa-onnx C API and ONNX
 // Runtime shared libraries beside it. Called by native.mjs (Windows, Linux) and native.sh (Mac).
 //
 // sherpa-onnx (Apache-2.0) and ONNX Runtime (MIT) come from sherpa-onnx's pinned GitHub release: the prebuilt
 // "shared, no TTS, lib" archive for this OS, checked against its SHA-256 before use. The C header comes from the same
 // tag, also checked. These are build-time downloads only; the app itself never fetches them.
-// YOGURT_NO_DIARIZE=1 leaves the helper out (CI fake-mode runs don't need it). Needs cmake and a C++17 compiler.
+// VERBATIM_NO_DIARIZE=1 leaves the helper out (CI fake-mode runs don't need it). Needs cmake and a C++17 compiler.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -31,11 +31,11 @@ export const RUNTIME_LIBS = {
 
 const here = dirname(fileURLToPath(import.meta.url))
 const app = join(here, '..')
-const src = join(app, 'native', 'yogurt-diarize')
+const src = join(app, 'native', 'verbatim-diarize')
 const dir = join(app, 'native', '.diarize-build')
 const bin = join(app, 'resources', 'bin')
 const win = process.platform === 'win32'
-const exe = win ? 'yogurt-diarize.exe' : 'yogurt-diarize'
+const exe = win ? 'verbatim-diarize.exe' : 'verbatim-diarize'
 const out = join(bin, exe)
 
 const run = (cmd, args, opts = {}) => {
@@ -55,9 +55,9 @@ async function fetchChecked(url, file, sha256) {
   if (sha(file) !== sha256) { rmSync(file); console.error(`${url}: checksum is wrong`); process.exit(1) }
 }
 
-if (process.env.YOGURT_NO_DIARIZE === '1') { console.log('yogurt-diarize left out (YOGURT_NO_DIARIZE=1)'); process.exit(0) }
+if (process.env.VERBATIM_NO_DIARIZE === '1') { console.log('verbatim-diarize left out (VERBATIM_NO_DIARIZE=1)'); process.exit(0) }
 const archive = ARCHIVES[`${process.platform}-${process.arch}`]
-if (!archive) { console.log(`no yogurt-diarize for ${process.platform}-${process.arch}`); process.exit(0) }
+if (!archive) { console.log(`no verbatim-diarize for ${process.platform}-${process.arch}`); process.exit(0) }
 
 const libs = RUNTIME_LIBS[process.platform]
 const inputs = [join(src, 'main.cpp'), join(src, 'CMakeLists.txt'), fileURLToPath(import.meta.url)]

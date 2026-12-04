@@ -12,7 +12,7 @@ import { helperFile } from '../src/shared/platform'
 import bundled from '../../catalog/catalog.json'
 import licenses from '../../catalog/licenses.json'
 
-const dir = () => mkdtempSync(join(tmpdir(), 'yogurt-pk-'))
+const dir = () => mkdtempSync(join(tmpdir(), 'verbatim-pk-'))
 
 /** a stand-in for the parakeet-server program: writes down its arguments and answers GET / */
 function fakeBinary() {

@@ -20,7 +20,7 @@ const call = <T>(c: string, ...a: unknown[]) => handlers.get(c)!({}, ...a) as Pr
 type State = { on: boolean; folder: string | null; failed: boolean; offerEarlier: boolean }
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'yogurt-auto-export-ipc-'))
+  root = mkdtempSync(join(tmpdir(), 'verbatim-auto-export-ipc-'))
   handlers.clear(); delete picked.path
   const store = openStore(':memory:')
   store.createMeeting({ title: 'Earlier', startedAt: Date.now(), endedAt: Date.now(), eventId: null, app: null, attendees: [], state: 'done' })

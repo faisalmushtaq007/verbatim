@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fake, launch } from '../harness'
 
-type Api = { yogurt: { voices: { status(id: string): Promise<{ state?: string; canGroup: boolean } | null> } } }
+type Api = { verbatim: { voices: { status(id: string): Promise<{ state?: string; canGroup: boolean } | null> } } }
 const diarize = (app: ElectronApplication, fn: string, arg?: unknown) =>
   app.evaluate((_e, [fn, arg]) => (globalThis as unknown as { __fake__: { diarize: Record<string, (a?: unknown) => unknown> } }).__fake__.diarize[fn as string](arg), [fn, arg] as const)
 
@@ -34,7 +34,7 @@ test('Group voices groups a consultation that was not grouped; grouping again ke
     const id = await importAndOpen(app, page, userData)
     await expect(page.locator('[data-testid="voices-unavailable"][data-reason="helper-failed"]')).toBeVisible({ timeout: 90_000 })
     await diarize(app, 'fail', null)
-    const status = () => page.evaluate((id) => (window as unknown as Api).yogurt.voices.status(id), id)
+    const status = () => page.evaluate((id) => (window as unknown as Api).verbatim.voices.status(id), id)
     await expect.poll(async () => (await status())?.canGroup, { timeout: 60_000 }).toBe(true)
     await page.getByTestId('voices-group').dispatchEvent('click')
     await expect(page.locator('[data-testid="voice-role"][data-voice="1"]').first()).toBeVisible({ timeout: 60_000 })

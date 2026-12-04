@@ -1,4 +1,4 @@
-# The clinical edition (specs/001-offline-lockdown): built with YOGURT_EDITION=clinical, it must carry no outward-facing
+# The clinical edition (specs/001-offline-lockdown): built with VERBATIM_EDITION=clinical, it must carry no outward-facing
 # feature and make no connection except model downloads to the allowlisted hosts. Every push and pull request on the
 # three systems; the Linux OS-level checks too. A 5 h soak runs weekly and by hand; the real setup download by hand.
 name: Clinical edition
@@ -62,8 +62,8 @@ jobs:
         run: pnpm -C app check:download-hosts
       - name: Build the clinical edition
         env:
-          YOGURT_NO_WHISPER: '1'
-          YOGURT_NO_DIARIZE: '1'
+          VERBATIM_NO_WHISPER: '1'
+          VERBATIM_NO_DIARIZE: '1'
         run: pnpm -C app build:clinical
       - name: Bundle scan
         run: pnpm -C app check:clinical-bundle
@@ -79,7 +79,7 @@ jobs:
       - name: End-to-end (clinical)
         shell: bash
         env:
-          YOGURT_BACKGROUND: '0'
+          VERBATIM_BACKGROUND: '0'
         run: |
           cd app
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a pnpm exec playwright test -c playwright.clinical.config.ts; else pnpm exec playwright test -c playwright.clinical.config.ts; fi
@@ -124,8 +124,8 @@ jobs:
           exit 1
       - run: pnpm install --frozen-lockfile
       - env:
-          YOGURT_NO_WHISPER: '1'
-          YOGURT_NO_DIARIZE: '1'
+          VERBATIM_NO_WHISPER: '1'
+          VERBATIM_NO_DIARIZE: '1'
         run: pnpm -C app build:clinical
       - run: pnpm -C app exec playwright install-deps && sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: cd app && scripts/egress-os.sh soak 5

@@ -20,7 +20,7 @@ const wait = (ms = 5) => new Promise((r) => setTimeout(r, ms))
 const until = (check: () => void) => vi.waitFor(check, { timeout: 5000, interval: 10 })
 
 function setup(o: { source?: string; summaryLanguage?: () => string; me?: string; named?: () => Promise<void>; namesWaitMs?: number; reply?: string | ((prompt: string) => string); during?: () => void; load?: Promise<void>; title?: string; recording?: () => boolean; smallMac?: boolean; showLoading?: boolean } = {}) {
-  const d = mkdtempSync(join(tmpdir(), 'yogurt-notes-'))
+  const d = mkdtempSync(join(tmpdir(), 'verbatim-notes-'))
   dirs.push(d)
   const store = openStore(join(d, 'yogurt.db'))
   stores.push(store)

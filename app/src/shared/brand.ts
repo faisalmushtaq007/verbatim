@@ -5,7 +5,7 @@
 import { appIdentity, EDITION } from './edition'
 
 export const BRAND: string = appIdentity(EDITION).name
-/** text naming upstream Yogurt, in the given name ("Yogurt's" → "Verbatim's"; web addresses, file names and YOGURT_ stay) */
+/** text naming upstream Yogurt, in the given name ("Yogurt's" → "Verbatim's"; web addresses, file names and VERBATIM_ stay) */
 export const rename = (text: string, name: string): string => (name === 'Yogurt' ? text : text.replace(/(?<![\w.])Yogurt(?!\w|\.\w)/g, name))
 /** text naming upstream Yogurt, in this edition's name */
 export const branded = (text: string): string => rename(text, BRAND)

@@ -204,14 +204,14 @@ describe('call apps on Windows and Linux', () => {
     expect(decide(sig({ micApps: [{ bundleId: 'org.mozilla.firefox', name: 'Firefox', title: 'Zoom Meeting — Mozilla Firefox' }] }), NOW, none)?.app).toBe('Firefox')
   }))
   it("Yogurt's own recorder on the mic is never a call", () => {
-    for (const [p, ids] of [['win32', ['yogurt-audio.exe', 'yogurt.exe']], ['linux', ['yogurt-audio', 'yogurt', 'Yogurt']]] as const) on(p, () => {
+    for (const [p, ids] of [['win32', ['verbatim-audio.exe', 'yogurt.exe']], ['linux', ['verbatim-audio', 'yogurt', 'Yogurt']]] as const) on(p, () => {
       for (const id of ids) {
         expect(isOwnMicApp(id)).toBe(true)
         expect(decide(sig({ micApps: [{ bundleId: id, name: id, title: 'Zoom meeting' }] }), NOW, none)).toBeNull()
       }
       expect(isOwnMicApp('zoom.exe')).toBe(false)
     })
-    expect(isOwnMicApp('yogurt-audio')).toBe(false)
+    expect(isOwnMicApp('verbatim-audio')).toBe(false)
   })
 })
 

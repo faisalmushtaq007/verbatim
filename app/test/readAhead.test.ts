@@ -111,7 +111,7 @@ describe('hookReadAhead', () => {
   afterEach(() => { stores.splice(0).forEach((s) => s.close()); dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })) })
 
   function setup(o: { summaryManual?: boolean; live?: boolean; smallMac?: boolean; backlog?: () => number; contextSize?: number; gate?: Promise<void>; language?: string | null; attendees?: Array<{ name: string; email: string | null }> } = {}) {
-    const d = mkdtempSync(join(tmpdir(), 'yogurt-ahead-'))
+    const d = mkdtempSync(join(tmpdir(), 'verbatim-ahead-'))
     dirs.push(d)
     const store = openStore(join(d, 'yogurt.db'))
     stores.push(store)

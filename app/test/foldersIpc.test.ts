@@ -13,7 +13,7 @@ let dir: string, store: Store
 const changed = vi.fn()
 beforeEach(() => {
   handlers.clear(); changed.mockReset()
-  dir = mkdtempSync(join(tmpdir(), 'yogurt-folders-ipc-'))
+  dir = mkdtempSync(join(tmpdir(), 'verbatim-folders-ipc-'))
   store = openStore(join(dir, 'yogurt.db'))
   hookFolders({ store, changed })
 })

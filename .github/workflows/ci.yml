@@ -1,4 +1,4 @@
-# Every push and pull request: typecheck, unit tests, then the end-to-end tests with stand-ins (YOGURT_FAKE), hidden.
+# Every push and pull request: typecheck, unit tests, then the end-to-end tests with stand-ins (VERBATIM_FAKE), hidden.
 # The Mac job runs everything; Windows and Linux typecheck, unit-test, build their helpers and run the e2e specs that work there.
 name: CI
 
@@ -47,7 +47,7 @@ jobs:
       - name: End-to-end tests
         # windows are shown on CI (nobody is watching)
         env:
-          YOGURT_BACKGROUND: '0'
+          VERBATIM_BACKGROUND: '0'
         run: pnpm -C app e2e --shard=${{ matrix.shard }}/4
       - name: Keep agenda motion review
         if: always()
@@ -120,12 +120,12 @@ jobs:
       - name: Build
         # the Rust helpers (scripts/native.mjs); whisper-server is left out here (fake mode doesn't use it), the preview builds and native-whisper.yml build it
         env:
-          YOGURT_NO_WHISPER: '1'
-          YOGURT_NO_DIARIZE: '1'
+          VERBATIM_NO_WHISPER: '1'
+          VERBATIM_NO_DIARIZE: '1'
         run: pnpm -C app build
       - name: The upstream build is not the clinical edition
         shell: bash
-        # specs/001-offline-lockdown: YOGURT_EDITION unset builds upstream Yogurt, unchanged
+        # specs/001-offline-lockdown: VERBATIM_EDITION unset builds upstream Yogurt, unchanged
         run: grep -q 'electron-updater' app/out/main/index.js && ! grep -rq -- '-clinical"' app/out
       - name: The helpers run
         shell: bash
@@ -143,7 +143,7 @@ jobs:
         shell: bash
         # the specs tagged @everywhere (launch, and the Mac-only features hidden); windows are shown, hidden ones pause animation frames here
         env:
-          YOGURT_BACKGROUND: '0'
+          VERBATIM_BACKGROUND: '0'
         run: |
           cd app
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a pnpm exec playwright test --grep @everywhere; else pnpm exec playwright test --grep @everywhere; fi
@@ -156,7 +156,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: |
           mkdir -p app/resources/vad
-          cd app && pnpm exec electron-builder --win --publish never -c.extraMetadata.yogurtPreview=true
+          cd app && pnpm exec electron-builder --win --publish never -c.extraMetadata.verbatimPreview=true
       - uses: actions/setup-python@v5
         if: runner.os == 'Windows'
         with:

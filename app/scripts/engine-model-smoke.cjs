@@ -15,17 +15,17 @@ if (!model || !existsSync(model)) throw new Error('Pass a .gguf model path')
 const CONTEXT = 32_768, MIN_CONTEXT = 8192
 const STEP_MS = { probe: 120_000, load: 600_000, chat: 600_000 }
 
-const profile = mkdtempSync(join(tmpdir(), 'yogurt-engine-model-'))
+const profile = mkdtempSync(join(tmpdir(), 'verbatim-engine-model-'))
 app.setName('Yogurt Engine Model Smoke')
 app.setPath('userData', profile)
 
 app.whenReady().then(async () => {
   // Linux: the allocator shim (#32), next to an installed app.asar or in this commit's resources/bin, preloaded as the app does
   const shim = process.platform === 'linux'
-    ? [join(dirname(resolve(archive)), 'bin'), join(resolve(archive), 'resources', 'bin')].flatMap((d) => ['libyogurt-bigalloc.so', 'libverbatim-bigalloc.so'].map((n) => join(d, n))).find(existsSync)
+    ? [join(dirname(resolve(archive)), 'bin'), join(resolve(archive), 'resources', 'bin')].flatMap((d) => ['libverbatim-bigalloc.so', 'libverbatim-bigalloc.so'].map((n) => join(d, n))).find(existsSync)
     : undefined
-  if (process.platform === 'linux' && !shim) throw new Error('libyogurt-bigalloc.so was not found next to the app')
-  const env = { ...(shim ? { LD_PRELOAD: shim } : {}), ...(gpuOff ? { YOGURT_ENGINE_GPU: 'off' } : {}) }
+  if (process.platform === 'linux' && !shim) throw new Error('libverbatim-bigalloc.so was not found next to the app')
+  const env = { ...(shim ? { LD_PRELOAD: shim } : {}), ...(gpuOff ? { VERBATIM_ENGINE_GPU: 'off' } : {}) }
   const child = utilityProcess.fork(join(resolve(archive), 'out/main/engine.js'), [], {
     serviceName: 'Yogurt Engine Model Smoke', stdio: 'pipe', ...(Object.keys(env).length ? { env: { ...process.env, ...env } } : {}),
   })

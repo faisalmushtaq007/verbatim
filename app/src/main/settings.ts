@@ -20,7 +20,7 @@ export type Settings = { /** clinical edition (feature 006): first-run setup pro
   introSeen?: boolean
   /** The optional bigger notes model stays off until explicitly downloaded again. */
   notesUpgradeSkipped?: boolean
-  /** no screen sets this: "whisper" turns Parakeet off and transcribes as before it existed (also YOGURT_ASR=whisper) */
+  /** no screen sets this: "whisper" turns Parakeet off and transcribes as before it existed (also VERBATIM_ASR=whisper) */
   asr?: string
   /** a meeting was in a language Parakeet doesn't cover: the bigger whisper for this computer is kept (and fetched where it is missing) */
   asrWhisperWanted?: boolean

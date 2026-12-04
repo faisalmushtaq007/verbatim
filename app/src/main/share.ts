@@ -57,7 +57,7 @@ export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segment
     const m = typeof id === 'string' ? d.store.meeting(id) : undefined
     if (!m) return 'failed'
     // tests name the file themselves; people get the Mac's save panel
-    let path: string | undefined = isFake() ? process.env.YOGURT_EXPORT_PATH : undefined
+    let path: string | undefined = isFake() ? process.env.VERBATIM_EXPORT_PATH : undefined
     if (!path) {
       const opts = { title: t('Export Markdown'), defaultPath: join(app.getPath('documents'), fileNameFor(m.title, m.startedAt)), filters: [{ name: 'Markdown', extensions: ['md'] }] }
       const win = d.window()

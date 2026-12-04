@@ -148,7 +148,7 @@ const cleanup = (dir: string) => rm(dir, { recursive: true, force: true }).catch
 
 /** Everything to one zip: a snapshot of the database (safe while Yogurt runs), each meeting's recordings, and a manifest */
 export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; out: string; appVersion: string; now?: number; showRecordingPill?: boolean }): Promise<{ meetings: number }> {
-  const work = await mkdtemp(join(tmpdir(), 'yogurt-export-'))
+  const work = await mkdtemp(join(tmpdir(), 'verbatim-export-'))
   let staging: string | undefined
   try {
     const file = join(work, 'yogurt.db')
@@ -201,7 +201,7 @@ export async function importBackup(o: { db: DatabaseSync; meetingsDir: string; z
   const copied: string[] = []
   let from: DatabaseSync | undefined
   try {
-    work = await mkdtemp(join(tmpdir(), 'yogurt-import-'))
+    work = await mkdtemp(join(tmpdir(), 'verbatim-import-'))
     // Extraction can fail for disk or permission errors; that does not prove the archive is invalid.
     await unpack(o.zip, work)
     let manifest: string

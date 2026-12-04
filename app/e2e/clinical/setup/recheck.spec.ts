@@ -27,7 +27,7 @@ test('a microphone turned off since setup fails only that step; the IT copy has 
     await expect(page.getByTestId('clinical-setup')).toHaveAttribute('data-step', 'permissions', { timeout: 15_000 })
     for (const s of ['keystore', 'models', 'name', 'policy']) await expect(status(page, s)).toHaveAttribute('data-status', 'passed')
     await expect(status(page, 'permissions')).toHaveAttribute('data-status', 'failed')
-    const summary = await page.evaluate(() => (window as unknown as { yogurt: { firstRun: { itSummary(s: string): Promise<string | null> } } }).yogurt.firstRun.itSummary('permissions'))
+    const summary = await page.evaluate(() => (window as unknown as { verbatim: { firstRun: { itSummary(s: string): Promise<string | null> } } }).verbatim.firstRun.itSummary('permissions'))
     expect(summary).toContain('MIC_DENIED')
     expect(summary).not.toContain('Jane')
 

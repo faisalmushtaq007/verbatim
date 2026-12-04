@@ -31,7 +31,7 @@ function setup(answer?: (prompt: string) => Promise<string>) {
 
 /** the fake notes engine's prose letter (as e2e sees it) */
 async function fakeAnswer(prompt: string): Promise<string> {
-  process.env.YOGURT_FAKE_LLM_MS = '0'
+  process.env.VERBATIM_FAKE_LLM_MS = '0'
   return new FakeEngine().chat({ messages: [{ role: 'user', content: prompt }] } as never, () => {})
 }
 

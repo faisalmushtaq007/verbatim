@@ -82,7 +82,7 @@ describe('companion change log', () => {
   })
 
   it('gives the log an epoch that stays the same across opens', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'yogurt-companion-'))
+    const dir = mkdtempSync(join(tmpdir(), 'verbatim-companion-'))
     try {
       const a = openStore(join(dir, 'yogurt.db'))
       const epoch = changesSince(a, 0, 10).epoch
@@ -96,7 +96,7 @@ describe('companion change log', () => {
   })
 
   it('triggers are made again under a new version, so their columns can change', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'yogurt-companion-'))
+    const dir = mkdtempSync(join(tmpdir(), 'verbatim-companion-'))
     try {
       const a = openStore(join(dir, 'yogurt.db'))
       a.db.exec('DROP TRIGGER companion_meetings_au')
@@ -112,7 +112,7 @@ describe('companion change log', () => {
   })
 
   it('what was there before the log existed is sent from the start', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'yogurt-companion-'))
+    const dir = mkdtempSync(join(tmpdir(), 'verbatim-companion-'))
     try {
       const old = openStore(join(dir, 'yogurt.db'))
       const m = old.createMeeting({ ...base, title: 'Old one', startedAt: 1000 })

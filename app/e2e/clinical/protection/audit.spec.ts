@@ -38,7 +38,7 @@ test('audited actions, content-free export, and a warning once the log is altere
   const lines = readFileSync(file, 'utf8').trim().split('\n')
   lines[1] = lines[1].replace(/"action":"[^"]+"/, '"action":"note.copied"')
   writeFileSync(file, lines.join('\n') + '\n')
-  const again = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const again = await electron.launch({ args: [main], env: { ...process.env, VERBATIM_FAKE: '1', VERBATIM_USER_DATA: userData } })
   try {
     const page = await again.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible()

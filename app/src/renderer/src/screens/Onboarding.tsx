@@ -22,10 +22,10 @@ export function Onboarding({ state, plan, onDone }: { state: SetupState; plan: O
   const screens = useMemo(() => screensOf(plan.steps), [plan])
   const [stage, setStage] = useState<'intro' | 'steps' | 'granola' | 'progress'>(plan.intro ? 'intro' : screens.length ? 'steps' : plan.granola ? 'granola' : 'progress')
   const [i, setI] = useState(0)
-  const finish = () => { setStage('progress'); void window.yogurt.onboarding.done().finally(onDone) }
+  const finish = () => { setStage('progress'); void window.verbatim.onboarding.done().finally(onDone) }
   const afterPermissions = () => plan.granola ? setStage('granola') : finish()
   const introDone = () => {
-    void window.yogurt.onboarding.introSeen()
+    void window.verbatim.onboarding.introSeen()
     if (screens.length) setStage('steps'); else afterPermissions()
   }
   const next = () => { if (i + 1 < screens.length) setI(i + 1); else afterPermissions() }
@@ -36,10 +36,10 @@ export function Onboarding({ state, plan, onDone }: { state: SetupState; plan: O
   return (
     <div data-testid="onboarding" data-phase={state.phase} data-stage={stage} className="setup-screen">
       {stage === 'intro' ? <Welcome state={state} progress={progress} onDone={introDone} />
-        : stage === 'steps' && screen ? (screen.id === 'calendar' && window.yogurt.capabilities.calendarLink
+        : stage === 'steps' && screen ? (screen.id === 'calendar' && window.verbatim.capabilities.calendarLink
           ? <CalendarLinkScreen key={screen.id} state={state} progress={progress} onNext={next} />
           : <PermissionScreen key={screen.id} screen={screen} state={state} progress={progress} onNext={next} />)
-          : stage === 'granola' ? <GranolaStep state={state} progress={progress} onNext={() => { void window.yogurt.granola.dismiss().finally(finish) }} />
+          : stage === 'granola' ? <GranolaStep state={state} progress={progress} onNext={() => { void window.verbatim.granola.dismiss().finally(finish) }} />
           : <Ready state={state} />}
     </div>
   )
@@ -141,11 +141,11 @@ function GranolaStep({ state, progress, onNext }: { state: SetupState; progress:
   useFocus(primary, [phase, !!status, done])
   const mainAction = () => {
     if (!status) retryStatus()
-    else if (phase === 'connecting') void window.yogurt.granola.cancelConnect()
+    else if (phase === 'connecting') void window.verbatim.granola.cancelConnect()
     else if (next) onNext()
     else if (method === 'csv') choose()
-    else if (method === 'key') { if (found) void act(() => window.yogurt.granola.importApi()); else void find() }
-    else void act(() => status?.connected ? window.yogurt.granola.importConnected() : window.yogurt.granola.connect(true))
+    else if (method === 'key') { if (found) void act(() => window.verbatim.granola.importApi()); else void find() }
+    else void act(() => status?.connected ? window.verbatim.granola.importConnected() : window.verbatim.granola.connect(true))
   }
   const disabled = !status ? !error : !next && phase !== 'connecting' && (busy || (selectingKey && !key.trim()))
   return <Layout testId="granola-onboarding" step="granola" motionKey="granola" state={state} progress={progress}
@@ -271,7 +271,7 @@ function GuideNote({ kind }: { kind: PermissionKind }) {
         {(kind === 'accessibility' || kind === 'systemAudio') && <p>{t('Not in the list? Click +, then choose Yogurt in Applications.')}</p>}
         <p>{t('If you turned access on and this stays open, restart Yogurt.')}</p>
         <button data-testid="settings-guide-relaunch" className="workspace-button no-drag" onClick={() => {
-          void window.yogurt.permissions.relaunch().then((ok) => setFailed(!ok), () => setFailed(true))
+          void window.verbatim.permissions.relaunch().then((ok) => setFailed(!ok), () => setFailed(true))
         }}>{t('Restart Yogurt')}</button>
       </div>
       </details>
@@ -291,7 +291,7 @@ function Ready({ state }: { state: SetupState }) {
       testId="setup-ready" motionKey={error ? 'error' : 'ready'} art={<ReadyArt fraction={state.fraction} paused={error} onShown={setShown} />}
       title={error ? t("Couldn't finish setting up") : c.title} text={error ? state.message ?? '' : c.text} textTestId={error ? 'setup-error' : undefined}
       actions={error ? (
-        <button data-testid="setup-retry" className="ob-button primary no-drag" onClick={() => void window.yogurt.setup.retry()}>{t('Try again')}</button>
+        <button data-testid="setup-retry" className="ob-button primary no-drag" onClick={() => void window.verbatim.setup.retry()}>{t('Try again')}</button>
       ) : (
         <div className="ob-progress">
           <div data-testid="setup-progress" role="progressbar" aria-label={transcriptionPhase(state)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="ob-progress-track">

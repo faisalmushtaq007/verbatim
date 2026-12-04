@@ -5,8 +5,8 @@ import { normalizePath, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// The clinical edition (specs/001-offline-lockdown): YOGURT_EDITION=clinical at build time
-const clinical = process.env.YOGURT_EDITION === 'clinical'
+// The clinical edition (specs/001-offline-lockdown): VERBATIM_EDITION=clinical at build time
+const clinical = process.env.VERBATIM_EDITION === 'clinical'
 const gitSha = (() => { try { return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() } catch { return 'dev' } })()
 const define = {
   __CLINICAL__: JSON.stringify(clinical),
@@ -42,7 +42,7 @@ function clinicalStubs(stubs: Record<string, string>): Plugin {
   const key = (p: string) => (process.platform === 'win32' ? normalizePath(p).toLowerCase() : normalizePath(p))
   const table = new Map(Object.entries(stubs).map(([from, to]) => [key(resolve(from)), resolve(to)]))
   return {
-    name: 'yogurt-clinical-stubs',
+    name: 'verbatim-clinical-stubs',
     enforce: 'pre',
     async resolveId(source, importer, options) {
       if (!clinical || !importer) return null
@@ -60,7 +60,7 @@ export default defineConfig({
     build: {
       // yauzl, yazl and zod are bundled in, so their licences go next to the bundle
       license: { fileName: 'LICENSES.txt' },
-      externalizeDeps: { exclude: ['@yogurt/picker'] },
+      externalizeDeps: { exclude: ['@verbatim/picker'] },
       rollupOptions: { input: { index: resolve('src/main/index.ts'), engine: resolve('src/engine/worker.ts') } },
     },
   },
@@ -79,10 +79,10 @@ export default defineConfig({
       tailwindcss(),
       {
         // Strict CSP for shipped builds; dev needs inline scripts for hot reload.
-        name: 'yogurt-csp',
+        name: 'verbatim-csp',
         apply: 'build',
         transformIndexHtml: (html: string) =>
-          html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self' blob: yogurt-audio:" />`),
+          html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self' blob: verbatim-audio:" />`),
       },
     ],
   },

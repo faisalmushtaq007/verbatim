@@ -43,7 +43,7 @@ const MAC_HELPERS: Record<string, string> = {
 }
 const named = (name: string, ids: string[], browser?: boolean): CallApp[] => ids.map((id) => ({ id, name, ...(browser ? { browser } : {}) }))
 /**
- * yogurt-system names an app by its program on Windows (lowercase .exe; Edge WebView2 already resolved to the app that
+ * verbatim-system names an app by its program on Windows (lowercase .exe; Edge WebView2 already resolved to the app that
  * owns it) and on Linux by its Flatpak or portal id, else its program. Google Meet is a browser call everywhere.
  */
 const APPS_BY_OS: Record<string, CallApp[]> = {
@@ -68,12 +68,11 @@ const HELPERS_BY_OS: Record<string, Record<string, string>> = {
   win32: { 'cpthost.exe': 'zoom.exe', 'zoomwebviewhost.exe': 'zoom.exe' },
   linux: {},
 }
-/** Yogurt's own recorder holds the mic while it records; yogurt-system lists it like any app off a Mac (the clinical
- * edition installs it as verbatim-audio, beside the verbatim app) */
+/** Yogurt's own recorder holds the mic while it records; verbatim-system lists it like any app off a Mac */
 const OWN_BY_OS: Record<string, string[]> = {
   darwin: [],
-  win32: ['yogurt-audio.exe', 'yogurt.exe', 'verbatim-audio.exe', 'verbatim.exe'],
-  linux: ['yogurt-audio', 'yogurt', 'Yogurt', 'verbatim-audio', 'verbatim', 'Verbatim'],
+  win32: ['verbatim-audio.exe', 'yogurt.exe', 'verbatim.exe'],
+  linux: ['verbatim-audio', 'yogurt', 'Yogurt', 'verbatim', 'Verbatim'],
 }
 let APPS = MAC_APPS
 let HELPERS = MAC_HELPERS

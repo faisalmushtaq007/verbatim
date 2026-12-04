@@ -10,10 +10,9 @@ import { createCrashPolicy } from './crashPolicy'
 import { createLevelLog } from './levelLog'
 import { micIsOff, type MicState } from '../shared/types'
 import { helperFile } from '../shared/platform'
-import { shippedName } from '../shared/edition'
 
 /**
- * Recording a meeting: yogurt-audio writes me.m4a and them.m4a (Windows and Linux: me.ogg and them.ogg, Ogg Opus) into the meeting's folder and streams
+ * Recording a meeting: verbatim-audio writes me.m4a and them.m4a (Windows and Linux: me.ogg and them.ogg, Ogg Opus) into the meeting's folder and streams
  * 16 kHz mono audio for transcription, sound levels and warnings on stdout.
  * Each message is a JSON line; a pcm line is followed by n float32 samples (little-endian).
  */
@@ -189,7 +188,7 @@ export class Capture extends EventEmitter {
 export function audioHelperPath(): string {
   const file = helperFile('audio', process.platform)
   const candidates = [
-    process.resourcesPath && join(process.resourcesPath, 'bin', shippedName(file)),
+    process.resourcesPath && join(process.resourcesPath, 'bin', file),
     join(__dirname, '../../resources/bin', file),
     join(__dirname, '../../../resources/bin', file),
   ].filter((x): x is string => !!x)
@@ -213,9 +212,9 @@ export function startCapture(meetingDir: string, o?: CaptureOpts): Capture {
   if (isFake()) return new Capture(fakeCaptureProc(meetingDir, o?.startMs ?? 0, { speech: !!o?.speech, part: o?.part, mic: o?.mic, micMuted: o?.micMuted }), { startMs: o?.startMs })
   // straight from Yogurt, never through a shell: Windows leaves the helper's parent's process tree (Yogurt) out of the call audio
   const child = spawn(audioHelperPath(), captureArgs(meetingDir, o), { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
-  child.stderr.on('data', (d: Buffer) => console.error('yogurt-audio:', d.toString().trim()))
+  child.stderr.on('data', (d: Buffer) => console.error('verbatim-audio:', d.toString().trim()))
   // a missing or broken helper is a crash, not an exception in the main process
-  child.on('error', (e) => { console.error('yogurt-audio failed to start', e); child.emit('exit', null, null) })
+  child.on('error', (e) => { console.error('verbatim-audio failed to start', e); child.emit('exit', null, null) })
   return new Capture(child, { startMs: o?.startMs })
 }
 
@@ -224,9 +223,9 @@ export function joinParts(meetingDir: string): Promise<void> {
   if (isFake()) { joinFakeParts(meetingDir); return Promise.resolve() }
   return new Promise((resolve, reject) => {
     const child = spawn(audioHelperPath(), ['join', '--dir', meetingDir], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true })
-    child.stderr.on('data', (d: Buffer) => console.error('yogurt-audio join:', d.toString().trim()))
+    child.stderr.on('data', (d: Buffer) => console.error('verbatim-audio join:', d.toString().trim()))
     child.on('error', reject)
-    child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`yogurt-audio join exited with ${code}`))))
+    child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`verbatim-audio join exited with ${code}`))))
   })
 }
 

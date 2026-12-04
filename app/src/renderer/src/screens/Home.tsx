@@ -37,13 +37,13 @@ export function Home({ open, openSearch, openFolder, agendaJump, searching }: { 
   const [calendarRevision, setCalendarRevision] = useState(0)
   const start = async (eventId: string | null) => {
     toasts.close('home-message')
-    const r = await window.yogurt.meetings.start(eventId).catch(() => ({ error: 'failed' as const }))
+    const r = await window.verbatim.meetings.start(eventId).catch(() => ({ error: 'failed' as const }))
     if (!('error' in r)) return
     if (r.error === 'gone') setCalendarRevision((revision) => revision + 1)
     toasts.add({ id: 'home-message', data: { testId: 'home-message' }, title: r.error === 'gone' ? t('That meeting is no longer on your calendar.') : t("Yogurt couldn't start the notes. Try again in a moment.") })
   }
   const [emptyActions, setEmptyActions] = useState<HTMLDivElement | null>(null)
-  const calendar = window.yogurt.capabilities.calendar
+  const calendar = window.verbatim.capabilities.calendar
   const [agendaOpen, setAgendaOpen] = useState(readAgendaOpen)
   const [listReady, setListReady] = useState(false)
   useMeetingDateJump(agendaJump, past, listReady && !searching)
@@ -137,7 +137,7 @@ export function usePastNotes(folder?: string) {
     const mine = ++seq.current
     loading.current = true
     // however far down the person scrolled, in steps (one call to main is capped)
-    void readMeetingRows(() => loadUpTo((o) => window.yogurt.meetings.cards({ ...o, ...(folder ? { folder } : {}) }), shown.current, PAGE)).then(({ cards: list, more }) => {
+    void readMeetingRows(() => loadUpTo((o) => window.verbatim.meetings.cards({ ...o, ...(folder ? { folder } : {}) }), shown.current, PAGE)).then(({ cards: list, more }) => {
       if (mine !== seq.current) return
       loading.current = false
       setFailed(undefined)
@@ -149,8 +149,8 @@ export function usePastNotes(folder?: string) {
     reload()
     // notes being written change meetings often: one reload for a burst, and the list still follows a long one
     const changes = burst(reload, 150, 600)
-    const off = window.yogurt.meetings.onChange(changes.changed)
-    const offFolders = window.yogurt.folders.onChange(changes.changed)
+    const off = window.verbatim.meetings.onChange(changes.changed)
+    const offFolders = window.verbatim.folders.onChange(changes.changed)
     return () => { off(); offFolders(); changes.stop(); seq.current++ }
   }, [reload, folder])
 
@@ -159,7 +159,7 @@ export function usePastNotes(folder?: string) {
     loading.current = true
     const last = cards[cards.length - 1]
     const mine = seq.current
-    void window.yogurt.meetings.cards({ limit: PAGE, before: { at: last.startedAt, id: last.id }, ...(folder ? { folder } : {}) }).then((page) => {
+    void window.verbatim.meetings.cards({ limit: PAGE, before: { at: last.startedAt, id: last.id }, ...(folder ? { folder } : {}) }).then((page) => {
       if (mine !== seq.current) return
       loading.current = false
       setFailed(undefined)

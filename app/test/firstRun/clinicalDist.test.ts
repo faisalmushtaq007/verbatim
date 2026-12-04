@@ -47,7 +47,7 @@ describe('clinical-dist', () => {
       .toEqual(['a.msi', 'a.exe', 'a.pkg', 'a.dmg', 'a.deb', 'a.AppImage'])
   })
   it('refuses to package without the helpers', () => {
-    const have = new Set(['bin/yogurt-audio.exe', 'bin/yogurt-system.exe'])
+    const have = new Set(['bin/verbatim-audio.exe', 'bin/verbatim-system.exe'])
     expect(missingHelpers('bin', 'win32', (f: string) => have.has(f))).toEqual(['whisper-server.exe', 'parakeet-server.exe'])
     expect(missingHelpers('bin', 'linux', () => true)).toEqual([])
   })

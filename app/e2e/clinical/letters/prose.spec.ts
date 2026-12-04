@@ -30,7 +30,7 @@ test('prose letter checked before it is shown; restore assembled; edits are not 
 
     // an edited letter: prose asks first
     const l = (await letters(p, id))[0]
-    await p.evaluate(({ lid, md, rev }) => (window as unknown as Api).yogurt.letters.setBody(lid, md, rev), { lid: l.id, md: `${l.body}\n\nMy own words.`, rev: l.revision })
+    await p.evaluate(({ lid, md, rev }) => (window as unknown as Api).verbatim.letters.setBody(lid, md, rev), { lid: l.id, md: `${l.body}\n\nMy own words.`, rev: l.revision })
     await p.getByTestId('letter-prose').click()
     await expect(p.getByTestId('letter-overwrite-dialog')).toBeVisible()
     await p.getByTestId('letter-overwrite-confirm').click()

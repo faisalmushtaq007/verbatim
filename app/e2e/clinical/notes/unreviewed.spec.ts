@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fake, launch, recordConsent, windowOf, zoom } from '../harness'
 
 const main = join(import.meta.dirname, '../../../out/main/index.js')
-type Api = { yogurt: {
+type Api = { verbatim: {
   notes: { get(id: string): Promise<{ enhanced: string | null } | undefined> }
   share: { copy(id: string, what: 'notes', side: 'enhanced'): Promise<string> }
 } }
@@ -23,10 +23,10 @@ test('an unsigned draft shows a banner and copies with a warning; signed off, it
   // dispatched: the stop button's pulse never settles in a window that is not shown, so it is never "stable"
   await page.getByTestId('note-stop').dispatchEvent('click')
   const id = readdirSync(join(userData, 'meetings'))[0]
-  await expect.poll(async () => (await page.evaluate((id) => (window as unknown as Api).yogurt.notes.get(id), id))?.enhanced ?? '', { timeout: 60_000 }).toContain('## Presenting complaint')
+  await expect.poll(async () => (await page.evaluate((id) => (window as unknown as Api).verbatim.notes.get(id), id))?.enhanced ?? '', { timeout: 60_000 }).toContain('## Presenting complaint')
   await app.close()
 
-  const again = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const again = await electron.launch({ args: [main], env: { ...process.env, VERBATIM_FAKE: '1', VERBATIM_USER_DATA: userData } })
   try {
     const p = await again.firstWindow()
     await expect(p.getByTestId('home')).toBeVisible()
@@ -34,7 +34,7 @@ test('an unsigned draft shows a banner and copies with a warning; signed off, it
     await expect(p.getByTestId('unreviewed-banner')).toBeVisible({ timeout: 30_000 })
 
     const copy = async () => {
-      expect(await p.evaluate((id) => (window as unknown as Api).yogurt.share.copy(id, 'notes', 'enhanced'), id)).toBe('copied')
+      expect(await p.evaluate((id) => (window as unknown as Api).verbatim.share.copy(id, 'notes', 'enhanced'), id)).toBe('copied')
       return again.evaluate(({ clipboard }) => clipboard.readText())
     }
     const before = await copy()

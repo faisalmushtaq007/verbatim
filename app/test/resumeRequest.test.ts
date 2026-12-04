@@ -61,7 +61,7 @@ beforeEach(() => {
     return { id: meeting.id }
   })
   stopSummary.mockResolvedValue(undefined)
-  vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn(), matchMedia: () => ({ matches: true }), yogurt: {
+  vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn(), matchMedia: () => ({ matches: true }), verbatim: {
     meetings: { get: async () => meeting, onChange: (cb: typeof meetingChanged) => { meetingListeners.add(cb); return ()=>meetingListeners.delete(cb) }, resume, stop: vi.fn() },
     notes: { stop: stopSummary, setMine: async (_id: string, _text: string, revision: number) => ({ revision, status: 'saved' }), get: async () => notes, onChange: (cb: typeof notesChanged) => { notesChanged = cb; return vi.fn() } },
     transcript: { get: transcriptGet, onSegment: (cb: typeof segmentChanged) => { segmentChanged = cb; return vi.fn() }, onSpeakers: (cb: typeof transcriptChanged) => { transcriptChanged = cb; return vi.fn() } },
@@ -295,7 +295,7 @@ it('offers manual generation in Summary and uses the same write path as the menu
   meeting = { ...meeting, summaryManual: true }
   notes = { ...notes, status: 'idle', mine: 'Keep this decision.' }
   const writeAgain = vi.fn()
-  window.yogurt.notes.writeAgain = writeAgain
+  window.verbatim.notes.writeAgain = writeAgain
   await render(); await render()
   expect(find(tree, 'note-summary-tab')).toBeDefined()
   ;(find(tree, 'note-summary-tab')!.props.onClick as (e: { detail: number }) => void)({ detail: 0 })

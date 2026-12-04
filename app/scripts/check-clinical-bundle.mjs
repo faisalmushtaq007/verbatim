@@ -82,7 +82,7 @@ for (const f of files(out)) {
 }
 // the bundle has to be the clinical one: a plain build would pass the markers above only by accident
 const allJs = files(out).filter((f) => f.endsWith('.js')).map((f) => readFileSync(f, 'utf8')).join('\n')
-// __BUILD_ID__ is `<sha>-clinical` only in a YOGURT_EDITION=clinical build (electron.vite.config.ts); Settings shows it
+// __BUILD_ID__ is `<sha>-clinical` only in a VERBATIM_EDITION=clinical build (electron.vite.config.ts); Settings shows it
 if (!/-clinical["']/.test(allJs)) problems.push('out/: not a clinical build (run pnpm build:clinical)')
 // feature 002: the clinical bundle carries patient data protection (consent gate, encrypted store, audit)
 for (const marker of ['consent:record', 'better-sqlite3-multiple-ciphers', 'audit.integrity_failed', 'signoff:sign'])

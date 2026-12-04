@@ -34,7 +34,7 @@ export function updatesOn(o: { packaged: boolean; fake: boolean; profile: boolea
 
 /** preview.yml marks a build made by hand (not for a release) in the packaged package.json */
 export const isPreviewBuild = (packageJson: string): boolean => {
-  try { return JSON.parse(packageJson).yogurtPreview === true } catch { return false }
+  try { return JSON.parse(packageJson).verbatimPreview === true } catch { return false }
 }
 
 let updater: AppUpdater | undefined

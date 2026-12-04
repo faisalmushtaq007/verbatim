@@ -110,7 +110,7 @@ it.each([
 })
 
 const dirs: string[] = []
-function temp() { const dir = mkdtempSync(join(tmpdir(), 'yogurt-uuid-')); dirs.push(dir); return dir }
+function temp() { const dir = mkdtempSync(join(tmpdir(), 'verbatim-uuid-')); dirs.push(dir); return dir }
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }) })
 
 it.skipIf(process.platform !== 'darwin')('checks and rewrites a bundle without the optional Electron download', () => {
@@ -174,15 +174,15 @@ it('checks packaged UUIDs in both local and CI release paths', () => {
   expect(readFileSync(join(__dirname, '../../.github/workflows/release.yml'), 'utf8')).toContain('node app/scripts/mac-uuid.cjs app/dist/mac-arm64/Yogurt.app')
 })
 
-it("drops the AI apps relay from a clinical (Verbatim) package and gives its helpers Verbatim's names", async () => {
+it("drops the AI apps relay from a clinical (Verbatim) package", async () => {
   const pack = async (id: string) => {
     const dir = temp()
     mkdirSync(join(dir, 'resources', 'bin'), { recursive: true })
-    for (const f of ['yogurt-audio', 'yogurt-mcp', 'yogurt-mcp-relay', 'whisper-server']) writeFileSync(join(dir, 'resources', 'bin', f), 'x')
+    for (const f of ['verbatim-audio', 'yogurt-mcp', 'yogurt-mcp-relay', 'whisper-server']) writeFileSync(join(dir, 'resources', 'bin', f), 'x')
     writeFileSync(join(dir, 'app'), 'original binary')
     await afterPack({ electronPlatformName: 'linux', appOutDir: dir, packager: { executableName: 'app', appInfo: { id } } })
     return readdirSync(join(dir, 'resources', 'bin')).sort()
   }
   expect(await pack('au.verbatim.app')).toEqual(['verbatim-audio', 'whisper-server'])
-  expect(await pack('so.yogurt.app')).toEqual(['whisper-server', 'yogurt-audio', 'yogurt-mcp', 'yogurt-mcp-relay'])
+  expect(await pack('so.yogurt.app')).toEqual(['verbatim-audio', 'whisper-server', 'yogurt-mcp', 'yogurt-mcp-relay'])
 })

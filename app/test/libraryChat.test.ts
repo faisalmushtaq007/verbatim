@@ -23,7 +23,7 @@ afterEach(() => {
 const now = new Date(2026, 10, 4, 15, 30).getTime()
 
 async function rig(o: { llm?: Partial<Llm>; queue?: ReturnType<typeof createQueue>; waitsForModel?: () => boolean; warmAllowed?: () => boolean } = {}) {
-  const d = mkdtempSync(join(tmpdir(), 'yogurt-conversations-'))
+  const d = mkdtempSync(join(tmpdir(), 'verbatim-conversations-'))
   dirs.push(d)
   const store = openStore(join(d, 'yogurt.db'))
   stores.push(store)

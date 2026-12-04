@@ -28,9 +28,9 @@ function stub(out: string[], code: number | null = 0, o: { hang?: boolean } = {}
 }
 async function* pcm(...lens: number[]) { for (const n of lens) yield new Float32Array(n).fill(0.25) }
 const run = (s: ReturnType<typeof stub>, over: Partial<Parameters<typeof runDiarize>[0]> = {}) =>
-  runDiarize({ bin: '/bin/yogurt-diarize', pcm: pcm(16000, 8000), models, thresholds, threads: 2, spawn: s.spawn, setPriority: () => {}, ...over })
+  runDiarize({ bin: '/bin/verbatim-diarize', pcm: pcm(16000, 8000), models, thresholds, threads: 2, spawn: s.spawn, setPriority: () => {}, ...over })
 
-describe('yogurt-diarize client (contracts/diarize-helper.md)', () => {
+describe('verbatim-diarize client (contracts/diarize-helper.md)', () => {
   it('parses every line type, ignores unknown ones, and keeps a line split across chunks', () => {
     const p = lineParser()
     p.push('{"type":"progress","stage":"grouping","percent":40}\n{"type":"region","startMs":0,"endMs":1500,"voi')

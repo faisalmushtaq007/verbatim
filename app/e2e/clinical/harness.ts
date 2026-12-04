@@ -1,4 +1,4 @@
-// Shared steps for the clinical edition's e2e (specs/001-offline-lockdown). Runs on a YOGURT_EDITION=clinical build.
+// Shared steps for the clinical edition's e2e (specs/001-offline-lockdown). Runs on a VERBATIM_EDITION=clinical build.
 import { _electron as electron, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -7,10 +7,10 @@ import { join } from 'node:path'
 const main = join(import.meta.dirname, '../../out/main/index.js')
 export const zoom = { bundleId: 'us.zoom.xos', name: 'zoom.us' }
 
-/** fake mode starts with Verbatim's setup done (specs/006); setup's own tests pass YOGURT_FAKE_SETUP=fresh */
+/** fake mode starts with Verbatim's setup done (specs/006); setup's own tests pass VERBATIM_FAKE_SETUP=fresh */
 export async function launch(env: Record<string, string> = {}, o: { home?: boolean; userData?: string } = {}) {
   const userData = o.userData ?? mkdtempSync(join(tmpdir(), 'verbatim-e2e-'))
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, VERBATIM_FAKE: '1', VERBATIM_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   if (o.home !== false) await expect(page.getByTestId('home')).toBeVisible()
   return { app, page, userData }
@@ -33,7 +33,7 @@ export function watchRequests(page: Page): string[] {
   return urls
 }
 export const isLocalUrl = (url: string): boolean =>
-  /^(file|data|blob|devtools|yogurt-audio|about):/i.test(url) || /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?\//i.test(url)
+  /^(file|data|blob|devtools|verbatim-audio|about):/i.test(url) || /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?\//i.test(url)
 
 export async function windowOf(app: ElectronApplication, hash: string): Promise<Page> {
   for (let i = 0; i < 100; i++) {

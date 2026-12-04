@@ -32,14 +32,14 @@ test('banner, warning copy, sign-off, clean copy, locked; audited; gone with the
 
     // locked in the main process too
     const l = (await letters(p, id))[0]
-    expect(await p.evaluate(({ lid, rev }) => (window as unknown as Api).yogurt.letters.setBody(lid, 'changed', rev), { lid: l.id, rev: l.revision })).toMatchObject({ status: 'signed' })
+    expect(await p.evaluate(({ lid, rev }) => (window as unknown as Api).verbatim.letters.setBody(lid, 'changed', rev), { lid: l.id, rev: l.revision })).toMatchObject({ status: 'signed' })
 
     const log = readFileSync(join(userData, 'audit', 'audit.log'), 'utf8')
     for (const action of ['letter.drafted', 'letter.copied', 'letter.signed_off']) expect(log).toContain(`"${action}"`)
     for (const word of ['Nguyen', 'Dear', 'Patient name', 'Feeling low']) expect(log).not.toContain(word)
 
     await p.getByTestId('letters-close').click()
-    expect(await p.evaluate((id) => (window as unknown as Api).yogurt.meetings.delete(id), id)).toBe('deleted')
+    expect(await p.evaluate((id) => (window as unknown as Api).verbatim.meetings.delete(id), id)).toBe('deleted')
     expect(await letters(p, id)).toEqual([])
   } finally { await app.close() }
 })

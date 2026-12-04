@@ -1,16 +1,16 @@
-// pnpm eval:diar (feature 007 T057, Constitution VI): the real yogurt-diarize on every case in eval/diarization,
-// scored against its reference timeline (src/main/diarize/score.ts). Skipped unless YOGURT_EVAL_DIAR=1
+// pnpm eval:diar (feature 007 T057, Constitution VI): the real verbatim-diarize on every case in eval/diarization,
+// scored against its reference timeline (src/main/diarize/score.ts). Skipped unless VERBATIM_EVAL_DIAR=1
 // (scripts/eval-diarization.mjs). Results: eval/results/<date>/diarization.json.
-//   YOGURT_DIAR_MODELS      folder with <id>.onnx for the catalog's models (default native/.diarize-build/models,
+//   VERBATIM_DIAR_MODELS      folder with <id>.onnx for the catalog's models (default native/.diarize-build/models,
 //                           which `node scripts/diarize-smoke.mjs` fills)
-//   YOGURT_DIAR_EMBEDDING   another embedding model to compare (an .onnx path); its id is the file name
-//   YOGURT_DIAR_CASES       another cases folder, e.g. eval/.primock57 (node scripts/primock57.mjs)
-//   YOGURT_DIAR_THRESHOLDS  JSON merged over the catalog's thresholds, to try other values ({"cluster":0.7})
-//   YOGURT_DIAR_LIMIT       score only the first N cases (sweeps)
-//   YOGURT_DIAR_JOBS        cases run at once (default 1; each helper uses YOGURT_DIAR_THREADS threads, default 2)
-//   YOGURT_DIAR_TAG         added to the result file name, so runs side by side do not replace each other
-//   YOGURT_DIAR_DUMP        a folder to save each case's regions in (<case>.regions.json), to study errors afterwards
-//   YOGURT_DIAR_REGIONS     a DUMP folder to score again instead of running the helper (placement settings only:
+//   VERBATIM_DIAR_EMBEDDING   another embedding model to compare (an .onnx path); its id is the file name
+//   VERBATIM_DIAR_CASES       another cases folder, e.g. eval/.primock57 (node scripts/primock57.mjs)
+//   VERBATIM_DIAR_THRESHOLDS  JSON merged over the catalog's thresholds, to try other values ({"cluster":0.7})
+//   VERBATIM_DIAR_LIMIT       score only the first N cases (sweeps)
+//   VERBATIM_DIAR_JOBS        cases run at once (default 1; each helper uses VERBATIM_DIAR_THREADS threads, default 2)
+//   VERBATIM_DIAR_TAG         added to the result file name, so runs side by side do not replace each other
+//   VERBATIM_DIAR_DUMP        a folder to save each case's regions in (<case>.regions.json), to study errors afterwards
+//   VERBATIM_DIAR_REGIONS     a DUMP folder to score again instead of running the helper (placement settings only:
 //                           confident, edgeMs; seconds and memory are then those of no run)
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { cpus, totalmem } from 'node:os'
@@ -20,12 +20,12 @@ import { averageVectors, match } from '../../src/main/diarize/enrol'
 import { runDiarize, runEmbed, type Region, type Thresholds } from '../../src/main/diarize/helper'
 import { scoreCase, type CaseScore, type Reference } from '../../src/main/diarize/score'
 
-const on = process.env.YOGURT_EVAL_DIAR === '1'
+const on = process.env.VERBATIM_EVAL_DIAR === '1'
 const app = join(__dirname, '../..')
-const casesDir = process.env.YOGURT_DIAR_CASES ?? join(app, 'eval', 'diarization')
+const casesDir = process.env.VERBATIM_DIAR_CASES ?? join(app, 'eval', 'diarization')
 type Case = Reference & { title: string; enrolled?: string }
 
-/** 16-bit PCM mono 16 kHz wav → float32 chunks, as yogurt-audio decode hands them over */
+/** 16-bit PCM mono 16 kHz wav → float32 chunks, as verbatim-audio decode hands them over */
 async function* pcmOf(file: string): AsyncGenerator<Float32Array> {
   const b = readFileSync(file)
   const data = b.indexOf('data', 12)
@@ -51,18 +51,18 @@ describe.skipIf(!on)('voice grouping with the real helper (eval:diar)', () => {
   it('scores every case', { timeout: 6 * 60 * 60_000 }, async () => {
     const catalog = JSON.parse(readFileSync(join(app, '..', 'catalog', 'catalog.json'), 'utf8'))
     const d = catalog.diarization
-    const thresholds: Thresholds = { ...d.thresholds, ...JSON.parse(process.env.YOGURT_DIAR_THRESHOLDS ?? '{}') }
-    const jobs = Math.max(1, Number(process.env.YOGURT_DIAR_JOBS ?? 1)), threads = Math.max(1, Number(process.env.YOGURT_DIAR_THREADS ?? 2))
-    const tag = process.env.YOGURT_DIAR_TAG ? `-${process.env.YOGURT_DIAR_TAG.replace(/[^\w.-]/g, '_')}` : ''
-    const models = process.env.YOGURT_DIAR_MODELS ?? join(app, 'native', '.diarize-build', 'models')
+    const thresholds: Thresholds = { ...d.thresholds, ...JSON.parse(process.env.VERBATIM_DIAR_THRESHOLDS ?? '{}') }
+    const jobs = Math.max(1, Number(process.env.VERBATIM_DIAR_JOBS ?? 1)), threads = Math.max(1, Number(process.env.VERBATIM_DIAR_THREADS ?? 2))
+    const tag = process.env.VERBATIM_DIAR_TAG ? `-${process.env.VERBATIM_DIAR_TAG.replace(/[^\w.-]/g, '_')}` : ''
+    const models = process.env.VERBATIM_DIAR_MODELS ?? join(app, 'native', '.diarize-build', 'models')
     const segmentation = join(models, `${d.segmentation.id}.onnx`)
-    const embedding = process.env.YOGURT_DIAR_EMBEDDING ?? join(models, `${d.embedding.id}.onnx`)
-    const embeddingId = process.env.YOGURT_DIAR_EMBEDDING ? basename(embedding, '.onnx') : d.embedding.id
+    const embedding = process.env.VERBATIM_DIAR_EMBEDDING ?? join(models, `${d.embedding.id}.onnx`)
+    const embeddingId = process.env.VERBATIM_DIAR_EMBEDDING ? basename(embedding, '.onnx') : d.embedding.id
     for (const f of [segmentation, embedding]) expect(existsSync(f), `${f} (run node scripts/diarize-smoke.mjs)`).toBe(true)
-    const bin = join(app, 'resources', 'bin', process.platform === 'win32' ? 'yogurt-diarize.exe' : 'yogurt-diarize')
-    expect(existsSync(bin), 'yogurt-diarize is not built (pnpm native)').toBe(true)
+    const bin = join(app, 'resources', 'bin', process.platform === 'win32' ? 'verbatim-diarize.exe' : 'verbatim-diarize')
+    expect(existsSync(bin), 'verbatim-diarize is not built (pnpm native)').toBe(true)
 
-    const names = existsSync(casesDir) ? readdirSync(casesDir).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, '')).filter((n) => existsSync(join(casesDir, `${n}.wav`))).sort().slice(0, Number(process.env.YOGURT_DIAR_LIMIT ?? Infinity)) : []
+    const names = existsSync(casesDir) ? readdirSync(casesDir).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, '')).filter((n) => existsSync(join(casesDir, `${n}.wav`))).sort().slice(0, Number(process.env.VERBATIM_DIAR_LIMIT ?? Infinity)) : []
     // no result without cases: an empty one would read as a pass
     expect(names.length, `no cases in ${casesDir} yet (each needs <case>.wav and <case>.json; see eval/diarization/README.md)`).toBeGreaterThan(0)
     const rows: Array<{ case: string; title: string; audioSec: number; seconds: number; secondsPer30Min: number; peakMb: number | null; voices: number; speakers: number; enrolment?: 'matched' | 'missed' | 'false-match' | 'no-match' | 'wrong-voice' } & CaseScore> = []
@@ -70,12 +70,12 @@ describe.skipIf(!on)('voice grouping with the real helper (eval:diar)', () => {
       const c = JSON.parse(readFileSync(join(casesDir, `${name}.json`), 'utf8')) as Case
       const peak = peakWatcher()
       const t0 = performance.now()
-      const saved = process.env.YOGURT_DIAR_REGIONS && join(process.env.YOGURT_DIAR_REGIONS, `${name}.regions.json`)
+      const saved = process.env.VERBATIM_DIAR_REGIONS && join(process.env.VERBATIM_DIAR_REGIONS, `${name}.regions.json`)
       const result = saved ? ((regions: Region[]) => ({ regions, centroids: [], voices: new Set(regions.filter((x) => x.voice > 0).map((x) => x.voice)).size, audioMs: 0, elapsedMs: 0 }))(JSON.parse(readFileSync(saved, 'utf8'))) : await runDiarize({ bin, pcm: pcmOf(join(casesDir, `${name}.wav`)), models: { segmentation, embedding }, thresholds, centroids: !!c.enrolled, threads, setPriority: peak.setPriority })
       const seconds = (performance.now() - t0) / 1000
       const peakMb = peak.stop()
       const score = scoreCase(c, result.regions, thresholds)
-      if (process.env.YOGURT_DIAR_DUMP) { mkdirSync(process.env.YOGURT_DIAR_DUMP, { recursive: true }); writeFileSync(join(process.env.YOGURT_DIAR_DUMP, `${name}.regions.json`), JSON.stringify(result.regions)) }
+      if (process.env.VERBATIM_DIAR_DUMP) { mkdirSync(process.env.VERBATIM_DIAR_DUMP, { recursive: true }); writeFileSync(join(process.env.VERBATIM_DIAR_DUMP, `${name}.regions.json`), JSON.stringify(result.regions)) }
       let enrolment: (typeof rows)[number]['enrolment']
       if (c.enrolled) {
         const vectors: number[][] = []

@@ -12,8 +12,8 @@ from pywinauto import Desktop
 INSTALLER = Path(sys.argv[1]).resolve()
 SHOTS = Path(sys.argv[2]).resolve()
 SHOTS.mkdir(parents=True, exist_ok=True)
-APP_DIR = Path(r'C:\YogurtTest\app')
-MODELS = Path(r'C:\YogurtModels')
+APP_DIR = Path(r'C:\VerbatimTest\app')
+MODELS = Path(r'C:\VerbatimModels')
 PROFILE = Path(os.environ['APPDATA']) / 'Yogurt'
 DEFAULT_APP_DIR = Path(os.environ['LOCALAPPDATA']) / 'Programs' / 'Yogurt'
 UNINSTALL = r'Software\Microsoft\Windows\CurrentVersion\Uninstall'
@@ -125,7 +125,7 @@ def run_app_and_read_models_dir() -> str | None:
     log = PROFILE / 'logs' / 'main.log'
     before = log.read_text(encoding='utf-8', errors='replace') if log.exists() else ''
     exe = next(p for p in (APP_DIR / 'Yogurt.exe', DEFAULT_APP_DIR / 'Yogurt.exe') if p.exists())
-    env = {**os.environ, 'YOGURT_FAKE': '1'}
+    env = {**os.environ, 'VERBATIM_FAKE': '1'}
     proc = subprocess.Popen([str(exe)], env=env)
     try:
         def found():

@@ -17,11 +17,11 @@ vi.mock('node:child_process', () => ({ execFile: (_cmd: string, _args: string[],
 } }))
 const { createNotificationPermission, notificationIdentity } = await import('../src/main/notificationPermission')
 const local = 'designated => identifier "so.yogurt.app" and certificate leaf = H"1111111111111111111111111111111111111111"'
-const review = local.replace('so.yogurt.app', 'local.yogurt.native-review')
+const review = local.replace('so.yogurt.app', 'local.verbatim.native-review')
 const otherSigner = local.replace(/1/g, '2')
 const dirs: string[] = []
 function rig() {
-  const dir = mkdtempSync(join(tmpdir(), 'yogurt-notification-test-')); dirs.push(dir)
+  const dir = mkdtempSync(join(tmpdir(), 'verbatim-notification-test-')); dirs.push(dir)
   const path = join(dir, 'settings.json')
   native.requirement = `Executable=/build/Yogurt.app/Contents/MacOS/Yogurt\n${local}\n`
   return { path, permission: createNotificationPermission(path) }

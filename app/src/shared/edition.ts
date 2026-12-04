@@ -1,6 +1,6 @@
 /**
  * Which build this is: upstream Yogurt, or the clinical edition for the psychiatry department
- * (specs/001-offline-lockdown). Set at build time from YOGURT_EDITION (electron.vite.config.ts `define`), so the
+ * (specs/001-offline-lockdown). Set at build time from VERBATIM_EDITION (electron.vite.config.ts `define`), so the
  * clinical bundle leaves out every outward-facing module instead of only switching it off.
  * Plain Node and tests that don't define the constants get the upstream edition.
  */
@@ -50,13 +50,6 @@ export const FEATURES: FeatureSet = featuresFor(EDITION)
 
 /** The profile folder's name: the clinical edition never reads or writes an upstream Yogurt profile */
 export const dataFolderName = (edition: Edition): string => (edition === 'clinical' ? 'Verbatim' : 'Yogurt')
-/**
- * A helper program or library as the installed app ships it (resources/bin). The clinical edition's installer renames
- * the `yogurt-*` helpers to `verbatim-*` (scripts/after-pack.cjs), so Task Manager, Activity Monitor and `ps` show
- * Verbatim's names; a checkout keeps the source names, so only the packaged path asks for this.
- */
-export const shippedName = (file: string, edition: Edition = EDITION): string =>
-  edition === 'clinical' ? file.replace(/^(lib)?yogurt-/, '$1verbatim-') : file
 /** The database file in the profile folder */
 export const dbFileName = (edition: Edition = EDITION): string => (edition === 'clinical' ? 'verbatim.db' : 'yogurt.db')
 /** The app's name and Windows app id per edition: the clinical edition is Verbatim */

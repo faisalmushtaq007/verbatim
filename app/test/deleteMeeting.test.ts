@@ -17,7 +17,7 @@ const stores: Store[] = []
 afterEach(() => { vi.useRealTimers(); stores.splice(0).forEach((s) => s.close()); dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })) })
 
 function setup() {
-  const root = mkdtempSync(join(tmpdir(), 'yogurt-delete-'))
+  const root = mkdtempSync(join(tmpdir(), 'verbatim-delete-'))
   dirs.push(root)
   const store = openStore(join(root, 'yogurt.db'))
   stores.push(store)

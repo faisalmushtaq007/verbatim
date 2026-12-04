@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks the built yogurt-diarize before it ships (feature 007): it starts, it groups the two-reader fixture into two
+// Checks the built verbatim-diarize before it ships (feature 007): it starts, it groups the two-reader fixture into two
 // voices, and it makes an embedding of the catalog's size. The voice models come from the catalog (same pinned URLs
 // and SHA-256 the app downloads), cached in native/.diarize-build/models; a build-time download only.
 import { spawnSync } from 'node:child_process'
@@ -11,10 +11,10 @@ import { fileURLToPath } from 'node:url'
 const app = join(dirname(fileURLToPath(import.meta.url)), '..')
 const catalog = JSON.parse(readFileSync(join(app, '..', 'catalog', 'catalog.json'), 'utf8'))
 const d = catalog.diarization
-const helper = join(app, 'resources', 'bin', process.platform === 'win32' ? 'yogurt-diarize.exe' : 'yogurt-diarize')
+const helper = join(app, 'resources', 'bin', process.platform === 'win32' ? 'verbatim-diarize.exe' : 'verbatim-diarize')
 const models = join(app, 'native', '.diarize-build', 'models')
 const fixture = join(app, 'test', 'fixtures', 'diarize', 'two-voices.wav')
-const fail = (msg) => { console.error(`yogurt-diarize smoke test: ${msg}`); process.exit(1) }
+const fail = (msg) => { console.error(`verbatim-diarize smoke test: ${msg}`); process.exit(1) }
 const sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex')
 
 async function model(m) {
@@ -32,7 +32,7 @@ async function model(m) {
   return file
 }
 
-/** 16-bit PCM wav → float32 samples, as `yogurt-audio decode` hands the helper */
+/** 16-bit PCM wav → float32 samples, as `verbatim-audio decode` hands the helper */
 function pcm(wav) {
   const b = readFileSync(wav)
   const data = b.indexOf('data', 12)
@@ -44,7 +44,7 @@ function pcm(wav) {
 const lines = (stdout) => stdout.split('\n').filter(Boolean).map((l) => JSON.parse(l))
 
 const version = spawnSync(helper, ['--version'], { encoding: 'utf8' })
-if (version.status !== 0 || !/^yogurt-diarize 1 sherpa-onnx /.test(version.stdout)) fail(`--version: ${version.stderr || version.stdout}`)
+if (version.status !== 0 || !/^verbatim-diarize 1 sherpa-onnx /.test(version.stdout)) fail(`--version: ${version.stderr || version.stdout}`)
 console.log(version.stdout.trim())
 
 const seg = await model(d.segmentation), emb = await model(d.embedding)
@@ -69,4 +69,4 @@ console.log(`embed: ${e.dims} dims, ${e.speechMs} ms speech, snr ${e.snr} dB`)
 
 const short = spawnSync(helper, ['embed', '--embedding', emb], { input: Buffer.alloc(4000), encoding: 'utf8' })
 if (short.status !== 4) fail(`under a second of audio should exit 4, exited ${short.status}`)
-console.log('yogurt-diarize smoke test passed')
+console.log('verbatim-diarize smoke test passed')

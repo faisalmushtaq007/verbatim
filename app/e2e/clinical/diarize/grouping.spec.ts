@@ -41,7 +41,7 @@ test('an imported recording is grouped by voice: Speaker headers, and a line spl
     await expect(page.locator('[data-testid="voice-header"][data-voice="1"]').first()).toContainText('Speaker 1')
     await expect(page.locator('[data-testid="voice-header"][data-voice="2"]').first()).toContainText('Speaker 2')
     // the first line crossed the voice change at 3 s: it is now two lines, one per voice, text kept in order
-    const status = await page.evaluate((id) => (window as unknown as { yogurt: { voices: { status(id: string): Promise<unknown> } } }).yogurt.voices.status(id), id)
+    const status = await page.evaluate((id) => (window as unknown as { verbatim: { voices: { status(id: string): Promise<unknown> } } }).verbatim.voices.status(id), id)
     expect(status).toMatchObject({ state: 'done', voices: 2 })
     await expect(page.getByTestId('voices-progress')).toHaveCount(0)
     // US3: before anyone labels anything, each voice gets a suggested role from what it said; Confirm all confirms them
@@ -103,7 +103,7 @@ test('telehealth: no voice grouping, the microphone and the call keep their labe
     await expect(page.locator('[data-testid="role-badge"][data-status="mic"]').first()).toBeVisible({ timeout: 60_000 })
     await expect(page.getByTestId('voice-header')).toHaveCount(0)
     await expect(page.getByTestId('voices-progress')).toHaveCount(0)
-    expect(await page.evaluate((id) => (window as unknown as { yogurt: { voices: { status(id: string): Promise<unknown> } } }).yogurt.voices.status(id), id)).toBeNull()
+    expect(await page.evaluate((id) => (window as unknown as { verbatim: { voices: { status(id: string): Promise<unknown> } } }).verbatim.voices.status(id), id)).toBeNull()
     expect(await app.evaluate(() => (globalThis as unknown as { __fake__: { diarize: { runs(): number } } }).__fake__.diarize.runs())).toBe(0)
   } finally { await app.close() }
 })

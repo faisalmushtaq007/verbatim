@@ -13,7 +13,7 @@ import { cleanAnswer, streamCleaner } from '../src/engine/control'
 const dirs: string[] = []
 const stores: Store[] = []
 function fresh(): Store {
-  const d = mkdtempSync(join(tmpdir(), 'yogurt-chat-'))
+  const d = mkdtempSync(join(tmpdir(), 'verbatim-chat-'))
   dirs.push(d)
   const s = openStore(join(d, 'yogurt.db'))
   stores.push(s)

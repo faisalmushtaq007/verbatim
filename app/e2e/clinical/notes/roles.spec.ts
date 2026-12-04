@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fake, launch, recordConsent, windowOf, zoom } from '../harness'
 
 const main = join(import.meta.dirname, '../../../out/main/index.js')
-type Api = { yogurt: { notes: { get(id: string): Promise<{ enhanced: string | null } | undefined>; writeAgain(id: string): Promise<void> } } }
+type Api = { verbatim: { notes: { get(id: string): Promise<{ enhanced: string | null } | undefined>; writeAgain(id: string): Promise<void> } } }
 
 test('relabelling a speaker and writing again changes who the draft says reported it', async () => {
   test.setTimeout(180_000)
@@ -20,11 +20,11 @@ test('relabelling a speaker and writing again changes who the draft says reporte
   // dispatched: the stop button's pulse never settles in a window that is not shown, so it is never "stable"
   await page.getByTestId('note-stop').dispatchEvent('click')
   const id = readdirSync(join(userData, 'meetings'))[0]
-  const enhanced = (p: typeof page) => p.evaluate((id) => (window as unknown as Api).yogurt.notes.get(id), id).then((n) => n?.enhanced ?? '')
+  const enhanced = (p: typeof page) => p.evaluate((id) => (window as unknown as Api).verbatim.notes.get(id), id).then((n) => n?.enhanced ?? '')
   await expect.poll(() => enhanced(page), { timeout: 60_000 }).toContain('Patient reports feeling low')
   await app.close()
 
-  const again = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const again = await electron.launch({ args: [main], env: { ...process.env, VERBATIM_FAKE: '1', VERBATIM_USER_DATA: userData } })
   try {
     const p = await again.firstWindow()
     await expect(p.getByTestId('home')).toBeVisible()
@@ -42,7 +42,7 @@ test('relabelling a speaker and writing again changes who the draft says reporte
     await expect(p.locator('[data-testid="role-badge"][data-role="carer"][data-status="confirmed"]').first()).toBeVisible()
     await expect(p.locator('[data-testid="role-badge"][data-role="patient"]')).toHaveCount(0)
 
-    await p.evaluate((id) => (window as unknown as Api).yogurt.notes.writeAgain(id), id)
+    await p.evaluate((id) => (window as unknown as Api).verbatim.notes.writeAgain(id), id)
     await expect.poll(() => enhanced(p), { timeout: 60_000 }).toContain('Carer reports feeling low')
     expect(await enhanced(p)).not.toContain('Patient reports feeling low')
 

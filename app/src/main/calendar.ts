@@ -7,7 +7,6 @@ import type { Person } from './store'
 import type { Settings } from './settings'
 import { noteOwnEmail } from './vocab'
 import { normalizedEmail } from '../shared/people'
-import { shippedName } from '../shared/edition'
 
 /** One meeting on the calendar, times in ms */
 export type CalEvent = { id: string; title: string; start: number; end: number; attendees: Person[]; url: string | null; calendar?: CalendarSource; aliases?: string[]; ownEmail?: string | null; declined?: boolean }
@@ -17,20 +16,20 @@ export const matchesEvent = (event: CalEvent, id: string | null): boolean => !!i
 /** error: the Mac helper failed, so Yogurt can't tell (not the same as access turned off). unsupported: no calendar on this computer (Windows, Linux) */
 export type CalendarStatus = 'granted' | 'denied' | 'notDetermined' | 'error' | 'unsupported'
 
-/** yogurt-mac: JSON out, or a readable error */
+/** verbatim-mac: JSON out, or a readable error */
 export type Helper = (args: string[]) => Promise<unknown>
 
 export function helperPath(): string {
   const file = helperFile('system', process.platform)
   const candidates = [
-    process.resourcesPath && join(process.resourcesPath, 'bin', shippedName(file)),
+    process.resourcesPath && join(process.resourcesPath, 'bin', file),
     join(__dirname, '../../resources/bin', file),
     join(__dirname, '../../../resources/bin', file),
   ].filter((x): x is string => !!x)
   return candidates.find((c) => existsSync(c)) ?? candidates.at(-1)!
 }
 
-/** Runs yogurt-mac and keeps track of the ones still going, so quitting can end them (a question nobody answered waits) */
+/** Runs verbatim-mac and keeps track of the ones still going, so quitting can end them (a question nobody answered waits) */
 export function createHelperRunner(path: () => string) {
   const running = new Set<ChildProcess>()
   const run: Helper = (args) => new Promise((resolve, reject) => {
@@ -49,7 +48,7 @@ export function createHelperRunner(path: () => string) {
 }
 const real = createHelperRunner(helperPath)
 const realHelper: Helper = real.run
-/** quitting: no yogurt-mac outlives Yogurt */
+/** quitting: no verbatim-mac outlives Yogurt */
 export const killAllHelpers = () => real.killAll()
 
 let helper: Helper = realHelper

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fake, recordConsent, windowOf, zoom } from '../harness'
 import { confirmPolicy, fresh, setName, status, throughModels } from './steps'
 
-type Api = { yogurt: { signOff: { sign(id: string): Promise<{ by: string } | null> } } }
+type Api = { verbatim: { signOff: { sign(id: string): Promise<{ by: string } | null> } } }
 
 test('the steps run in order, setup finishes on Home, and sign-off uses the clinician name', async () => {
   test.setTimeout(180_000)
@@ -30,7 +30,7 @@ test('the steps run in order, setup finishes on Home, and sign-off uses the clin
     await expect(page.getByTestId('transcript-line').first()).toBeVisible({ timeout: 30_000 })
     await page.getByTestId('note-stop').dispatchEvent('click')
     const id = readdirSync(join(userData, 'meetings'))[0]
-    await expect.poll(() => page.evaluate((id) => (window as unknown as Api).yogurt.signOff.sign(id).then((s) => s?.by ?? ''), id), { timeout: 30_000 }).toBe('Dr Jane Citizen')
+    await expect.poll(() => page.evaluate((id) => (window as unknown as Api).verbatim.signOff.sign(id).then((s) => s?.by ?? ''), id), { timeout: 30_000 }).toBe('Dr Jane Citizen')
   } finally { await app.close() }
 })
 

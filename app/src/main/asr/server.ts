@@ -6,7 +6,6 @@ import { availableParallelism } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { helperFile } from '../../shared/platform'
 import { requestTimeoutMs } from './transcribe'
-import { shippedName } from '../../shared/edition'
 
 /**
  * whisper-server (whisper.cpp, built by scripts/native.sh) on 127.0.0.1 with a random port.
@@ -15,7 +14,7 @@ import { shippedName } from '../../shared/edition'
 export function whisperServerPath(): string {
   const file = helperFile('whisper', process.platform)
   const candidates = [
-    process.resourcesPath && join(process.resourcesPath, 'bin', shippedName(file)),
+    process.resourcesPath && join(process.resourcesPath, 'bin', file),
     join(__dirname, '../../resources/bin', file),
     join(__dirname, '../../../resources/bin', file),
     join(__dirname, '../../../../resources/bin', file),
@@ -52,7 +51,7 @@ const windowsName = (pid: number): string | null =>
 export function parakeetServerPath(): string {
   const file = helperFile('parakeet', process.platform)
   const candidates = [
-    process.resourcesPath && join(process.resourcesPath, 'bin', shippedName(file)),
+    process.resourcesPath && join(process.resourcesPath, 'bin', file),
     join(__dirname, '../../resources/bin', file),
     join(__dirname, '../../../resources/bin', file),
     join(__dirname, '../../../../resources/bin', file),

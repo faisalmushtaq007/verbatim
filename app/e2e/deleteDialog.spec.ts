@@ -7,7 +7,7 @@ import { join } from 'node:path'
 
 test('delete is centered over the whole workspace, traps focus safely and restores its opener on cancellation', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-delete-dialog-')),
+    ...process.env, VERBATIM_FAKE: '1', VERBATIM_USER_DATA: mkdtempSync(join(tmpdir(), 'verbatim-delete-dialog-')),
   } })
   try {
     const page = await app.firstWindow()
@@ -15,7 +15,7 @@ test('delete is centered over the whole workspace, traps focus safely and restor
     await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings: (n: number) => unknown } }).__fake__.manyMeetings(1))
     await page.reload()
     // Delete forever lives in the Trash: every meeting goes there first
-    await page.evaluate(async () => { for (const c of await window.yogurt.meetings.cards({ limit: 10 })) await window.yogurt.meetings.trash(c.id) })
+    await page.evaluate(async () => { for (const c of await window.verbatim.meetings.cards({ limit: 10 })) await window.verbatim.meetings.trash(c.id) })
     await openFromCorner(page, 'nav-trash')
     const opener = page.getByTestId('trash-delete')
     const modal = page.getByTestId('delete-confirm')

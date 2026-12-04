@@ -101,12 +101,12 @@ importers:
       '@types/yazl':
         specifier: 3.3.1
         version: 3.3.1
+      '@verbatim/picker':
+        specifier: workspace:^
+        version: link:../packages/picker
       '@vitejs/plugin-react':
         specifier: 6.1.2
         version: 6.1.2(vite@8.3.4(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
-      '@yogurt/picker':
-        specifier: workspace:^
-        version: link:../packages/picker
       electron:
         specifier: 44.9.1
         version: 44.9.1

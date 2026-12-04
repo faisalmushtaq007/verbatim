@@ -21,9 +21,9 @@ export function useVoices(meetingId: string, enabled: boolean): Status | null {
   useEffect(() => {
     if (!enabled) return
     let live = true
-    const read = () => { void window.yogurt.voices.status(meetingId).then((s) => { if (live) setStatus(s) }) }
+    const read = () => { void window.verbatim.voices.status(meetingId).then((s) => { if (live) setStatus(s) }) }
     read()
-    const off = window.yogurt.voices.onChanged((e) => {
+    const off = window.verbatim.voices.onChanged((e) => {
       if (e.meetingId !== meetingId) return
       // progress comes often: shown at once; the rest (reason, voices) read when it settles
       setStatus((s) => ({ ...(s ?? { canGroup: false }), state: e.state, progress: e.progress }))
@@ -36,7 +36,7 @@ export function useVoices(meetingId: string, enabled: boolean): Status | null {
 
 /** "Group voices" (FR-009a): shown only when it would start (a recording kept, the models in, nothing running) */
 function GroupVoices({ meetingId, again }: { meetingId: string; again: boolean }) {
-  return <button type="button" data-testid="voices-group" className="ghost-btn" onClick={() => void window.yogurt.voices.group(meetingId)}>{again ? 'Group voices again' : 'Group voices'}</button>
+  return <button type="button" data-testid="voices-group" className="ghost-btn" onClick={() => void window.verbatim.voices.group(meetingId)}>{again ? 'Group voices again' : 'Group voices'}</button>
 }
 
 export function VoicesStatus({ meetingId, status }: { meetingId: string; status: Status | null }) {
@@ -46,7 +46,7 @@ export function VoicesStatus({ meetingId, status }: { meetingId: string; status:
     return <div data-testid="voices-progress" role="status" className="voices-progress flex w-full items-center gap-3 rounded-lg border border-line px-3 py-2 text-xs">
       <span>{status.state === 'waiting' ? 'Waiting to tell voices apart…' : 'Telling voices apart…'}</span>
       <progress max={100} value={status.progress} aria-label="Voice grouping" className="flex-1" />
-      <button type="button" className="ghost-btn" onClick={() => void window.yogurt.voices.cancel(meetingId)}>Cancel</button>
+      <button type="button" className="ghost-btn" onClick={() => void window.verbatim.voices.cancel(meetingId)}>Cancel</button>
     </div>
   }
   if (status.state === 'waiting' || status.state === 'failed' || status.state === 'unavailable' || status.state === 'cancelled') {

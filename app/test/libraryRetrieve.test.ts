@@ -26,7 +26,7 @@ const meaning = (t: string) => /pric|cost|dollar|money|cheap|expensive/i.test(t.
   : /launch|live|release|ship/i.test(t.replace(/^.*\| (?:query|text): /, '')) ? [0, 1, 0] : [0, 0, 1]
 
 async function rig(o: { embeds?: boolean } = {}) {
-  const d = mkdtempSync(join(tmpdir(), 'yogurt-retrieve-'))
+  const d = mkdtempSync(join(tmpdir(), 'verbatim-retrieve-'))
   dirs.push(d)
   const store = openStore(join(d, 'yogurt.db'))
   stores.push(store)
@@ -152,7 +152,7 @@ describe('gathering across meetings', () => {
 
 describe('speed', () => {
   it('a library of a thousand meeting hours is searched in under 200 ms', async () => {
-    const d = mkdtempSync(join(tmpdir(), 'yogurt-retrieve-'))
+    const d = mkdtempSync(join(tmpdir(), 'verbatim-retrieve-'))
     dirs.push(d)
     const store = openStore(join(d, 'yogurt.db'))
     stores.push(store)

@@ -23,7 +23,7 @@ test('a recorded consultation leaves nothing readable on disk', async () => {
   await expect(page.getByTestId('transcript-line').filter({ hasText: 'The site goes live on Tuesday' })).toBeVisible({ timeout: 30_000 })
   await app.close() // quitting stops the recording
   // the next start encrypts any audio the quit left behind
-  const again = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const again = await electron.launch({ args: [main], env: { ...process.env, VERBATIM_FAKE: '1', VERBATIM_USER_DATA: userData } })
   await expect((await again.firstWindow()).getByTestId('home')).toBeVisible()
   await new Promise((r) => setTimeout(r, 3000))
   await again.close()

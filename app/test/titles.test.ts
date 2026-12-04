@@ -63,7 +63,7 @@ describe('where a title came from', () => {
     expect(store.meeting(m.id)).toMatchObject({ title: 'Pricing with Dana', titleSource: 'auto' })
   })
   it("a database from before titles had a source gets one: generic titles generic (even an event's), other events calendar, the rest theirs", () => {
-    const d = mkdtempSync(join(tmpdir(), 'yogurt-titles-')); dirs.push(d)
+    const d = mkdtempSync(join(tmpdir(), 'verbatim-titles-')); dirs.push(d)
     const file = join(d, 'yogurt.db')
     const old = new DatabaseSync(file)
     old.exec(`CREATE TABLE meetings (id TEXT PRIMARY KEY, title TEXT NOT NULL, started_at INTEGER NOT NULL, ended_at INTEGER, event_id TEXT, app TEXT, attendees TEXT NOT NULL DEFAULT '[]', state TEXT NOT NULL, language TEXT);

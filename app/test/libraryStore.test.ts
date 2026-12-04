@@ -8,7 +8,7 @@ import { Library, libraryTables } from '../src/main/library/store'
 const dirs: string[] = []
 const stores: Store[] = []
 function fresh() {
-  const d = mkdtempSync(join(tmpdir(), 'yogurt-library-'))
+  const d = mkdtempSync(join(tmpdir(), 'verbatim-library-'))
   dirs.push(d)
   const s = openStore(join(d, 'yogurt.db'))
   stores.push(s)

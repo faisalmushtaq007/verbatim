@@ -2,7 +2,7 @@
 // notes model through the same path as the app (letterPrompt → model → checkLetter), then scored:
 //   SC-001 no added judgement · SC-002 every sentence sourced or flagged · SC-003 addressee as typed, no identifiers
 //   · SC-006 every Impression/Plan statement present · seconds per letter. Results in eval/results/<date>/letters/.
-// Skipped unless YOGURT_EVAL_MODEL is set (scripts/eval-notes.mjs --model); YOGURT_EVAL_RESCORE scores saved answers.
+// Skipped unless VERBATIM_EVAL_MODEL is set (scripts/eval-notes.mjs --model); VERBATIM_EVAL_RESCORE scores saved answers.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -11,8 +11,8 @@ import { LETTER_TOKENS, letterPrompt } from '../../src/main/letters/letterPrompt
 import { realModel } from '../notes/realModel'
 import { letterContext, scoreLetter, type LetterCase } from './evalScore'
 
-const modelPath = process.env.YOGURT_EVAL_MODEL
-const rescore = process.env.YOGURT_EVAL_RESCORE
+const modelPath = process.env.VERBATIM_EVAL_MODEL
+const rescore = process.env.VERBATIM_EVAL_RESCORE
 const dir = join(__dirname, '../../eval/letters')
 
 describe.skipIf(!modelPath && !(rescore && existsSync(join(rescore, 'letters'))))('letters with the real notes model (eval:notes)', () => {

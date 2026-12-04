@@ -20,9 +20,9 @@ export function parakeetCovers(language: string | null | undefined): boolean {
   return NAMES.has(l) || Object.hasOwn(PARAKEET_LANGUAGES, l.split(/[-_]/)[0])
 }
 
-/** YOGURT_ASR=whisper, or "asr": "whisper" in settings.json: Parakeet is never used, as before it existed */
+/** VERBATIM_ASR=whisper, or "asr": "whisper" in settings.json: Parakeet is never used, as before it existed */
 export function asrKillSwitch(env: Record<string, string | undefined>, settings: { asr?: unknown } = {}): string | null {
-  if (env.YOGURT_ASR?.trim().toLowerCase() === 'whisper') return 'YOGURT_ASR=whisper'
+  if (env.VERBATIM_ASR?.trim().toLowerCase() === 'whisper') return 'VERBATIM_ASR=whisper'
   if (typeof settings.asr === 'string' && settings.asr.trim().toLowerCase() === 'whisper') return '"asr": "whisper" in settings.json'
   return null
 }

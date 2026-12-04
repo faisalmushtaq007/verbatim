@@ -1,23 +1,23 @@
 #!/bin/sh
-# Builds the Mac helpers (Apple Silicon) into resources/bin: yogurt-mac (calendar, mic apps, names from calls),
-# yogurt-audio (recording), yogurt-mcp (AI apps reading meetings), and whisper-server and parakeet-server (speech to text,
+# Builds the Mac helpers (Apple Silicon) into resources/bin: verbatim-mac (calendar, mic apps, names from calls),
+# verbatim-audio (recording), yogurt-mcp (AI apps reading meetings), and whisper-server and parakeet-server (speech to text,
 # built from a pinned whisper.cpp).
 # Skipped off a Mac, or when a helper is newer than its source.
 set -e
 [ "$(uname)" = "Darwin" ] || exit 0
 cd "$(dirname "$0")/.."
 mkdir -p resources/bin
-for name in yogurt-mac yogurt-audio yogurt-mcp; do
+for name in verbatim-mac verbatim-audio yogurt-mcp; do
   src=native/$name/main.swift
   plist=native/$name/Info.plist
   out=resources/bin/$name
   # a clinical build always rebuilds: a cached upstream helper would still carry Apple's speech model download
-  if [ "${YOGURT_EDITION:-}" != clinical ] && [ -f "$out" ] && [ "$out" -nt "$src" ] && [ "$out" -nt "$plist" ]; then continue; fi
+  if [ "${VERBATIM_EDITION:-}" != clinical ] && [ -f "$out" ] && [ "$out" -nt "$src" ] && [ "$out" -nt "$plist" ]; then continue; fi
   # the plist is embedded so the system's Calendar, Microphone and audio recording prompts have Yogurt's words.
   # 14.4: Core Audio process taps arrived in 14.2, their permission prompt in 14.4
-  # the clinical edition (YOGURT_EDITION=clinical) leaves Apple's speech model download out of the helper
+  # the clinical edition (VERBATIM_EDITION=clinical) leaves Apple's speech model download out of the helper
   edition_flags=()
-  if [ "${YOGURT_EDITION:-}" = clinical ]; then edition_flags=(-D CLINICAL_EDITION); fi
+  if [ "${VERBATIM_EDITION:-}" = clinical ]; then edition_flags=(-D CLINICAL_EDITION); fi
   xcrun swiftc -O "${edition_flags[@]+"${edition_flags[@]}"}" -target arm64-apple-macos14.4 "$src" -o "$out" -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker "$plist"
   echo "built $out"
 done
@@ -67,6 +67,6 @@ if [ ! -f "$vad" ] || [ "$(shasum -a 256 "$vad" | cut -d' ' -f1)" != "$VAD_SHA25
   echo "fetched $vad"
 fi
 
-# voice grouping (feature 007): yogurt-diarize and its sherpa-onnx / ONNX Runtime libraries, checked against pinned
-# SHA-256s, then its smoke test. YOGURT_NO_DIARIZE=1 skips it.
+# voice grouping (feature 007): verbatim-diarize and its sherpa-onnx / ONNX Runtime libraries, checked against pinned
+# SHA-256s, then its smoke test. VERBATIM_NO_DIARIZE=1 skips it.
 node scripts/diarize-build.mjs

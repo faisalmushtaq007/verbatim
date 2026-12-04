@@ -1,7 +1,7 @@
 # Clinical edition stubs
 
 `electron.vite.config.ts` swaps each upstream module below for the stub of the same exports when
-`YOGURT_EDITION=clinical` (specs/001-offline-lockdown, FR-002: absent, not just disabled). Upstream code stays
+`VERBATIM_EDITION=clinical` (specs/001-offline-lockdown, FR-002: absent, not just disabled). Upstream code stays
 untouched. Each stub keeps its module's export types (`typeof import(...)`), so `pnpm typecheck` catches drift.
 
 | Upstream module | Stub | Why it is outward-facing |

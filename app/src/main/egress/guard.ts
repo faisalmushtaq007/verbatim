@@ -42,7 +42,7 @@ export const withDownloadPermit = <T>(fn: () => T): T => permit.run(true, fn)
 export const inDownloadPermit = (): boolean => permit.getStore() === true
 
 /** sent by allowlistedFetch on Chromium's network (net.fetch) so the session can tell a download from anything else */
-export const PERMIT_HEADER = 'x-yogurt-download-permit'
+export const PERMIT_HEADER = 'x-verbatim-download-permit'
 const token = randomBytes(16).toString('hex')
 /** the header value; only handed out inside a download permit */
 export function permitHeaderValue(): string {

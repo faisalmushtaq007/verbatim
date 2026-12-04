@@ -11,7 +11,7 @@ import { isFake } from './paths'
 import { t, onLanguage } from '../shared/i18n'
 import { widgetLayout, widgetDragLayout, widgetRestLayout, widgetSizedPill, widgetContains, type WidgetSurface, type WidgetLayout } from '../shared/widgetMorph'
 
-const BACKGROUND = process.env.YOGURT_BACKGROUND === '1'
+const BACKGROUND = process.env.VERBATIM_BACKGROUND === '1'
 const FIRST_W = 127, FIRST_H = 42
 
 /** Remembered while Yogurt runs, including the next meeting and temporary warning cards. */

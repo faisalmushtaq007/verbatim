@@ -1,7 +1,7 @@
 /**
  * The clinician's own voice (feature 007 US5, FR-011a–d, research R7). Optional: after an explanation and an explicit
  * agreement, the clinician reads three short passages; each is recorded into memory, turned into a speaker embedding
- * by yogurt-diarize, checked, and wiped. Their normalised mean is the voiceprint: one per profile, encrypted with the
+ * by verbatim-diarize, checked, and wiped. Their normalised mean is the voiceprint: one per profile, encrypted with the
  * profile data key (never in plaintext on disk), outside the database and the meetings folder so no export, letter or
  * copy can carry it. Deleting it overwrites the file and removes it. A voiceprint made with another embedding model is
  * stale: never used, and the clinician is asked to enrol again.
@@ -103,7 +103,7 @@ export type EnrolDeps = {
   modelId(): string | null
   /** the microphone for `ms`, into memory only (the recorder's working folder is removed when it stops) */
   record(ms: number): Promise<Float32Array>
-  /** yogurt-diarize embed */
+  /** verbatim-diarize embed */
   embed(pcm: AsyncIterable<Float32Array>): Promise<Embedding>
   /** a consultation is recording now */
   busy(): boolean

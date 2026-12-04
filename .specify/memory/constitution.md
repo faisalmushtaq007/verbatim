@@ -1,5 +1,12 @@
 <!--
 Sync Impact Report
+- Version change: 3.0.0 → 3.1.0 (MINOR: naming rule added to Principle VII, 2026-12-04)
+  VII. Cross-Platform Fork, Close to Upstream: internal code names are Verbatim's (environment variables,
+     window API, workspace packages, native helpers); Yogurt's runtime contract and credits are kept.
+     Upstream merges need a rename pass (feature 011).
+- Templates: no change needed (plan, spec, tasks, checklist templates do not name either product)
+
+Previous amendment:
 - Version change: 2.0.0 → 3.0.0 (MAJOR: Principle V redefined)
 - Modified principles:
   V. Protected at Rest, Audited, Time-Limited: the "app lock after inactivity" rule is removed
@@ -128,6 +135,11 @@ common even as hallucinations fall, so both are measured.
 - Changes SHOULD be additive modules with small, well-marked touch points in upstream
   code so Yogurt fixes can be merged; diverging from upstream structure requires a
   documented reason.
+- Internal code names use Verbatim: `VERBATIM_*` environment variables, `window.verbatim`, `@verbatim/*`
+  packages and the `verbatim-*` native helpers. Kept as Yogurt, because installs, other apps or the licence
+  depend on them: the upstream edition's name and translations, `yogurt.db`, `so.yogurt.*` ids, the
+  `yogurt-mcp` relay, the phone pairing protocol and the `ios/` app, and the credit to Yogurt (MIT). Upstream
+  changes are merged with the same rename applied.
 - New native dependencies MUST build in the existing per-OS native pipeline and MUST NOT
   require Python or a separate runtime on the clinician's computer.
 
@@ -172,4 +184,4 @@ ASR and llama.cpp integration maintained for free.
   changes.
 - Runtime guidance for agents lives in `CLAUDE.md`.
 
-**Version**: 3.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01
+**Version**: 3.1.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-04

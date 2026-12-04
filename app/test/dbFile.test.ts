@@ -3,8 +3,6 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { profileDb } from '../src/main/dbFile'
-// @ts-expect-error plain script, no types
-import { renameClinicalHelpers } from '../scripts/after-pack.cjs'
 
 const dirs: string[] = []
 const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'verbatim-db-')); dirs.push(d); return d }
@@ -53,10 +51,3 @@ describe("the profile's database file", () => {
   })
 })
 
-it("the clinical installer's helpers take Verbatim's names (scripts/after-pack.cjs)", () => {
-  const bin = join(tmp(), 'bin')
-  mkdirSync(bin)
-  for (const n of ['yogurt-audio', 'yogurt-system.exe', 'yogurt-diarize', 'libyogurt-bigalloc.so', 'whisper-server', 'libwhisper.so']) writeFileSync(join(bin, n), '')
-  renameClinicalHelpers(bin)
-  expect(readdirSync(bin).sort()).toEqual(['libverbatim-bigalloc.so', 'libwhisper.so', 'verbatim-audio', 'verbatim-diarize', 'verbatim-system.exe', 'whisper-server'])
-})

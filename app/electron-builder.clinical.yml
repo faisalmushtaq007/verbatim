@@ -1,5 +1,5 @@
 # Clinical edition installers (specs/001-offline-lockdown, contracts/edition-build.md).
-# Build the bundle first with YOGURT_EDITION=clinical (pnpm build:clinical), then: pnpm dist:clinical.
+# Build the bundle first with VERBATIM_EDITION=clinical (pnpm build:clinical), then: pnpm dist:clinical.
 # Everything not set here comes from electron-builder.yml; lists set here replace the base ones.
 extends: ./electron-builder.yml
 # Verbatim: the clinical edition's name (constitution PRODUCT_NAME); its art is in build-clinical (scripts/clinical-icons.py)

@@ -54,7 +54,7 @@ shorten these). An audit log records actions with counts only, never content. Se
 
 ## Development
 
-This repository holds two editions of one app: **Verbatim**, the clinical edition (`YOGURT_EDITION=clinical`), and
+This repository holds two editions of one app: **Verbatim**, the clinical edition (`VERBATIM_EDITION=clinical`), and
 upstream Yogurt, which it is built from. The clinical edition leaves out every outward-facing feature at build time.
 
 ```sh

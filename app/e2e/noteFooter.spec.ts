@@ -6,7 +6,7 @@ import { join } from 'node:path'
 
 test('recording controls stay in the header and Ask lives in the footer with stable labels and usable targets at minimum size', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_BACKGROUND: '1', YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-header-')),
+    ...process.env, VERBATIM_BACKGROUND: '1', VERBATIM_FAKE: '1', VERBATIM_USER_DATA: mkdtempSync(join(tmpdir(), 'verbatim-header-')),
   } })
   try {
     const page = await app.firstWindow()

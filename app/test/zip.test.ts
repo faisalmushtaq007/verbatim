@@ -16,7 +16,7 @@ vi.mock('node:child_process', async (original) => {
 beforeEach(() => vi.resetAllMocks())
 
 const dirs: string[] = []
-const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'yogurt-zip-')); dirs.push(d); return d }
+const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'verbatim-zip-')); dirs.push(d); return d }
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })))
 
 /** every file under dir, as relative paths with / */

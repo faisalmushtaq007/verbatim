@@ -11,7 +11,7 @@ const dirs: string[] = []
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })))
 
 function rig(answer: (url: string) => Promise<string> | string) {
-  const dir = mkdtempSync(join(tmpdir(), 'yogurt-callinks-')); dirs.push(dir)
+  const dir = mkdtempSync(join(tmpdir(), 'verbatim-callinks-')); dirs.push(dir)
   const file = join(dir, 'settings.json')
   const fetched: string[] = []
   let clock = 1_000_000

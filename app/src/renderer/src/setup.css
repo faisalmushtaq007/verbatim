@@ -367,9 +367,9 @@
 .ob-settings-row+.ob-settings-row { border-top:1px solid var(--line); }
 .ob-settings-app { flex:1; }
 .ob-app-icon { display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:5px;background:var(--control); }
-.ob-app-yogurt { background:var(--primary); }
+.ob-app-verbatim { background:var(--primary); }
 .ob-app-name { flex:1;max-width:64px;height:6px;margin-inline-end:auto;border-radius:3px;background:var(--control); }
-.ob-settings-yogurt { animation:ob-row 3.6s ease infinite; }
+.ob-settings-verbatim { animation:ob-row 3.6s ease infinite; }
 .ob-settings-tools { display:flex;align-items:center;height:24px;padding-inline:7px;border-top:1px solid var(--line);color:var(--muted); }
 .ob-settings-minus { width:8px;height:1.5px;margin-inline-start:12px;border-radius:1px;background:currentColor; }
 .ob-switch { position:relative;flex:none;width:26px;height:15px;border-radius:8px;background:var(--control-pressed); }
@@ -415,14 +415,14 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ob-copy,.ob-stage-art { animation:motion-fade var(--dur-micro) var(--ease-out); }
-  .boot-band,.ob-lane,.ob-meeting-note,.ob-people li,.ob-prompt,.ob-rec-dot,.ob-settings-yogurt { animation:none; }
+  .boot-band,.ob-lane,.ob-meeting-note,.ob-people li,.ob-prompt,.ob-rec-dot,.ob-settings-verbatim { animation:none; }
   .ob-button,.ob-steps span,.ob-progress-fill { transition:none; }
   /* the end of each story, still */
   .ob-swap-from { animation:none;opacity:0; }
   .ob-swap-to { animation:none;opacity:1;filter:none; }
   .ob-switch-on { animation:none;background:var(--primary); }
   .ob-switch-on::after { animation:none;transform:translateX(var(--knob-travel));background:var(--primary-ink); }
-  .ob-settings-yogurt { background:var(--accent-soft); }
+  .ob-settings-verbatim { background:var(--accent-soft); }
 }
 
 .settings-calendars,.settings-import { overflow:hidden; }

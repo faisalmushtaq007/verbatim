@@ -21,7 +21,7 @@ vi.mock('node:fs/promises', async (original) => {
 const dirs: string[] = []
 const stores: Store[] = []
 beforeEach(() => vi.resetAllMocks())
-const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'yogurt-backup-')); dirs.push(d); return d }
+const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'verbatim-backup-')); dirs.push(d); return d }
 function fresh(): Store {
   const s = openStore(join(tmp(), 'yogurt.db'))
   stores.push(s)

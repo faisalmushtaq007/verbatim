@@ -8,7 +8,7 @@ describe('brand', () => {
   it('renames the product, not other words', () => {
     expect(rename("Yogurt couldn't finish saving", 'Verbatim')).toBe("Verbatim couldn't finish saving")
     expect(rename("Yogurt's notes model", 'Verbatim')).toBe("Verbatim's notes model")
-    expect(rename('Visit yogurt.so or set YOGURT_FAKE; Yogurt.app stays', 'Verbatim')).toBe('Visit yogurt.so or set YOGURT_FAKE; Yogurt.app stays')
+    expect(rename('Visit yogurt.so or set VERBATIM_FAKE; Yogurt.app stays', 'Verbatim')).toBe('Visit yogurt.so or set VERBATIM_FAKE; Yogurt.app stays')
     expect(rename('Turn it on in Yogurt.', 'Verbatim')).toBe('Turn it on in Verbatim.')
     expect(rename('Yogurt', 'Yogurt')).toBe('Yogurt')
   })

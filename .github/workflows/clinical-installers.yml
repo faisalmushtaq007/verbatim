@@ -19,7 +19,7 @@ env:
   VULKAN_SDK_SHA256_LINUX: 3bf0f762afb6c79bc6a9d9fb5998745ccff928800a29619b501ed9de7fd9789b
   VULKAN_SDK_SHA256_WINDOWS: bcf2d75aa9556889ab974858666e20b3655b6055a0db704ccb47279ff33b5bfe
   CARGO_TERM_COLOR: always
-  YOGURT_EDITION: clinical
+  VERBATIM_EDITION: clinical
 
 jobs:
   build:
@@ -124,7 +124,7 @@ jobs:
       - name: Model download hosts
         run: pnpm -C app check:download-hosts
       - name: Build (helpers, whisper-server, app) for the clinical edition
-        # YOGURT_EDITION=clinical (set above): the Mac helper is built without Apple's speech model download
+        # VERBATIM_EDITION=clinical (set above): the Mac helper is built without Apple's speech model download
         run: pnpm -C app build
       - name: Package (pilot, or a signed release when the secrets exist)
         env:
@@ -172,8 +172,8 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           bin="app/dist-clinical/${{ matrix.resources }}/bin"
-          test -x "$bin/yogurt-audio" && test -x "$bin/whisper-server" && test -x "$bin/parakeet-server"
-          if grep -q AssetInventory "$bin/yogurt-audio"; then echo "::error::yogurt-audio still downloads Apple's speech model"; exit 1; fi
+          test -x "$bin/verbatim-audio" && test -x "$bin/whisper-server" && test -x "$bin/parakeet-server"
+          if grep -q AssetInventory "$bin/verbatim-audio"; then echo "::error::verbatim-audio still downloads Apple's speech model"; exit 1; fi
           if ls "$bin" | grep -q '^yogurt-mcp'; then echo "::error::the AI apps relay must not ship"; exit 1; fi
       - name: Previous release's installer (for the upgrade check)
         id: previous

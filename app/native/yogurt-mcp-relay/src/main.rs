@@ -31,10 +31,10 @@ fn fail(s: &str) -> ! {
 }
 
 /// The profile folder, where Electron puts it (appData + "Yogurt"): %APPDATA%\Yogurt on Windows,
-/// $XDG_CONFIG_HOME/Yogurt or ~/.config/Yogurt on Linux. YOGURT_USER_DATA uses a separate one (tests).
+/// $XDG_CONFIG_HOME/Yogurt or ~/.config/Yogurt on Linux. VERBATIM_USER_DATA uses a separate one (tests).
 fn profile(windows: bool, var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
     let set = |k: &str| var(k).filter(|v| !v.is_empty());
-    if let Some(p) = set("YOGURT_USER_DATA") {
+    if let Some(p) = set("VERBATIM_USER_DATA") {
         return Some(p.into());
     }
     if windows {
@@ -253,7 +253,7 @@ use pipe::{connect, start};
 /// --started-by=ai-app also keeps it from watching for calls until the person opens it (#147)
 const START_ARGS: [&str; 2] = ["--hidden", "--started-by=ai-app"];
 
-/// Whether to start Yogurt: never when told not to (YOGURT_MCP_NO_LAUNCH), and not after the person quit it
+/// Whether to start Yogurt: never when told not to (VERBATIM_MCP_NO_LAUNCH), and not after the person quit it
 /// themselves, so an AI app can't bring back a Yogurt they closed (#147)
 fn may_start(profile: &Path, no_launch: bool) -> Result<bool, &'static str> {
     if no_launch {
@@ -275,7 +275,7 @@ fn main() {
     let windows = cfg!(windows);
     let profile = profile(windows, |k| env::var_os(k)).unwrap_or_else(|| fail(NOT_RUNNING));
     let mut conn = connect(&profile);
-    if conn.is_none() && may_start(&profile, env::var_os("YOGURT_MCP_NO_LAUNCH").is_some()).unwrap_or_else(|s| fail(s)) {
+    if conn.is_none() && may_start(&profile, env::var_os("VERBATIM_MCP_NO_LAUNCH").is_some()).unwrap_or_else(|s| fail(s)) {
         let recorded = std::fs::read_to_string(profile.join("mcp-launch")).ok();
         if let Some(target) = launch_target(windows, recorded, env::current_exe().ok()) {
             if start(&target) {
@@ -355,7 +355,7 @@ mod tests {
 
     #[test]
     fn a_separate_profile_wins() {
-        let e = env_of(&[("YOGURT_USER_DATA", "/tmp/p"), ("APPDATA", "C:/x"), ("HOME", "/h")]);
+        let e = env_of(&[("VERBATIM_USER_DATA", "/tmp/p"), ("APPDATA", "C:/x"), ("HOME", "/h")]);
         assert_eq!(profile(true, &e), Some(PathBuf::from("/tmp/p")));
         assert_eq!(profile(false, &e), Some(PathBuf::from("/tmp/p")));
     }
@@ -371,7 +371,7 @@ mod tests {
     }
 
     #[test]
-    fn yogurt_is_started_from_where_it_said() {
+    fn verbatim_is_started_from_where_it_said() {
         assert_eq!(launch_target(false, Some("/home/sam/Apps/Yogurt.AppImage\n".into()), None), Some(PathBuf::from("/home/sam/Apps/Yogurt.AppImage")));
         assert_eq!(launch_target(true, Some(r"D:\Yogurt\Yogurt.exe".into()), None), Some(PathBuf::from(r"D:\Yogurt\Yogurt.exe")));
         // Linux with nothing recorded: no idea where the AppImage is
@@ -388,14 +388,14 @@ mod tests {
     }
 
     #[test]
-    fn yogurt_is_told_an_ai_app_started_it() {
+    fn verbatim_is_told_an_ai_app_started_it() {
         let c = command(Path::new("Yogurt"));
         let args: Vec<_> = c.get_args().collect();
         assert_eq!(args, ["--hidden", "--started-by=ai-app"]);
     }
 
     #[test]
-    fn yogurt_is_not_started_after_the_person_quit_it() {
+    fn verbatim_is_not_started_after_the_person_quit_it() {
         let dir = env::temp_dir().join(format!("ym-quit-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let _ = std::fs::remove_file(dir.join(QUIT_MARKER));

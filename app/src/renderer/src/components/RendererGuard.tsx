@@ -31,10 +31,10 @@ export function RendererRecovery() {
 export function RendererFailureTest({ children }: { children: ReactNode }) {
   const [failed, setFailed] = useState(false)
   useEffect(() => {
-    if (!window.yogurt.fake) return
+    if (!window.verbatim.fake) return
     const fail = () => setFailed(true)
-    window.addEventListener('yogurt:renderer-fail', fail)
-    return () => window.removeEventListener('yogurt:renderer-fail', fail)
+    window.addEventListener('verbatim:renderer-fail', fail)
+    return () => window.removeEventListener('verbatim:renderer-fail', fail)
   }, [])
   if (failed) throw new Error('Renderer recovery test')
   return children

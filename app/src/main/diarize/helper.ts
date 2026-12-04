@@ -1,14 +1,13 @@
-// The app's side of yogurt-diarize (feature 007, contracts/diarize-helper.md): a one-shot child process that reads
+// The app's side of verbatim-diarize (feature 007, contracts/diarize-helper.md): a one-shot child process that reads
 // 16 kHz float32 audio on stdin and answers in JSON lines. Nothing it says is trusted until checked here.
 import { spawn as nodeSpawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { constants, cpus, setPriority as osSetPriority } from 'node:os'
 import { join } from 'node:path'
 import type { Readable, Writable } from 'node:stream'
-import type { CatalogDiarization } from '@yogurt/picker'
+import type { CatalogDiarization } from '@verbatim/picker'
 import { MAX_VOICES } from '../../shared/voices'
 import type { RunReason } from './tables'
-import { shippedName } from '../../shared/edition'
 
 export type Region = { startMs: number; endMs: number; voice: number; overlap: boolean; confidence: number }
 export type Centroid = { voice: number; vector: number[] }
@@ -26,9 +25,9 @@ type Proc = { stdin: Writable; stdout: Readable; stderr: Readable; pid?: number;
 export type SpawnLike = (cmd: string, args: string[]) => Proc
 
 export function diarizerPath(): string {
-  const file = process.platform === 'win32' ? 'yogurt-diarize.exe' : 'yogurt-diarize'
+  const file = process.platform === 'win32' ? 'verbatim-diarize.exe' : 'verbatim-diarize'
   const candidates = [
-    process.resourcesPath && join(process.resourcesPath, 'bin', shippedName(file)),
+    process.resourcesPath && join(process.resourcesPath, 'bin', file),
     join(__dirname, '../../resources/bin', file),
     join(__dirname, '../../../resources/bin', file),
   ].filter((x): x is string => !!x)
@@ -123,9 +122,9 @@ async function run(args: string[], o: RunOpts, onProgress?: (percent: number) =>
   try {
     const [{ code, spawnError }] = await Promise.all([exited, feed.catch((e) => { child.kill('SIGTERM'); throw e })])
     if (aborted) throw new DiarizeError('cancelled', 'cancelled')
-    if (spawnError) throw new DiarizeError('helper-failed', `yogurt-diarize did not start: ${spawnError.message}`)
+    if (spawnError) throw new DiarizeError('helper-failed', `verbatim-diarize did not start: ${spawnError.message}`)
     const r = parser.end()
-    if (code !== 0) throw new DiarizeError(reasonOf(code), `yogurt-diarize exited ${code}: ${stderr.trim()}`)
+    if (code !== 0) throw new DiarizeError(reasonOf(code), `verbatim-diarize exited ${code}: ${stderr.trim()}`)
     return r
   } finally { o.signal?.removeEventListener('abort', abort) }
 }
@@ -134,17 +133,17 @@ export async function runDiarize(o: RunOpts & { models: DiarModels; thresholds: 
   const args = ['diarize', '--segmentation', o.models.segmentation, '--embedding', o.models.embedding, '--threads', String(o.threads ?? defaultThreads()),
     '--cluster-threshold', String(o.thresholds.cluster), '--min-region-ms', String(o.thresholds.minRegionMs), '--max-voices', String(MAX_VOICES),
     ...(o.centroids ? ['--centroids'] : []),
-    // one voice split into several clusters is merged back (native/yogurt-diarize/merge.h); off without these
+    // one voice split into several clusters is merged back (native/verbatim-diarize/merge.h); off without these
     ...(o.thresholds.merge !== undefined ? ['--merge-threshold', String(o.thresholds.merge)] : []),
     ...(o.thresholds.fold !== undefined ? ['--fold-threshold', String(o.thresholds.fold), '--min-voice-ms', String(o.thresholds.minVoiceMs ?? 0)] : [])]
   const r = await run(args, o, o.onProgress)
-  if (!r.done) throw new DiarizeError('helper-failed', 'yogurt-diarize stopped without finishing')
+  if (!r.done) throw new DiarizeError('helper-failed', 'verbatim-diarize stopped without finishing')
   return { regions: r.regions.sort((a, b) => a.startMs - b.startMs), centroids: r.centroids, voices: r.done.voices, audioMs: r.done.audioMs, elapsedMs: r.done.elapsedMs }
 }
 
 /** one voice print of a passage (US5 enrolment); the caller checks speechMs and snr */
 export async function runEmbed(o: RunOpts & { embedding: string }): Promise<Embedding> {
   const r = await run(['embed', '--embedding', o.embedding, '--threads', String(o.threads ?? defaultThreads())], o)
-  if (!r.embedding) throw new DiarizeError('helper-failed', 'yogurt-diarize gave no embedding')
+  if (!r.embedding) throw new DiarizeError('helper-failed', 'verbatim-diarize gave no embedding')
   return r.embedding
 }

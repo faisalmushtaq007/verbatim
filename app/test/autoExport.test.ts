@@ -126,7 +126,7 @@ describe('createAutoExporter', () => {
 
   beforeEach(() => {
     store = openStore(':memory:')
-    root = mkdtempSync(join(tmpdir(), 'yogurt-auto-export-'))
+    root = mkdtempSync(join(tmpdir(), 'verbatim-auto-export-'))
     folder = join(root, 'Notes'); mkdirSync(folder)
     on = true; busy = new Set(); now = 0; statuses.length = 0
     vi.spyOn(console, 'error').mockImplementation(() => {})

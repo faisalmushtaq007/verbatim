@@ -17,7 +17,7 @@ afterEach(() => {
 })
 
 function rig(o: { embedPath?: string; recording?: () => boolean } = {}) {
-  const d = mkdtempSync(join(tmpdir(), 'yogurt-indexer-'))
+  const d = mkdtempSync(join(tmpdir(), 'verbatim-indexer-'))
   dirs.push(d)
   const store = openStore(join(d, 'yogurt.db'))
   stores.push(store)

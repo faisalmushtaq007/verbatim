@@ -17,7 +17,7 @@ export function SourceChips({ meetingId, surface, markdown, onJump }: { meetingI
   // markers change only when the draft is written again; reading them again on every draft change is cheap
   useEffect(() => {
     let live = true
-    const timer = setTimeout(() => { void window.yogurt.draft.sources(meetingId).then((list) => { if (live) setSources(new Map(list.map((s) => [s.marker, s]))) }) }, 150)
+    const timer = setTimeout(() => { void window.verbatim.draft.sources(meetingId).then((list) => { if (live) setSources(new Map(list.map((s) => [s.marker, s]))) }) }, 150)
     return () => { live = false; clearTimeout(timer) }
   }, [meetingId, markdown])
   const byRef = useRef(sources); byRef.current = sources
@@ -57,7 +57,7 @@ export function SourceChips({ meetingId, surface, markdown, onJump }: { meetingI
 /** clinical drafts (feature 003 US5): until sign-off the summary says it is a draft, and a copy is a reminder */
 export function UnreviewedBanner({ meetingId }: { meetingId: string }) {
   const [copied, setCopied] = useState(0)
-  useEffect(() => window.yogurt.share.onUnreviewedCopied((id) => { if (id === meetingId) setCopied((n) => n + 1) }), [meetingId])
+  useEffect(() => window.verbatim.share.onUnreviewedCopied((id) => { if (id === meetingId) setCopied((n) => n + 1) }), [meetingId])
   useEffect(() => {
     if (!copied) return
     const timer = setTimeout(() => setCopied(0), 6000)

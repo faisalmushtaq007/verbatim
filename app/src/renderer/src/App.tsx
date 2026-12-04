@@ -35,8 +35,8 @@ function useClinicalSetup(): SetupView | undefined {
   // eslint-disable-next-line react-hooks/rules-of-hooks
   useEffect(() => {
     let active = true
-    const stop = window.yogurt.firstRun.onState(v => setView(v))
-    void window.yogurt.firstRun.state().then(v => { if (active) setView(cur => cur ?? v) })
+    const stop = window.verbatim.firstRun.onState(v => setView(v))
+    void window.verbatim.firstRun.state().then(v => { if (active) setView(cur => cur ?? v) })
     return () => { active = false; stop() }
   }, [])
   return view
@@ -46,7 +46,7 @@ export function App() {
   const [setupFailed, setSetupFailed] = useState(false)
   const [setupAttempt, setSetupAttempt] = useState(0)
   const [recordingWait, setRecordingWait] = useState<boolean>()
-  useEffect(() => watchRecordingWait(window.yogurt.conversations, setRecordingWait), [])
+  useEffect(() => watchRecordingWait(window.verbatim.conversations, setRecordingWait), [])
   const [setup, setSetup] = useState<SetupState>()
   // where the app was told to go, e.g. /note/<id>
   const [route, setRouteNow] = useState('')
@@ -73,7 +73,7 @@ export function App() {
     routeRef.current = r
     setRouteNow(r)
   }
-  const rememberRoute = (r: string) => { echoes.current.push(r); window.yogurt.nav.go(r) }
+  const rememberRoute = (r: string) => { echoes.current.push(r); window.verbatim.nav.go(r) }
   const go = (r: string, agendaDate?: number) => { setRoute(r, agendaDate); rememberRoute(r) }
   const back = () => {
     const prev = history.current.pop() ?? (isSettingsRoute(routeRef.current) ? '' : undefined)
@@ -96,20 +96,20 @@ export function App() {
   useEffect(() => {
     // a go-to that arrives while the first ask is on its way wins over the older answer
     let told = false
-    const off = window.yogurt.nav.onGo((r, resume) => {
+    const off = window.verbatim.nav.onGo((r, resume) => {
       told = true
       // Main echoes our moves for persistence; delayed echoes must not create new history entries.
       if (echoes.current[0] === r) { echoes.current.shift(); return }
       setRoute(r)
       setResumeRequested(!!resume)
     })
-    void window.yogurt.nav.current().then((r) => { if (!told) { routeRef.current = r; setRouteNow(r) } })
+    void window.verbatim.nav.current().then((r) => { if (!told) { routeRef.current = r; setRouteNow(r) } })
     return off
   }, [])
   useEffect(() => {
     let active = true
-    const stop = window.yogurt.setup.onState(s => { setSetupFailed(false); setSetup(s) })
-    void window.yogurt.setup.state().then(s => { if (active) { setSetupFailed(false); setSetup(cur => cur ?? s) } }, () => { if (active) setSetupFailed(true) })
+    const stop = window.verbatim.setup.onState(s => { setSetupFailed(false); setSetup(s) })
+    void window.verbatim.setup.state().then(s => { if (active) { setSetupFailed(false); setSetup(cur => cur ?? s) } }, () => { if (active) setSetupFailed(true) })
     return () => { active = false; stop() }
   }, [setupAttempt])
 
@@ -118,7 +118,7 @@ export function App() {
   const clinicalSetupDue = IS_CLINICAL && !firstRun?.complete
   // first run: the intro and the questions still to ask; nothing on later launches
   const [plan, setPlan] = useState<OnboardingPlan>()
-  useEffect(() => { void window.yogurt.onboarding.plan().then(setPlan, () => setPlan({ intro: false, steps: [] })) }, [])
+  useEffect(() => { void window.verbatim.onboarding.plan().then(setPlan, () => setPlan({ intro: false, steps: [] })) }, [])
   const firstRunDone = !!plan && !plan.intro && !plan.granola && plan.steps.length === 0
   const ready = setup?.phase === 'ready' && firstRunDone && !clinicalSetupDue
   // the launch screen: up while Yogurt starts, and once it has shown, long enough to be seen
@@ -149,10 +149,10 @@ export function App() {
     window.addEventListener('resize', resize)
     return () => window.removeEventListener('resize', resize)
   }, [])
-  useEffect(() => { window.yogurt.sidebar.setOpen(ready && !holding && !settings ? !sidebarCollapsed : null) }, [ready, holding, settings, sidebarCollapsed])
+  useEffect(() => { window.verbatim.sidebar.setOpen(ready && !holding && !settings ? !sidebarCollapsed : null) }, [ready, holding, settings, sidebarCollapsed])
   useEffect(() => {
     if (!ready || holding) return
-    return window.yogurt.sidebar.onToggle(() => {
+    return window.verbatim.sidebar.onToggle(() => {
       if (!document.querySelector('dialog:modal, [aria-modal="true"]')) toggleSidebar()
     })
   }, [ready, holding])
@@ -250,7 +250,7 @@ export function App() {
     folderSuggestion={suggestedFolder ? { folder: suggestedFolder, dismiss: () => dismissFolderSuggestion(noteId) } : undefined} />
     : chatId !== undefined ? <ChatPage id={chatId} go={go} openSource={openSource} />
     : trash ? <Trash open={open} /> : folderScreen || <Home open={open} openSearch={openSearch} openFolder={(id) => go(`/folder/${id}`)} agendaJump={agendaJump} searching={searching} />
-  const mac = window.yogurt.platform === 'darwin'
+  const mac = window.verbatim.platform === 'darwin'
   const startupError = !setup && setupFailed
   const launching = mac && !startupError && (!booted || holding)
   const boot = mac ? null : <BootScreen />

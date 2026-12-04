@@ -1,7 +1,7 @@
 // Packages Verbatim's installers for this platform (specs/006-installer-first-run research §2, contracts/it-deployment.md).
 //   VERBATIM_BUILD=pilot (default): unsigned, artefacts named Verbatim-Pilot-*, the app says "Pilot – not for clinical use".
 //   VERBATIM_BUILD=release: refuses without this platform's signing inputs, then signs and checks the signatures.
-// Builds the clinical bundle (YOGURT_EDITION=clinical, with the build kind stamped in), packages, and writes SHA256SUMS.
+// Builds the clinical bundle (VERBATIM_EDITION=clinical, with the build kind stamped in), packages, and writes SHA256SUMS.
 // Usage: node scripts/clinical-dist.mjs [--skip-build]
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, writeFileSync } from 'node:fs'
@@ -26,7 +26,7 @@ if (kind === 'release') {
   }
 }
 
-const env = { ...process.env, YOGURT_EDITION: 'clinical', VERBATIM_BUILD: kind }
+const env = { ...process.env, VERBATIM_EDITION: 'clinical', VERBATIM_BUILD: kind }
 if (!process.argv.includes('--skip-build')) run('pnpm', ['run', 'build'], env)
 // an installer without its helpers installs and starts, but can never record or transcribe
 const noHelpers = platform === 'darwin' ? [] : missingHelpers(join(root, 'resources/bin'), platform, existsSync)

@@ -30,11 +30,11 @@ export type MeetingView = Meeting & { stopSavePending?: true; paused?: true }
 export type FolderMeetingChoice = Pick<Meeting, 'id' | 'title' | 'startedAt'> & { inFolder: boolean }
 export type MeetingCard = StoredMeetingCard & { paused?: true }
 
-/** What the window sees of the app: window.yogurt (the preload bridge, contextIsolation on) */
-export type YogurtApi = {
+/** What the window sees of the app: window.verbatim (the preload bridge, contextIsolation on) */
+export type VerbatimApi = {
   reportRendererError(report: RendererError): void
   platform: NodeJS.Platform
-  /** the computer the screens are for: the real one, or in fake mode the one YOGURT_FAKE_PLATFORM pretends to be (shortcut keys follow it) */
+  /** the computer the screens are for: the real one, or in fake mode the one VERBATIM_FAKE_PLATFORM pretends to be (shortcut keys follow it) */
   os: string
   /** what this computer can do (shared/platform.ts): Windows and Linux hide the calendar and names from calls */
   capabilities: Capabilities
@@ -328,7 +328,7 @@ export type YogurtApi = {
     /** the file just exported, in Finder */
     show(): void
   }
-  /** a meeting's recording, played at yogurt-audio://<meetingId>/<track> */
+  /** a meeting's recording, played at verbatim-audio://<meetingId>/<track> */
   audioUpload: {
     pick(): Promise<AudioUploadFile | null>
     inspect(token: string): Promise<number>

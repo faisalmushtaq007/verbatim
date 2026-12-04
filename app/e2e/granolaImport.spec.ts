@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 test('Granola offers a local CSV import and remembers the result', async ({}, info) => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_GRANOLA: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-granola-')),
+    ...process.env, VERBATIM_FAKE: '1', VERBATIM_FAKE_GRANOLA: '1', VERBATIM_USER_DATA: mkdtempSync(join(tmpdir(), 'verbatim-granola-')),
   } })
   try {
     const page = await app.firstWindow()
@@ -16,7 +16,7 @@ test('Granola offers a local CSV import and remembers the result', async ({}, in
       await page.setViewportSize({ width, height: width === 720 ? 520 : 760 })
       for (const theme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: theme })
-        await page.evaluate(() => window.yogurt.nav.go('/meetings'))
+        await page.evaluate(() => window.verbatim.nav.go('/meetings'))
         await expect(prompt).toBeInViewport()
         await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width)
         await expect.poll(() => page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)).toBe(theme === 'dark')
@@ -45,7 +45,7 @@ test('Granola offers a local CSV import and remembers the result', async ({}, in
     await settings.locator('input[type=file]').setInputFiles(file)
     await expect(result).toContainText('Added 0 meetings')
     await expect(result).toContainText('1 was already here.')
-    await page.evaluate(() => window.yogurt.nav.go('/meetings'))
+    await page.evaluate(() => window.verbatim.nav.go('/meetings'))
     await expect(page.getByTestId('past-note').filter({ hasText: 'Paper samples' })).toBeVisible()
     await expect(prompt).toHaveCount(0)
   } finally { await app.close() }
@@ -53,8 +53,8 @@ test('Granola offers a local CSV import and remembers the result', async ({}, in
 
 for (const action of ['skip','csv'] as const) test('optional first-run Granola step: ' + action, async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE:'1', YOGURT_FAKE_PLATFORM:'darwin', YOGURT_FAKE_GRANOLA:'1', YOGURT_FAKE_PERMISSIONS:'granted',
-    YOGURT_FAKE_CALENDAR:'granted', YOGURT_USER_DATA:mkdtempSync(join(tmpdir(), 'yogurt-granola-first-run-')),
+    ...process.env, VERBATIM_FAKE:'1', VERBATIM_FAKE_PLATFORM:'darwin', VERBATIM_FAKE_GRANOLA:'1', VERBATIM_FAKE_PERMISSIONS:'granted',
+    VERBATIM_FAKE_CALENDAR:'granted', VERBATIM_USER_DATA:mkdtempSync(join(tmpdir(), 'verbatim-granola-first-run-')),
   } })
   try {
     const page = await app.firstWindow()
@@ -79,7 +79,7 @@ for (const action of ['skip','csv'] as const) test('optional first-run Granola s
     }
     await expect(page.getByTestId('home')).toBeVisible({timeout:15_000})
     await expect(page.getByRole('region', {name:'Bring your notes from Granola'})).toHaveCount(0)
-    await page.evaluate(() => window.yogurt.nav.go('/settings/import'))
+    await page.evaluate(() => window.verbatim.nav.go('/settings/import'))
     const settings = page.getByTestId('import-settings')
     const result = settings.locator('.granola-result').getByRole('status')
     if (action === 'csv') {

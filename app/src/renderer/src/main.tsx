@@ -28,12 +28,12 @@ if (IS_CLINICAL) {
   for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel=icon]')) link.href = link.href.replace(/\/(favicon[^/]*\.png)$/, '/clinical/$1')
 }
 // Windows and Linux: the system's window buttons over the top right, no traffic lights (workspace.css)
-if (window.yogurt.platform !== 'darwin') document.documentElement.dataset.chrome = 'overlay'
+if (window.verbatim.platform !== 'darwin') document.documentElement.dataset.chrome = 'overlay'
 installRendererErrors()
 if (Which === App) { installFocusNavigation(document); installScrollActivity(document); installNoteLifecycle() }
 // everything re-renders in a newly picked language, in every window at once
 function Page() { useLanguage(); return <Which /> }
 const render = () => createRoot(document.getElementById('root')!).render(<StrictMode><RendererGuard><RendererFailureTest><Page /></RendererFailureTest></RendererGuard></StrictMode>)
-window.yogurt.settings.onLanguage(applyLanguage)
+window.verbatim.settings.onLanguage(applyLanguage)
 // the interface language first, so no window flashes English (or the wrong direction)
-window.yogurt.settings.get().then((s) => applyLanguage(s.locale), () => {}).finally(render)
+window.verbatim.settings.get().then((s) => applyLanguage(s.locale), () => {}).finally(render)

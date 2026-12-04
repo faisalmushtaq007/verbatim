@@ -32,9 +32,9 @@ export function useRoles(meetingId: string, enabled: boolean, revision = 0): Map
   useEffect(() => {
     if (!enabled) return
     let live = true
-    const read = () => { void window.yogurt.roles.get(meetingId).then((list) => { if (live) setRoles(new Map(list.map((r) => [r.segmentId, r]))) }) }
+    const read = () => { void window.verbatim.roles.get(meetingId).then((list) => { if (live) setRoles(new Map(list.map((r) => [r.segmentId, r]))) }) }
     read()
-    const off = window.yogurt.roles.onChanged((id) => { if (id === meetingId) read() })
+    const off = window.verbatim.roles.onChanged((id) => { if (id === meetingId) read() })
     return () => { live = false; off() }
   }, [meetingId, enabled, revision])
   return roles
@@ -45,7 +45,7 @@ export function RoleBadge({ meetingId, line }: { meetingId: string; line: LineRo
     const [scope, value] = v.split(':')
     const choice = NAMES.find(([x]) => x === value)?.[2]
     if (!choice) return
-    void (scope === 'speaker' ? window.yogurt.roles.setSpeaker(meetingId, line.speakerKey, choice) : window.yogurt.roles.setLine(meetingId, line.segmentId, choice))
+    void (scope === 'speaker' ? window.verbatim.roles.setSpeaker(meetingId, line.speakerKey, choice) : window.verbatim.roles.setLine(meetingId, line.segmentId, choice))
   }
   const suggested = line.status === 'suggested'
   // feature 007: placed in a voice without confidence: the voice's label is only a suggestion here (FR-008)
@@ -71,7 +71,7 @@ export function VoiceRole({ meetingId, voice, line }: { meetingId: string; voice
   const r = line.voiceRole
   return <select data-testid="voice-role" data-voice={voice} data-role={r ? valueOf(r) : ''} data-status={r?.status ?? ''} className={`role-badge voice-role${r?.status === 'suggested' ? ' role-suggested' : ''}`}
     aria-label={`Speaker ${voice} is: ${r ? nameOf(r) : 'not labelled'}${r?.status === 'suggested' ? ' (suggested)' : ''}`} value="" onClick={(e) => e.stopPropagation()}
-    onChange={(e) => { const choice = NAMES.find(([x]) => x === e.target.value)?.[2]; if (choice) void window.yogurt.roles.setSpeaker(meetingId, line.speakerKey, choice) }}>
+    onChange={(e) => { const choice = NAMES.find(([x]) => x === e.target.value)?.[2]; if (choice) void window.verbatim.roles.setSpeaker(meetingId, line.speakerKey, choice) }}>
     <option value="" hidden>{r ? `${nameOf(r)}${r.status === 'suggested' ? '?' : ''}` : 'Label this voice'}</option>
     {NAMES.filter(([v]) => v !== 'unassigned').map(([v, n]) => <option key={v} value={v}>{n}</option>)}
   </select>
@@ -82,6 +82,6 @@ export function ConfirmRoles({ meetingId, roles }: { meetingId: string; roles: M
   if (!open) return null
   return <div className="confirm-roles" data-testid="confirm-roles">
     <span>{open} {open === 1 ? 'line has' : 'lines have'} a suggested speaker. Check them, then</span>
-    <button type="button" className="workspace-button" data-testid="confirm-roles-all" onClick={() => void window.yogurt.roles.confirmAll(meetingId)}>Confirm all</button>
+    <button type="button" className="workspace-button" data-testid="confirm-roles-all" onClick={() => void window.verbatim.roles.confirmAll(meetingId)}>Confirm all</button>
   </div>
 }

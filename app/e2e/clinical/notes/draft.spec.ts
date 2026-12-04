@@ -8,7 +8,7 @@ import { fake, launch, recordConsent, windowOf, zoom } from '../harness'
 const HEADINGS = ['Presenting complaint', 'History of presenting complaint', 'Relevant history', 'Past psychiatric', 'Medical',
   'Medications & allergies', 'Substance use', 'Social', 'Family', 'Forensic', 'Mental state examination', 'Risk assessment', 'Impression', 'Plan']
 
-type Api = { yogurt: { notes: { get(id: string): Promise<{ enhanced: string | null; status: string } | undefined> } } }
+type Api = { verbatim: { notes: { get(id: string): Promise<{ enhanced: string | null; status: string } | undefined> } } }
 
 test('the draft follows the template and the checker removes what nobody said', async () => {
   test.setTimeout(150_000)
@@ -23,7 +23,7 @@ test('the draft follows the template and the checker removes what nobody said', 
     // dispatched: the stop button's pulse never settles in a window that is not shown, so it is never "stable"
     await page.getByTestId('note-stop').dispatchEvent('click')
     const id = readdirSync(join(userData, 'meetings'))[0]
-    const get = () => page.evaluate((id) => (window as unknown as Api).yogurt.notes.get(id), id)
+    const get = () => page.evaluate((id) => (window as unknown as Api).verbatim.notes.get(id), id)
     await expect.poll(async () => (await get())?.enhanced ?? '', { timeout: 60_000 }).toContain('## Presenting complaint')
     const md = (await get())!.enhanced!
     expect([...md.matchAll(/^#{2,3} (.+)$/gm)].map((m) => m[1])).toEqual(HEADINGS)

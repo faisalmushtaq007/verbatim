@@ -1,4 +1,4 @@
-// Fake mode (YOGURT_FAKE=1): no yogurt-diarize. Scripted voices keyed to the fake fixture's timings (asr/fake.ts:
+// Fake mode (VERBATIM_FAKE=1): no verbatim-diarize. Scripted voices keyed to the fake fixture's timings (asr/fake.ts:
 // the first speaker 0.5–4 s and 10.5–12.4 s, the second 5.2–8.7 s and 13.3–14.8 s). The script has what the e2e
 // tests need: a line that crosses a voice change (the second voice starts at 3 s, inside the first line), an
 // overlapped stretch (8.4–8.9 s), two voices, and a last stretch it could not place (voice 0: that line is

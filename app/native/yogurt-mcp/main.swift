@@ -12,7 +12,7 @@ signal(SIGPIPE, SIG_IGN)
 func fail(_ s: String) -> Never { FileHandle.standardError.write((s + "\n").data(using: .utf8)!); exit(1) }
 
 let env = ProcessInfo.processInfo.environment
-let profile = env["YOGURT_USER_DATA"] ?? (NSHomeDirectory() + "/Library/Application Support/Yogurt")
+let profile = env["VERBATIM_USER_DATA"] ?? (NSHomeDirectory() + "/Library/Application Support/Yogurt")
 let path = profile + "/mcp.sock"
 /// Yogurt leaves this in the profile when the person quits it, and removes it when they open it again (#147)
 let quitMarker = profile + "/" + "quit-by-user"
@@ -42,7 +42,7 @@ func writeAll(_ fd: Int32, _ bytes: ArraySlice<UInt8>) -> Bool {
 }
 
 /// Yogurt's socket within tries half-seconds, unless the person quit it.
-func waitForYogurt(tries: Int) -> Int32? {
+func waitForVerbatim(tries: Int) -> Int32? {
   for _ in 0..<tries {
     if quitByPerson() { return nil }
     if let f = connectOnce() { return f }
@@ -52,7 +52,7 @@ func waitForYogurt(tries: Int) -> Int32? {
 }
 
 var fd = connectOnce()
-if fd == nil && env["YOGURT_MCP_NO_LAUNCH"] == nil {
+if fd == nil && env["VERBATIM_MCP_NO_LAUNCH"] == nil {
   // the person quit Yogurt: an AI app doesn't bring it back until they open it themselves (#147)
   if quitByPerson() { fail("Yogurt is closed. Open Yogurt to use your meetings.") }
   // -g: in the background, so starting a chat never pulls Yogurt in front; --hidden: and Yogurt opens no window (#54)
@@ -61,7 +61,7 @@ if fd == nil && env["YOGURT_MCP_NO_LAUNCH"] == nil {
   open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
   open.arguments = ["-g", "-b", "so.yogurt.app", "--args", "--hidden", "--started-by=ai-app"]
   try? open.run(); open.waitUntilExit()
-  fd = waitForYogurt(tries: 60)
+  fd = waitForVerbatim(tries: 60)
 }
 guard let first = fd else { fail("Yogurt isn't running, and it couldn't be opened. Open Yogurt, then try again.") }
 
@@ -78,7 +78,7 @@ Thread.detachNewThread {
   while true {
     let n = read(current, &buf, buf.count)
     if n <= 0 {
-      guard let next = waitForYogurt(tries: 120) else { exit(0) }
+      guard let next = waitForVerbatim(tries: 120) else { exit(0) }
       state.lock()
       close(current)
       current = next

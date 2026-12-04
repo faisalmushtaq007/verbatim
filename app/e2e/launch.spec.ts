@@ -7,21 +7,21 @@ import { MARK } from '../src/shared/logo'
 const main = join(import.meta.dirname, '../out/main/index.js')
 
 test('@everywhere opens a window called Yogurt with the app shell', async () => {
-  const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const userData = mkdtempSync(join(tmpdir(), 'verbatim-e2e-'))
+  const app = await electron.launch({ args: [main], env: { ...process.env, VERBATIM_FAKE: '1', VERBATIM_USER_DATA: userData } })
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('app-shell')).toBeVisible()
     await expect(page).toHaveTitle('Yogurt')
     // the bridge is there, and knows it's a test run
-    expect(await page.evaluate(() => window.yogurt.fake)).toBe(true)
+    expect(await page.evaluate(() => window.verbatim.fake)).toBe(true)
   } finally { await app.close() }
 })
 
 test('@everywhere shows the Yogurt mark at launch and on the sidebar menu button', async ({}, info) => {
-  const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
+  const userData = mkdtempSync(join(tmpdir(), 'verbatim-e2e-'))
   const app = await electron.launch({ args: [main], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, YOGURT_FAKE_BOOT_MS: '8000',
+    ...process.env, VERBATIM_FAKE: '1', VERBATIM_USER_DATA: userData, VERBATIM_FAKE_BOOT_MS: '8000',
   } })
   try {
     const page = await app.firstWindow()
