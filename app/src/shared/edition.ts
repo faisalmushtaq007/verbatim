@@ -50,6 +50,15 @@ export const FEATURES: FeatureSet = featuresFor(EDITION)
 
 /** The profile folder's name: the clinical edition never reads or writes an upstream Yogurt profile */
 export const dataFolderName = (edition: Edition): string => (edition === 'clinical' ? 'Verbatim' : 'Yogurt')
+/**
+ * A helper program or library as the installed app ships it (resources/bin). The clinical edition's installer renames
+ * the `yogurt-*` helpers to `verbatim-*` (scripts/after-pack.cjs), so Task Manager, Activity Monitor and `ps` show
+ * Verbatim's names; a checkout keeps the source names, so only the packaged path asks for this.
+ */
+export const shippedName = (file: string, edition: Edition = EDITION): string =>
+  edition === 'clinical' ? file.replace(/^(lib)?yogurt-/, '$1verbatim-') : file
+/** The database file in the profile folder */
+export const dbFileName = (edition: Edition = EDITION): string => (edition === 'clinical' ? 'verbatim.db' : 'yogurt.db')
 /** The app's name and Windows app id per edition: the clinical edition is Verbatim */
 export const appIdentity = (edition: Edition): { name: string; appId: string } =>
   edition === 'clinical' ? { name: 'Verbatim', appId: 'au.verbatim.app' } : { name: 'Yogurt', appId: 'so.yogurt.app' }

@@ -22,7 +22,7 @@ app.setPath('userData', profile)
 app.whenReady().then(async () => {
   // Linux: the allocator shim (#32), next to an installed app.asar or in this commit's resources/bin, preloaded as the app does
   const shim = process.platform === 'linux'
-    ? [join(dirname(resolve(archive)), 'bin'), join(resolve(archive), 'resources', 'bin')].map((d) => join(d, 'libyogurt-bigalloc.so')).find(existsSync)
+    ? [join(dirname(resolve(archive)), 'bin'), join(resolve(archive), 'resources', 'bin')].flatMap((d) => ['libyogurt-bigalloc.so', 'libverbatim-bigalloc.so'].map((n) => join(d, n))).find(existsSync)
     : undefined
   if (process.platform === 'linux' && !shim) throw new Error('libyogurt-bigalloc.so was not found next to the app')
   const env = { ...(shim ? { LD_PRELOAD: shim } : {}), ...(gpuOff ? { YOGURT_ENGINE_GPU: 'off' } : {}) }

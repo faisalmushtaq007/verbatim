@@ -8,6 +8,7 @@ import type { Readable, Writable } from 'node:stream'
 import type { CatalogDiarization } from '@yogurt/picker'
 import { MAX_VOICES } from '../../shared/voices'
 import type { RunReason } from './tables'
+import { shippedName } from '../../shared/edition'
 
 export type Region = { startMs: number; endMs: number; voice: number; overlap: boolean; confidence: number }
 export type Centroid = { voice: number; vector: number[] }
@@ -27,7 +28,7 @@ export type SpawnLike = (cmd: string, args: string[]) => Proc
 export function diarizerPath(): string {
   const file = process.platform === 'win32' ? 'yogurt-diarize.exe' : 'yogurt-diarize'
   const candidates = [
-    process.resourcesPath && join(process.resourcesPath, 'bin', file),
+    process.resourcesPath && join(process.resourcesPath, 'bin', shippedName(file)),
     join(__dirname, '../../resources/bin', file),
     join(__dirname, '../../../resources/bin', file),
   ].filter((x): x is string => !!x)

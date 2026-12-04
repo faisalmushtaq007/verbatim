@@ -10,7 +10,7 @@ publish: null
 extraMetadata:
   name: verbatim
   # the deb's Homepage field (required by its packager)
-  homepage: https://github.com/faisalmushtaq007/yogurt
+  homepage: https://github.com/faisalmushtaq007/verbatim
 directories:
   output: dist-clinical
   buildResources: build

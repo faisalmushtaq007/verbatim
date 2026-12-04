@@ -10,6 +10,7 @@ import { createCrashPolicy } from './crashPolicy'
 import { createLevelLog } from './levelLog'
 import { micIsOff, type MicState } from '../shared/types'
 import { helperFile } from '../shared/platform'
+import { shippedName } from '../shared/edition'
 
 /**
  * Recording a meeting: yogurt-audio writes me.m4a and them.m4a (Windows and Linux: me.ogg and them.ogg, Ogg Opus) into the meeting's folder and streams
@@ -188,7 +189,7 @@ export class Capture extends EventEmitter {
 export function audioHelperPath(): string {
   const file = helperFile('audio', process.platform)
   const candidates = [
-    process.resourcesPath && join(process.resourcesPath, 'bin', file),
+    process.resourcesPath && join(process.resourcesPath, 'bin', shippedName(file)),
     join(__dirname, '../../resources/bin', file),
     join(__dirname, '../../../resources/bin', file),
   ].filter((x): x is string => !!x)

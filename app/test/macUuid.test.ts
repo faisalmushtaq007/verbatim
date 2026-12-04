@@ -174,7 +174,7 @@ it('checks packaged UUIDs in both local and CI release paths', () => {
   expect(readFileSync(join(__dirname, '../../.github/workflows/release.yml'), 'utf8')).toContain('node app/scripts/mac-uuid.cjs app/dist/mac-arm64/Yogurt.app')
 })
 
-it('drops the AI apps relay from a clinical (Verbatim) package only', async () => {
+it("drops the AI apps relay from a clinical (Verbatim) package and gives its helpers Verbatim's names", async () => {
   const pack = async (id: string) => {
     const dir = temp()
     mkdirSync(join(dir, 'resources', 'bin'), { recursive: true })
@@ -183,6 +183,6 @@ it('drops the AI apps relay from a clinical (Verbatim) package only', async () =
     await afterPack({ electronPlatformName: 'linux', appOutDir: dir, packager: { executableName: 'app', appInfo: { id } } })
     return readdirSync(join(dir, 'resources', 'bin')).sort()
   }
-  expect(await pack('au.verbatim.app')).toEqual(['whisper-server', 'yogurt-audio'])
+  expect(await pack('au.verbatim.app')).toEqual(['verbatim-audio', 'whisper-server'])
   expect(await pack('so.yogurt.app')).toEqual(['whisper-server', 'yogurt-audio', 'yogurt-mcp', 'yogurt-mcp-relay'])
 })

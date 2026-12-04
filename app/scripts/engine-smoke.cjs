@@ -13,7 +13,9 @@ app.setPath('userData', profile)
 
 app.whenReady().then(() => {
   // Linux: the shipped allocator shim (#32), preloaded the way src/main/engine.ts does it
-  const shim = process.platform === 'linux' ? join(dirname(resolve(archive)), 'bin', 'libyogurt-bigalloc.so') : undefined
+  // (the clinical installer names it libverbatim-bigalloc.so: scripts/after-pack.cjs)
+  const shims = ['libyogurt-bigalloc.so', 'libverbatim-bigalloc.so'].map((n) => join(dirname(resolve(archive)), 'bin', n))
+  const shim = process.platform === 'linux' ? shims.find(existsSync) ?? shims[0] : undefined
   if (shim && !existsSync(shim)) throw new Error(`${shim} is not in the package`)
   const env = shim ? { env: { ...process.env, LD_PRELOAD: shim } } : {}
   const child = utilityProcess.fork(join(resolve(archive), 'out/main/engine.js'), [], { serviceName: 'Yogurt Engine Smoke', stdio: 'pipe', ...env })

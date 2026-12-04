@@ -15,14 +15,18 @@ import { parseArgs } from 'node:util'
 const { values: a } = parseArgs({ options: { resources: { type: 'string' }, 'no-whisper': { type: 'boolean' }, clinical: { type: 'boolean' }, model: { type: 'string' }, wav: { type: 'string' }, expect: { type: 'string' } } })
 if (!a.resources) { console.error('--resources is needed'); process.exit(2) }
 const win = process.platform === 'win32'
-const bin = (name) => join(a.resources, 'bin', win ? `${name}.exe` : name)
+// the clinical installer ships the helpers under Verbatim's names (scripts/after-pack.cjs)
+const own = (name) => (a.clinical ? name.replace(/^(lib)?yogurt-/, '$1verbatim-') : name)
+const bin = (name) => join(a.resources, 'bin', own(win ? `${name}.exe` : name))
+const raw = (name) => join(a.resources, 'bin', win ? `${name}.exe` : name)
 let failures = 0
 const check = (ok, what, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`); if (!ok) failures++ }
 const json = (s) => { try { return JSON.parse(s) } catch { return undefined } }
 const run = (exe, args, env = {}) => spawnSync(exe, args, { encoding: 'utf8', timeout: 60_000, windowsHide: true, env: { ...process.env, ...env } })
 
 for (const name of ['yogurt-audio', 'yogurt-system', ...(a.clinical ? [] : ['yogurt-mcp'])]) check(existsSync(bin(name)), `${name} is installed`, bin(name))
-if (a.clinical) check(!existsSync(bin('yogurt-mcp')) && !existsSync(bin('yogurt-mcp-relay')), 'the AI apps relay is not installed (clinical edition)')
+if (a.clinical) check(![bin('yogurt-mcp'), bin('yogurt-mcp-relay'), raw('yogurt-mcp'), raw('yogurt-mcp-relay')].some(existsSync), 'the AI apps relay is not installed (clinical edition)')
+if (a.clinical) check(!readdirSync(join(a.resources, 'bin')).some((n) => /^(lib)?yogurt-/.test(n)), 'no helper keeps a Yogurt name (clinical edition)')
 check(existsSync(join(a.resources, 'dict', 'words')), 'the word list is installed')
 // Linux: the notes engine's allocator shim (#32)
 if (process.platform === 'linux') check(existsSync(bin('libyogurt-bigalloc.so')), 'the notes engine\'s allocator shim is installed', bin('libyogurt-bigalloc.so'))

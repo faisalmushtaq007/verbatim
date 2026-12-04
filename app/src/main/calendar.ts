@@ -7,6 +7,7 @@ import type { Person } from './store'
 import type { Settings } from './settings'
 import { noteOwnEmail } from './vocab'
 import { normalizedEmail } from '../shared/people'
+import { shippedName } from '../shared/edition'
 
 /** One meeting on the calendar, times in ms */
 export type CalEvent = { id: string; title: string; start: number; end: number; attendees: Person[]; url: string | null; calendar?: CalendarSource; aliases?: string[]; ownEmail?: string | null; declined?: boolean }
@@ -22,7 +23,7 @@ export type Helper = (args: string[]) => Promise<unknown>
 export function helperPath(): string {
   const file = helperFile('system', process.platform)
   const candidates = [
-    process.resourcesPath && join(process.resourcesPath, 'bin', file),
+    process.resourcesPath && join(process.resourcesPath, 'bin', shippedName(file)),
     join(__dirname, '../../resources/bin', file),
     join(__dirname, '../../../resources/bin', file),
   ].filter((x): x is string => !!x)
