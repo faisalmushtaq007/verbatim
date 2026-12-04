@@ -40,16 +40,6 @@ it.each([
   }
 })
 
-it('keeps a long mixed-direction title available in full when the scope is truncated', () => {
-  const previous = language()
-  const title = 'Release checklist / שלב ראשון ' + '1234567890'.repeat(8)
-  try {
-    setLanguage('he')
-    const html = renderToStaticMarkup(createElement(AnswerScope, { chips: [{ ...folder, title }] }))
-    expect(html).toContain(`title="${title}"`)
-    expect(html).toContain(`בוצע חיפוש ב־<span class="ask-scope-label"><bdi class="ask-scope-name">${title}</bdi>`)
-  } finally { setLanguage(previous) }
-})
 
 it.each([false, true])('shows saved scopes on finished answers, without inventing legacy scope or showing it mid-stream (panel: %s)', panel => {
   vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) })

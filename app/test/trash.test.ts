@@ -11,7 +11,7 @@ const stores: Store[] = []
 function fresh(): Store {
   const d = mkdtempSync(join(tmpdir(), 'verbatim-trash-'))
   dirs.push(d)
-  const s = openStore(join(d, 'yogurt.db'))
+  const s = openStore(join(d, 'verbatim.db'))
   stores.push(s)
   return s
 }

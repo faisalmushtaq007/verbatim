@@ -14,7 +14,7 @@ const changed = vi.fn()
 beforeEach(() => {
   handlers.clear(); changed.mockReset()
   dir = mkdtempSync(join(tmpdir(), 'verbatim-folders-ipc-'))
-  store = openStore(join(dir, 'yogurt.db'))
+  store = openStore(join(dir, 'verbatim.db'))
   hookFolders({ store, changed })
 })
 afterEach(() => { store.close(); rmSync(dir, { recursive: true, force: true }) })

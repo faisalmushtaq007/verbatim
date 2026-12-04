@@ -6,7 +6,7 @@
 ## What is downloaded
 
 Only models listed in the app's bundled catalog (`catalog/catalog.json`), chosen by the
-app for the computer's hardware, as in upstream Yogurt: on first launch (starter notes
+app for the computer's hardware, as in upstream: on first launch (starter notes
 model first, then speech, search and the picked notes model), later in the background
 (bigger notes/speech models, other-language speech models), with automatic retries
 (1 min, 5 min, then every 10 min) and resume from partial files.

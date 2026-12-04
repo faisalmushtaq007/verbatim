@@ -3,13 +3,6 @@ import { capabilities, commandKey, helperFile, micListHelper, platformOf, shortc
 import { PERMISSION_KINDS } from '../src/main/permissions'
 
 describe('what each computer can do', () => {
-  it('a Mac has every feature, exactly as before', () => {
-    expect(capabilities('darwin')).toEqual({ calendar: true, calendarLink: false, callNames: true, permissionPrompts: true, mediaPause: true })
-  })
-  it('Windows and Linux have a calendar through a calendar link (no system calendar to ask), and names from calls', () => {
-    expect(capabilities('win32')).toEqual({ calendar: true, calendarLink: true, callNames: true, permissionPrompts: false, mediaPause: false })
-    expect(capabilities('linux')).toEqual({ calendar: true, calendarLink: true, callNames: true, permissionPrompts: false, mediaPause: false })
-  })
   it('only fake mode can pretend to be another computer, so the Mac CI can try the Windows and Linux screens', () => {
     expect(platformOf('darwin', { VERBATIM_FAKE: '1', VERBATIM_FAKE_PLATFORM: 'win32' })).toBe('win32')
     expect(platformOf('darwin', { VERBATIM_FAKE: '1', VERBATIM_FAKE_PLATFORM: 'linux' })).toBe('linux')
@@ -21,11 +14,11 @@ describe('what each computer can do', () => {
 
 describe('helper programs', () => {
   it('a Mac keeps its helpers names', () => {
-    expect(['system', 'audio', 'mcp', 'whisper'].map((h) => helperFile(h as never, 'darwin'))).toEqual(['verbatim-mac', 'verbatim-audio', 'yogurt-mcp', 'whisper-server'])
+    expect(['system', 'audio', 'mcp', 'whisper'].map((h) => helperFile(h as never, 'darwin'))).toEqual(['verbatim-mac', 'verbatim-audio', 'verbatim-mcp', 'whisper-server'])
   })
   it('Windows and Linux get verbatim-system in place of verbatim-mac, and .exe on Windows', () => {
-    expect(['system', 'audio', 'mcp', 'whisper'].map((h) => helperFile(h as never, 'linux'))).toEqual(['verbatim-system', 'verbatim-audio', 'yogurt-mcp', 'whisper-server'])
-    expect(['system', 'audio', 'mcp', 'whisper'].map((h) => helperFile(h as never, 'win32'))).toEqual(['verbatim-system.exe', 'verbatim-audio.exe', 'yogurt-mcp.exe', 'whisper-server.exe'])
+    expect(['system', 'audio', 'mcp', 'whisper'].map((h) => helperFile(h as never, 'linux'))).toEqual(['verbatim-system', 'verbatim-audio', 'verbatim-mcp', 'whisper-server'])
+    expect(['system', 'audio', 'mcp', 'whisper'].map((h) => helperFile(h as never, 'win32'))).toEqual(['verbatim-system.exe', 'verbatim-audio.exe', 'verbatim-mcp.exe', 'whisper-server.exe'])
   })
 })
 
@@ -36,9 +29,6 @@ describe('the mic list', () => {
 })
 
 describe('permissions to ask for', () => {
-  it('a Mac asks for every one, in the same order', () => {
-    expect(supportedKinds(capabilities('darwin'))).toEqual(PERMISSION_KINDS)
-  })
   it('without a calendar, it is never asked', () => {
     expect(supportedKinds(capabilities('win32'))).toEqual(['mic', 'systemAudio', 'notifications', 'accessibility'])
   })

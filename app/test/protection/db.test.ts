@@ -11,7 +11,7 @@ const base = { title: 'Consultation', endedAt: 2, eventId: null, app: null, atte
 
 describe('encrypted database (FR-001)', () => {
   it('stores nothing readable; search, reopen and wrong key behave', () => {
-    const file = join(mkdtempSync(join(tmpdir(), 'encdb-')), 'yogurt.db')
+    const file = join(mkdtempSync(join(tmpdir(), 'encdb-')), 'verbatim.db')
     let store = openStore(file, (f) => openEncryptedDatabase(f, key))
     const m = store.createMeeting({ ...base, startedAt: 1 })
     store.addSegments([{ meetingId: m.id, track: 'them', startMs: 0, endMs: 900, text: 'ZZSECRET passive ideation', speaker: null }])
@@ -25,7 +25,7 @@ describe('encrypted database (FR-001)', () => {
   })
 
   it('converts a plaintext (feature 001) database in place, keeping its data', () => {
-    const file = join(mkdtempSync(join(tmpdir(), 'encdb-')), 'yogurt.db')
+    const file = join(mkdtempSync(join(tmpdir(), 'encdb-')), 'verbatim.db')
     const plain = openStore(file)
     const m = plain.createMeeting({ ...base, startedAt: 1 })
     plain.addSegments([{ meetingId: m.id, track: 'me', startMs: 0, endMs: 900, text: 'ZZOLDWORD', speaker: null }])

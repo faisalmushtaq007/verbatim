@@ -28,7 +28,7 @@ const meaning = (t: string) => /pric|cost|dollar|money|cheap|expensive/i.test(t.
 async function rig(o: { embeds?: boolean } = {}) {
   const d = mkdtempSync(join(tmpdir(), 'verbatim-retrieve-'))
   dirs.push(d)
-  const store = openStore(join(d, 'yogurt.db'))
+  const store = openStore(join(d, 'verbatim.db'))
   stores.push(store)
   const library = new Library(store.db)
   const embedder = createEmbedder({ engine: { embed: async (_p, texts) => texts.map(meaning), unloadEmbed: async () => {} }, modelPath: () => (o.embeds === false ? undefined : '/m/e.gguf'), id: 'test', dims: 3 })
@@ -154,7 +154,7 @@ describe('speed', () => {
   it('a library of a thousand meeting hours is searched in under 200 ms', async () => {
     const d = mkdtempSync(join(tmpdir(), 'verbatim-retrieve-'))
     dirs.push(d)
-    const store = openStore(join(d, 'yogurt.db'))
+    const store = openStore(join(d, 'verbatim.db'))
     stores.push(store)
     // seeding commits ~3000 times; a sync per commit takes over a minute on GitHub's Windows runners
     store.db.exec('PRAGMA synchronous = OFF')

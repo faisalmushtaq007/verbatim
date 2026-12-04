@@ -19,7 +19,7 @@ afterEach(() => { vi.useRealTimers(); stores.splice(0).forEach((s) => s.close())
 function setup() {
   const root = mkdtempSync(join(tmpdir(), 'verbatim-delete-'))
   dirs.push(root)
-  const store = openStore(join(root, 'yogurt.db'))
+  const store = openStore(join(root, 'verbatim.db'))
   stores.push(store)
   const meetings = join(root, 'meetings')
   const make = (state: 'recording' | 'stopped' | 'done') => {

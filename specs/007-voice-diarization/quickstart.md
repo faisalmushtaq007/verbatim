@@ -4,15 +4,15 @@
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm -C app native          # now also builds yogurt-diarize + copies libonnxruntime into resources/bin
-ls app/resources/bin | grep -E 'yogurt-diarize|onnxruntime'
-app/resources/bin/yogurt-diarize --version
+pnpm -C app native          # now also builds verbatim-diarize + copies libonnxruntime into resources/bin
+ls app/resources/bin | grep -E 'verbatim-diarize|onnxruntime'
+app/resources/bin/verbatim-diarize --version
 ```
 
 ## Run with fake engines (seconds, no models)
 
 ```sh
-YOGURT_EDITION=clinical YOGURT_FAKE=1 YOGURT_USER_DATA=/tmp/verbatim-dev pnpm dev
+VERBATIM_EDITION=clinical VERBATIM_FAKE=1 VERBATIM_USER_DATA=/tmp/verbatim-dev pnpm dev
 ```
 
 Start an in-person (single-microphone) consultation and stop it. The fake diariser groups the fake lines into
@@ -27,7 +27,7 @@ Speaker 1 / Speaker 2, with one split line and one Unassigned line. Check:
 ## Run with real models
 
 ```sh
-YOGURT_EDITION=clinical YOGURT_USER_DATA=/tmp/verbatim-real pnpm dev
+VERBATIM_EDITION=clinical VERBATIM_USER_DATA=/tmp/verbatim-real pnpm dev
 ```
 
 Setup downloads the two voice models (~50 MB) with the others (Settings → Models lists them under **Voices**).

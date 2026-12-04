@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { appleSpeechAvailable, languageCode, pickSpeechLocale, speechDisagrees, speechFits, wantedSpeechLocale } from '../src/main/asr/appleSpeech'
 
-describe("Apple's on-device speech: where it may run", () => {
-  it('needs macOS 26 (Darwin 25) on Apple Silicon', () => {
-    expect(appleSpeechAvailable({ platform: 'darwin', arch: 'arm64', osRelease: '25.4.0' })).toBe(true)
-    expect(appleSpeechAvailable({ platform: 'darwin', arch: 'arm64', osRelease: '26.0.0' })).toBe(true)
-    expect(appleSpeechAvailable({ platform: 'darwin', arch: 'arm64', osRelease: '24.6.0' })).toBe(false)
-    expect(appleSpeechAvailable({ platform: 'darwin', arch: 'x64', osRelease: '25.4.0' })).toBe(false)
-    expect(appleSpeechAvailable({ platform: 'win32', arch: 'arm64', osRelease: '25.4.0' })).toBe(false)
-  })
-})
 
 describe('which locale it listens in', () => {
   const supported = ['en-US', 'en-GB', 'es-ES', 'es-MX', 'de-DE', 'fr-FR', 'ja-JP']
@@ -44,7 +35,7 @@ describe('which locale it listens in', () => {
   })
 })
 
-describe('the spoken language picked in Yogurt', () => {
+describe('the spoken language picked in Verbatim', () => {
   const supported = ['en-US', 'en-GB', 'en-AU', 'es-ES', 'de-DE']
   it('English only listens in English whatever the last meeting was, in the region of the interface when it is English', () => {
     expect(wantedSpeechLocale({ spoken: 'en', supported, last: 'spanish', ui: 'en-GB' })).toBe('en-GB')

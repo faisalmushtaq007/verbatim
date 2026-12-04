@@ -195,7 +195,7 @@ process.on('uncaughtException', (err) => console.error('uncaught exception', err
 // the smoke run (smoke.ts) stays in this process: CI reads its one line
 const x11 = SMOKE ? null : x11Relaunch(process.platform, process.argv, process.env, process.execPath)
 /**
- * One Yogurt at a time: a second launch hands its arguments to the running one (second-instance) and quits. It does
+ * One Verbatim at a time: a second launch hands its arguments to the running one (second-instance) and quits. It does
  * nothing else on the way out (#156: an AI app's --hidden start ran the whole start-up, and wrote its own mcp.pipe).
  */
 const primary = SMOKE || (!x11 && app.requestSingleInstanceLock())
@@ -210,13 +210,13 @@ let updateMainMenu = () => {}
 let menuBar: ReturnType<typeof createTray> | undefined
 /** test runs: no window on screen, never takes focus from what the person is doing */
 const BACKGROUND = process.env.VERBATIM_BACKGROUND === '1'
-/** how this Yogurt started (#147): an AI app's start waits quietly, with no call watching, until the person opens it */
+/** how this Verbatim started (#147): an AI app's start waits quietly, with no call watching, until the person opens it */
 let quietStart: ReturnType<typeof createQuietStart> | undefined
-/** work a quiet Yogurt waits for before quitting by itself (set once notes and setup exist) */
+/** work a quiet Verbatim waits for before quitting by itself (set once notes and setup exist) */
 let busyNow = () => !!activeMeeting()
-/** Linux: the program that started Yogurt (an older yogurt-mcp passed only --hidden); elsewhere it costs a process to ask */
+/** Linux: the program that started Verbatim (an older verbatim-mcp passed only --hidden); elsewhere it costs a process to ask */
 const parentName = () => { if (process.platform !== 'linux') return undefined; try { return readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim() } catch { return undefined } }
-// an AI app's yogurt-mcp or the login item starting Yogurt while it was still opening (--hidden) brings no window forward
+// an AI app's verbatim-mcp or the login item starting Verbatim while it was still opening (--hidden) brings no window forward
 app.on('second-instance', (_e, argv) => {
   if (!app.isReady()) return
   const why: StartReason = startReason({ argv, env: {} })
@@ -345,7 +345,7 @@ const wantsWhisper = (): boolean => {
   const s = loadSettings(join(userDataDir(), 'settings.json'))
   return s.asrWhisperWanted === true || (spokenSetting(s) === 'multi' && !parakeetCovers(localeOf(s, systemLocale())))
 }
-/** the speech program being timed keeps its pid here: one left running when Yogurt quit mid-timing is ended at the next start */
+/** the speech program being timed keeps its pid here: one left running when Verbatim quit mid-timing is ended at the next start */
 const timingPid = () => join(userDataDir(), 'speech-timing.pid')
 /** what the speed check found (Windows and Linux) */
 const speedFile = () => join(userDataDir(), 'speech-speed.json')
@@ -412,7 +412,7 @@ function goTo(next: string, resume = false) {
   if (!win) createWindow()
   win?.webContents.send('nav:go', route, resumeRequested)
   presented++
-  // The card and widget never take focus, so their explicit navigation brings Yogurt forward.
+  // The card and widget never take focus, so their explicit navigation brings Verbatim forward.
   presentMain(true)
 }
 /** how many times the window was asked to come forward (tests run it hidden, so they check this) */
@@ -423,9 +423,9 @@ let refreshCalendarConsumers = () => {}
 /** a call is on (recording or not): the corner never offers Restart then */
 /** fake mode: the System Settings panes the permission steps and Settings would have opened */
 const systemSettings: string[] = []
-/** fake mode: how many times Yogurt would have quit and opened again for a permission */
+/** fake mode: how many times Verbatim would have quit and opened again for a permission */
 let relaunched = 0
-/** fake mode: how many times Yogurt would have restarted to install a new version */
+/** fake mode: how many times Verbatim would have restarted to install a new version */
 let updateRestarts = 0
 
 async function readCalendar(...range: Parameters<typeof upcoming>): Promise<CalEvent[]> {
@@ -634,7 +634,7 @@ function startDetection() {
   })
   recordingControls = { start: startNotes, pause: pauseRecording }
   ipcMain.handle('meetings:retry-stop-save', (_e, id: unknown) => isId(id) && retryStopSave(id))
-  // the menu bar: open, new note or stop, quit; Yogurt stays there with its window closed
+  // the menu bar: open, new note or stop, quit; Verbatim stays there with its window closed
   const tray = createTray({
     show: !BACKGROUND, visible: visibility.showInMenuBar, showNextMeeting: preferences.showNextMeeting,
     showRecordingPill: () => showRecordingPill,
@@ -666,7 +666,7 @@ function startDetection() {
     widget.visibilityChanged()
     tray.refresh()
   }
-  // cheap, and only while Yogurt runs; more often while recording, so the end of a quiet call is noticed promptly
+  // cheap, and only while Verbatim runs; more often while recording, so the end of a quiet call is noticed promptly
   let timer: NodeJS.Timeout | undefined
   const watchLoop = () => { timer = setTimeout(() => { void quietStart!.detect(() => watcher.tick()).catch((e) => console.error('detect failed', e)).finally(watchLoop) }, watchEveryMs(!!activeMeeting())) }
   watchLoop()
@@ -717,11 +717,11 @@ app.whenReady().then(() => {
   }
   if (!primary) return
   console.info('APP', `trusting ${systemCerts} certificates from the system on top of the built-in ones`)
-  // #147: which start this was (login, an AI app, an update, the person), so a log says what opened Yogurt
+  // #147: which start this was (login, an AI app, an update, the person), so a log says what opened Verbatim
   const started = startReason({ argv: process.argv, env: process.env, parent: parentName(), openedAtLogin: openedAtLogin() })
   console.info('APP', `started by=${started} args=${startArgs(process.argv)}`)
-  // #147: the person quit Yogurt, so an AI app (an older yogurt-mcp) doesn't start it until they open it themselves
-  if (startedAfterQuit(userDataDir(), started)) { console.info('APP the person quit Yogurt: not starting for an AI app'); app.quit(); return }
+  // #147: the person quit Verbatim, so an AI app (an older verbatim-mcp) doesn't start it until they open it themselves
+  if (startedAfterQuit(userDataDir(), started)) { console.info('APP the person quit Verbatim: not starting for an AI app'); app.quit(); return }
   app.on('will-quit', () => quitting(userDataDir()))
   quietStart = createQuietStart({ reason: started, quit: () => app.quit(), busy: () => busyNow() })
   // Local Electron launches need the same Dock icon as the packaged application.
@@ -740,12 +740,12 @@ app.whenReady().then(() => {
   nativeTheme.themeSource = settings.theme ?? 'system'
   setLanguage(localeOf(settings, systemLocale()))
   updateMainMenu = installAppMenu(() => win, showMain, process.platform)
-  // the interface language's generic titles, so one Yogurt gave in that language is known as generic
+  // the interface language's generic titles, so one Verbatim gave in that language is known as generic
   const generic = () => setGenericTitles({ meeting: t('Meeting'), appCall: t('{app} call', { app: '\u0000' }) })
   generic()
   onLanguage(generic)
   if (isFake()) setHelper(fakeHelper)
-  // a moved or reinstalled Yogurt loses its login item: put it back if the person wanted it
+  // a moved or reinstalled Verbatim loses its login item: put it back if the person wanted it
   if (!isFake()) syncLoginItem(settings.openAtLogin)
   // Windows and Linux: the calendar is a pasted private calendar address, kept sealed with the system keychain
   // a Mac: the same links, next to its own calendars (Settings → Calendars → Add a calendar link)
@@ -1650,8 +1650,8 @@ app.whenReady().then(() => {
       const flushed = await flushRenderer()
       const saved = notes.retryDrafts()
       if (!flushed || !saved) {
-        const options = { type: 'warning' as const, title: t("Yogurt couldn't finish saving"),
-          message: t("Yogurt couldn't finish saving"), detail: t('Return to your notes to try again. Quitting now may discard your latest changes.'),
+        const options = { type: 'warning' as const, title: t("Verbatim couldn't finish saving"),
+          message: t("Verbatim couldn't finish saving"), detail: t('Return to your notes to try again. Quitting now may discard your latest changes.'),
           buttons: [t('Return to notes'), t('Quit without saving')], defaultId: 0, cancelId: 0, noLink: true }
         const answer = win && !win.isDestroyed() ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
         if (answer.response !== 1) {
@@ -1799,7 +1799,7 @@ app.whenReady().then(() => {
   ipcMain.handle('meetings:restore', (_e, id: unknown) => { restoreMeeting(id) })
   ipcMain.handle('meetings:trashed', () => store.trashed())
   ipcMain.handle('meetings:empty-trash', () => emptyTrash({ store, remove: removeAudited }))
-  // a meeting in the Trash for 30 days goes for good: at launch, and twice a day for a Yogurt that stays open
+  // a meeting in the Trash for 30 days goes for good: at launch, and twice a day for a Verbatim that stays open
   const purge = () => void purgeTrash({ store, remove: removeAudited })
   purge(); setInterval(purge, 12 * 60 * 60 * 1000).unref()
   const tidyPrepared = () => {
@@ -1967,7 +1967,7 @@ app.whenReady().then(() => {
   ipcMain.handle('nav:current', () => route)
   ipcMain.handle('nav:take-ask', () => { const pending = pendingAsk; pendingAsk = false; return pending })
   // opened at login: just the menu bar, until a call or a click
-  // opened by an AI app's yogurt-mcp: the same, so no window jumps in front of it, and no call watching either (#147)
+  // opened by an AI app's verbatim-mcp: the same, so no window jumps in front of it, and no call watching either (#147)
   // clinical: the window waits for older audio to be encrypted and for overdue deletions (FR-015)
   if (quietStart!.window()) { if (IS_CLINICAL) void protectionReady.then(() => { if (!win) createWindow() }); else createWindow() }
   startDetection()
@@ -1984,7 +1984,7 @@ app.whenReady().then(() => {
   app.on('activate', showMain)
 })
 
-// Yogurt lives on in the menu bar / notification area with no window, so it still notices calls; Quit is in its menu.
-// The listener must stay (without one Electron quits by itself). Quitting here on Windows ended a Yogurt started at
+// Verbatim lives on in the menu bar / notification area with no window, so it still notices calls; Quit is in its menu.
+// The listener must stay (without one Electron quits by itself). Quitting here on Windows ended a Verbatim started at
 // login: its main window never opened, so clicking "Take notes" on the call card closed its only window and quit.
 app.on('window-all-closed', () => {})

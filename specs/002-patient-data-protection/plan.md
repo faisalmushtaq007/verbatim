@@ -22,7 +22,7 @@ extension, built per OS in `scripts/native.mjs`)
 **Primary Dependencies**: `node:sqlite` (existing) + SQLite3 Multiple Ciphers loadable extension
 (new, MIT); Electron `safeStorage`; Node `crypto` (AES-256-GCM, HMAC-SHA256). Fallback if the
 extension cannot load: `better-sqlite3-multiple-ciphers`
-**Storage**: Encrypted `yogurt.db` (+ WAL); `meetings/<id>/*.enc` audio; `protection.key`,
+**Storage**: Encrypted `verbatim.db` (+ WAL); `meetings/<id>/*.enc` audio; `protection.key`,
 `audit.key` (safeStorage-wrapped); `audit/audit.log` (HMAC-chained JSON lines); machine-wide
 `policy.json` (IT)
 **Testing**: Vitest (unit: crypto, audit chain, retention, consent gate, purge), Playwright

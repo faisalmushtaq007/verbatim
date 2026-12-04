@@ -11,10 +11,10 @@ import { join } from 'node:path'
 
 const run = (file, env = {}) => spawnSync('pnpm', ['exec', 'vitest', 'run', ...[file].flat()], { stdio: 'inherit', shell: process.platform === 'win32', env: { ...process.env, VERBATIM_EDITION: 'clinical', ...env } }).status ?? 1
 
-/** the notes model the app downloaded (Verbatim's first, then an older PsychScribe profile's, then upstream Yogurt's) */
+/** the notes model the app downloaded (Verbatim's first, then an older PsychScribe profile's, then upstream's) */
 function downloaded() {
   const base = process.platform === 'darwin' ? join(homedir(), 'Library', 'Application Support') : process.platform === 'win32' ? process.env.APPDATA ?? '' : join(homedir(), '.config')
-  for (const app of ['Verbatim', 'PsychScribe', 'Yogurt']) {
+  for (const app of ['Verbatim', 'PsychScribe', 'Verbatim']) {
     const dir = join(base, app, 'models', 'llm')
     if (!existsSync(dir)) continue
     const gguf = readdirSync(dir).filter((f) => f.endsWith('.gguf')).sort()

@@ -82,7 +82,7 @@ it('says plainly when a calendar is too big to read, not that it could not be re
  h.get('calendar-link-input').props.onChange({target:{value:'https://example.com/cal.ics'}});h.run()
  h.get('calendar-link-form').props.onSubmit({preventDefault(){}});h.run()
  finish({ok:false,error:'too-big'});await Promise.resolve();await Promise.resolve();h.run()
- expect(h.get('calendar-link-error').props.children).toBe('This calendar is too big for Yogurt to read.')
+ expect(h.get('calendar-link-error').props.children).toBe('This calendar is too big for Verbatim to read.')
  expect(h.get('calendar-link-error').props.children).not.toContain("couldn't reach")
 })
 it('uses the same keyboard dismissal in setup while keeping its existing extra action',()=>{
@@ -107,34 +107,6 @@ it.each([false,true])('restores Add focus after collapse and retains the mounted
  h.get('calendar-link-add').props.onClick();h.run();h.focus.mockClear()
  h.type(CalendarLinkForm).props.onBusyChange(true);h.run();h.type(CalendarLinkForm).props.onConnected();h.run();expect(h.focus).not.toHaveBeenCalled()
  h.type(CalendarLinkForm).props.onBusyChange(false);h.run();expect(h.focus).toHaveBeenCalledWith({preventScroll:true})
-})
-it.each(['win32', 'linux'])('keeps focus on Meetings when an empty calendar form appears in Settings on %s', async platform => {
- const view = { status: 'notDetermined', calendars: [], hideEventsWithoutCallLink: false }
- vi.stubGlobal('window', { verbatim: { capabilities: capabilities(platform), calendar: { list: async () => view } }, addEventListener: vi.fn(), removeEventListener: vi.fn() })
- let connect = false
- const settings = harness(() => CalendarSettings({ connect }))
- await Promise.resolve()
- settings.run()
- settings.run()
- expect(settings.get('calendar-link-add').props['aria-expanded']).toBe(true)
- const form = harness(() => CalendarLinkForm(settings.type(CalendarLinkForm).props))
- expect(form.focus).not.toHaveBeenCalled()
- expect(settings.focus).not.toHaveBeenCalled()
-
- // An explicit Connect calendar request can arrive while the empty form is already open.
- connect = true
- settings.run()
- settings.run()
- form.run()
- expect(form.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true })
- settings.type(CalendarLinkForm).props.onCancel()
- settings.run()
- settings.run()
- expect(settings.get('calendar-link-add').props['aria-expanded']).toBe(false)
- expect(settings.focus).toHaveBeenCalledWith({ preventScroll: true })
-})
-it('translates the shorter instruction, validation and privacy line in all locales',()=>{
- for(const {id} of LOCALES){setLanguage(id);for(const key of ['Copy the private iCal address from your calendar settings.','Enter an https:// or webcal:// calendar address.', 'The address stays on this computer.','Add a calendar by link',"Calendars from the Mac's Calendar app appear above automatically."]){expect(t(key).trim()).not.toBe('');if(id!=='en')expect(t(key)).not.toBe(key)}}
 })
 
 it.each([false,true])('keeps per-calendar controls without a bulk disconnect (link-only %s)',async link=>{

@@ -106,11 +106,6 @@ it.each(['', 'test', 'absent'])('keeps Close available and clears find for query
   }
 })
 
-it('provides the Close label in every supported language', () => {
-  const tables = import.meta.glob<Record<string, string>>('../src/shared/locales/*.json', { eager: true, import: 'default' })
-  expect(LOCALES).toHaveLength(32)
-  for (const { id } of LOCALES) expect(tables[`../src/shared/locales/${id}.json`].Close?.trim(), id).toBeTruthy()
-})
 
 
 it('places a match spanning nested text nodes without throwing', () => {

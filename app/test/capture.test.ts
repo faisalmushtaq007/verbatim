@@ -306,7 +306,7 @@ describe('after a crash', () => {
   it('the meeting row is stopped on the next start and its segments remain', () => {
     const dir = mkdtempSync(join(tmpdir(), 'verbatim-db-'))
     try {
-      const file = join(dir, 'yogurt.db')
+      const file = join(dir, 'verbatim.db')
       const s1 = openStore(file)
       const m = s1.createMeeting({ title: 'x', startedAt: 1, endedAt: null, eventId: null, app: null, attendees: [], state: 'recording' })
       s1.addSegments([{ meetingId: m.id, track: 'me', startMs: 0, endMs: 900, text: 'hello there', speaker: null }])

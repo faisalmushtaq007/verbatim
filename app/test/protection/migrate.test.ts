@@ -22,7 +22,7 @@ const leaks = (dir: string, marker: string): string[] => {
 describe('first start of the protected build (FR-003)', () => {
   it('a feature-001 profile (plaintext DB with its WAL, plaintext audio) ends with no plaintext anywhere', async () => {
     const profile = mkdtempSync(join(tmpdir(), 'migrate-'))
-    const dbFile = join(profile, 'yogurt.db')
+    const dbFile = join(profile, 'verbatim.db')
     // the old build: plaintext store, still holding a WAL with recent writes
     const old = openStore(dbFile)
     const m = old.createMeeting({ title: 'ZZTITLE', endedAt: 2, eventId: null, app: null, attendees: [], state: 'done', startedAt: 1 })

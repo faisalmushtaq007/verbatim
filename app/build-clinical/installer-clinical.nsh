@@ -1,10 +1,10 @@
 ; Verbatim's Windows installer additions (electron-builder's nsis.include; specs/006-installer-first-run research §1).
 ;
-; Per machine, for every user; IT installs it silently (`/S`, elevated). Unlike Yogurt's build/installer.nsh there is
+; Per machine, for every user; IT installs it silently (`/S`, elevated). Unlike Verbatim's build/installer.nsh there is
 ; no models-folder page: each user's setup downloads the approved models into their own profile.
 !include LogicLib.nsh
 
-; An upgrade runs the old version's uninstaller first; when it fails, the install carries on over it (Yogurt #126).
+; An upgrade runs the old version's uninstaller first; when it fails, the install carries on over it (Verbatim #126).
 ; App data is never touched (deleteAppDataOnUninstall is off).
 !macro customUnInstallCheck
   ${If} ${Errors}

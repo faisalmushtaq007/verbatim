@@ -57,11 +57,11 @@ describe('pickName', () => {
 
 describe('idInFile', () => {
   it('reads the meeting id from the front matter', () => {
-    expect(idInFile('---\nyogurt-id: abc-123\n---\n\n# Hi')).toBe('abc-123')
-    expect(idInFile('---\r\nyogurt-id: abc\r\n---')).toBe('abc')
+    expect(idInFile('---\nverbatim-id: abc-123\n---\n\n# Hi')).toBe('abc-123')
+    expect(idInFile('---\r\nverbatim-id: abc\r\n---')).toBe('abc')
   })
   it('is null for any other file', () => {
-    expect(idInFile('# Notes\nyogurt-id: abc')).toBeNull()
+    expect(idInFile('# Notes\nverbatim-id: abc')).toBeNull()
     expect(idInFile('')).toBeNull()
   })
 })
@@ -74,7 +74,7 @@ describe('exportMarkdown', () => {
   const segments = [seg(0, 'me', 'Hello there.'), seg(65_000, 'them', 'Hi!', 'Ada')]
   it('has the id up front, then title, date, people, summary, own notes and the transcript with names and times', () => {
     const out = exportMarkdown(meeting(), { mine: 'call the bank', enhanced: '## Summary\n- ship it', edited: false }, segments, false)
-    expect(out.startsWith('---\nyogurt-id: m1\n---\n\n# Roadmap\n')).toBe(true)
+    expect(out.startsWith('---\nverbatim-id: m1\n---\n\n# Roadmap\n')).toBe(true)
     expect(out).toContain('With: Ada, Lin')
     expect(out.indexOf('## Summary')).toBeLessThan(out.indexOf('## My notes'))
     expect(out.indexOf('call the bank')).toBeGreaterThan(out.indexOf('## My notes'))

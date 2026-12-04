@@ -10,7 +10,7 @@ const base = { title: 'Consultation', endedAt: 2, eventId: null, app: null, atte
 
 function setup() {
   const dir = mkdtempSync(join(tmpdir(), 'purge-'))
-  const store = openStore(join(dir, 'yogurt.db'), (f) => openEncryptedDatabase(f, Buffer.alloc(32, 3)))
+  const store = openStore(join(dir, 'verbatim.db'), (f) => openEncryptedDatabase(f, Buffer.alloc(32, 3)))
   const dirOf = (id: string) => join(dir, 'meetings', id)
   return { dir, store, dirOf }
 }

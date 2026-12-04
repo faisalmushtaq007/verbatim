@@ -1,4 +1,4 @@
-# Yogurt's recorder on Linux: the same command line, stdin and stdout as app/native/verbatim-audio (Swift, Mac),
+# Verbatim's recorder on Linux: the same command line, stdin and stdout as app/native/verbatim-audio (Swift, Mac),
 # recording through PulseAudio (PipeWire answers it too, through pipewire-pulse) into Ogg Opus files.
 [package]
 name = "verbatim-audio"

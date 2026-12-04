@@ -113,7 +113,7 @@ describe('hookReadAhead', () => {
   function setup(o: { summaryManual?: boolean; live?: boolean; smallMac?: boolean; backlog?: () => number; contextSize?: number; gate?: Promise<void>; language?: string | null; attendees?: Array<{ name: string; email: string | null }> } = {}) {
     const d = mkdtempSync(join(tmpdir(), 'verbatim-ahead-'))
     dirs.push(d)
-    const store = openStore(join(d, 'yogurt.db'))
+    const store = openStore(join(d, 'verbatim.db'))
     stores.push(store)
     const m = store.createMeeting({ summaryManual: o.summaryManual, title: 'Sync', startedAt: 0, endedAt: null, eventId: null, app: null, attendees: o.attendees ?? [{ name: 'Ann Lee', email: null }, { name: 'Bo Park', email: null }, { name: 'Cy Ross', email: null }], state: 'recording', language: o.language ?? null })
     let now = 0

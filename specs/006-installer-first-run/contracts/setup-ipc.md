@@ -1,6 +1,6 @@
 # Contract: Setup API (renderer ↔ main), clinical edition only
 
-Exposed as `window.yogurt.firstRun` (`setup` already names the model-download API) in the preload script. It does not exist in the upstream edition. All arguments are
+Exposed as `window.verbatim.firstRun` (`setup` already names the model-download API) in the preload script. It does not exist in the upstream edition. All arguments are
 validated in the main process.
 
 | Call | Returns | Notes |

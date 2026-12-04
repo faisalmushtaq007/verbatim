@@ -13,7 +13,7 @@ const stores: Store[] = []
 function fresh(): Store {
   const d = mkdtempSync(join(tmpdir(), 'verbatim-store-'))
   dirs.push(d)
-  const s = openStore(join(d, 'yogurt.db'))
+  const s = openStore(join(d, 'verbatim.db'))
   stores.push(s)
   return s
 }
@@ -156,10 +156,10 @@ describe('store', () => {
   it('adds the edited column to a notes table from before it existed', () => {
     const d = mkdtempSync(join(tmpdir(), 'verbatim-store-'))
     dirs.push(d)
-    const old = new DatabaseSync(join(d, 'yogurt.db'))
+    const old = new DatabaseSync(join(d, 'verbatim.db'))
     old.exec(`CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, meeting_id TEXT NOT NULL UNIQUE, mine TEXT NOT NULL DEFAULT '', enhanced TEXT)`)
     old.close()
-    const s = openStore(join(d, 'yogurt.db'))
+    const s = openStore(join(d, 'verbatim.db'))
     stores.push(s)
     const m = s.createMeeting({ ...base, startedAt: 1 })
     s.setNotes(m.id, { enhanced: 'x', edited: true })
@@ -202,7 +202,7 @@ describe('store', () => {
   it('keeps notes search correct after VACUUM', () => {
     const d = mkdtempSync(join(tmpdir(), 'verbatim-store-'))
     dirs.push(d)
-    const file = join(d, 'yogurt.db')
+    const file = join(d, 'verbatim.db')
     const s = openStore(file)
     stores.push(s)
     const ms = [1, 2, 3, 4].map((i) => s.createMeeting({ ...base, startedAt: i }))
@@ -435,7 +435,7 @@ describe('round 3: the search index and hidden lines, on a fresh database and on
 
 it('persists speaker order across reopening and late attribution, including hidden history', () => {
   const dir = mkdtempSync(join(tmpdir(), 'verbatim-colours-')); dirs.push(dir)
-  const file = join(dir, 'yogurt.db')
+  const file = join(dir, 'verbatim.db')
   const first = openStore(file)
   const m = first.createMeeting({ ...base, startedAt: 1 })
   first.addSegments([
@@ -517,7 +517,7 @@ it('refreshes all linked copies and aliases once, without reviving unlinked note
 })
 it('migrates old meetings with nullable snapshot columns and preserves them across reopening', () => {
   const dir = mkdtempSync(join(tmpdir(), 'verbatim-snapshot-migration-')); dirs.push(dir)
-  const file = join(dir, 'yogurt.db')
+  const file = join(dir, 'verbatim.db')
   const old = new DatabaseSync(file)
   old.exec(`CREATE TABLE meetings (id TEXT PRIMARY KEY, title TEXT NOT NULL, started_at INTEGER NOT NULL, ended_at INTEGER, event_id TEXT, event_started_at INTEGER, app TEXT, attendees TEXT NOT NULL DEFAULT '[]', state TEXT NOT NULL, language TEXT);
     INSERT INTO meetings (id, title, started_at, event_id, event_started_at, state) VALUES ('old', 'My old note', 50, 'event', 100, 'done');
@@ -551,7 +551,7 @@ describe('meetings recorded before transcripts were tracked (#30)', () => {
     const finished = s.createMeeting({ title: 'notes came out empty', startedAt: 5, endedAt: 6, eventId: null, app: null, attendees: [], state: 'done' })
     const heard = s.createMeeting({ title: 'had words', startedAt: 3, endedAt: 4, eventId: null, app: null, attendees: [], state: 'stopped' })
     s.addSegments([{ meetingId: heard.id, track: 'them', startMs: 0, endMs: 900, text: 'hello', speaker: null }])
-    // as an older Yogurt left it: nothing marked, and the store never looked
+    // as an older Verbatim left it: nothing marked, and the store never looked
     ;(s as unknown as { db: { exec(q: string): void } }).db.exec('PRAGMA user_version = 0')
     s.close()
     s = openStore(file)

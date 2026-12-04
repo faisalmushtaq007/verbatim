@@ -15,16 +15,16 @@ const dist = distIdx >= 0 ? args[distIdx + 1] : undefined
 const CONTENT_MARKERS = [
   'granola.ai', // Granola import
   'latest.yml', 'latest-mac.yml', 'latest-linux.yml', 'electron-updater', // self-update
-  'bonjour', '_yogurt._tcp', // phone companion discovery
+  'bonjour', '_verbatim._tcp', // phone companion discovery
   'calendar.google.com', 'outlook.office.com', 'outlook.live.com', // calendar links
-  'yogurt.so', 'github.com/FrigadeHQ', // external links and the recording credit
+  'verbatim.so', 'github.com/FrigadeHQ', // external links and the recording credit
   'crashReporter.start', 'sentry.io', '@sentry/', // crash reports and telemetry (FR-010)
 ]
 /** model hosts: only inside catalog URLs and the allowlist itself */
 const MODEL_HOST = /(?:[a-z0-9-]+\.)*(?:huggingface\.co|hf\.co)\b/gi
 /** in the shipped helpers (dist only) */
 const BINARY_MARKERS = ['AssetInventory', 'assetInstallationRequest']
-const FORBIDDEN_FILES = [/^yogurt-mcp/i]
+const FORBIDDEN_FILES = [/^verbatim-mcp/i]
 const FORBIDDEN_MODULE_DIRS = ['electron-updater', 'bonjour-service', 'ical.js']
 
 /**

@@ -8,7 +8,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/native.mjs && electron-vite build",
     "test": "vitest run",
-    "e2e": "node scripts/native.mjs && electron-vite build && playwright test",
+    "e2e": "pnpm e2e:clinical",
     "native": "node scripts/native.mjs",
     "typecheck": "tsc -p .",
     "build:clinical": "node scripts/clinical.mjs build",
@@ -66,9 +66,9 @@
     "yauzl": "3.4.0",
     "yazl": "3.3.1"
   },
-  "productName": "Yogurt",
-  "desktopName": "yogurt.desktop",
-  "description": "Free, private, open-source AI meeting notes for Mac, Windows and Linux.",
+  "productName": "Verbatim",
+  "desktopName": "verbatim.desktop",
+  "description": "A local-only scribe for psychiatric consultations.",
   "author": "Frigade",
   "license": "MIT"
 }

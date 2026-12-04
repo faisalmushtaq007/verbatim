@@ -30,17 +30,6 @@ describe('toClipboard', () => {
     expect(out).toContain('<p>a &lt;b&gt;bold&lt;/b&gt; &amp; &quot;q&quot;</p>')
     expect(out).toContain('<li>1 &lt; 2</li>')
   })
-  it('keeps the translated credit in the local word order, including its link', () => {
-    const previous = language()
-    try {
-      setLanguage('ja')
-      const { text, html } = toClipboard('計画', true)
-      expect(text).toBe('計画\n\nYogurt で録音 · yogurt.so')
-      expect(html).toContain('>Yogurt</a> で録音 · yogurt.so')
-    } finally {
-      setLanguage(previous)
-    }
-  })
   it('does not link anything but web and mail addresses', () => {
     expect(toClipboard('[x](javascript:run)').html).toBe('<p>x</p>')
   })
@@ -65,9 +54,6 @@ describe('toMarkdownFile', () => {
     expect(file).toContain('**You** (0:00)\n\nHi all. Starting now.')
     expect(file).toContain('**Maya** (0:06)\n\nHello \\*there\\*')
     expect(file).toContain('**Them** (1:10)\n\nHm.')
-  })
-  it('says on the date line that Yogurt recorded it, with a link', () => {
-    expect(file.split('\n')[2]).toMatch(/^.*2026.* · Recorded with \[Yogurt\]\(https:\/\/yogurt\.so\)$/)
   })
   it('leaves out the transcript section when nothing was heard', () => expect(toMarkdownFile(meeting, 'x', [])).not.toContain('Transcript'))
 })

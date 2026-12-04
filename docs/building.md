@@ -1,4 +1,4 @@
-# Build and run Yogurt locally
+# Build and run Verbatim locally
 
 ## You need
 
@@ -23,11 +23,11 @@ mode (`VERBATIM_FAKE=1`) groups voices from a script, so the app and its tests r
 ## Run it
 
 ```sh
-git clone https://github.com/FrigadeHQ/yogurt.git
-cd yogurt
+git clone https://github.com/faisalmushtaq007/verbatim.git
+cd verbatim
 pnpm install --frozen-lockfile
 pnpm -C app native   # builds the audio, system and transcription helpers (first time, and after they change)
-pnpm dev             # opens Yogurt from source
+pnpm dev             # opens Verbatim from source
 ```
 
 The first run downloads the AI models, like the installed app.

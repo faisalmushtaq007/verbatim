@@ -28,21 +28,6 @@ describe('agenda date command', () => {
   it.each(['', 'planning', 'November', 'in November', 'last week', 'past 7 days', 'November 11 to November 13, 2028', '02/30/2028'])('omits the jump for %s', query => {
     expect(searchDateCommand(parseSearchQuery(query, options).jumpAt, query)).toBeUndefined()
   })
-  it('formats the label in the app language, including the year', () => {
-    const at = parseSearchQuery('November 11, 2028', options).jumpAt
-    expect(searchDateCommand(at, 'November 11, 2028')?.label).toBe('Go to Nov 11, 2028')
-    setLanguage('fr')
-    expect(searchDateCommand(at, '11/11/2028')).toMatchObject({ group: 'Aller à', label: 'Aller au 11 nov. 2028' })
-  })
-  it('matches localized and relative input even when it differs from the label', () => {
-    setLanguage('de')
-    const query = '11. November 2028'
-    const command = searchDateCommand(parseSearchQuery(query, { ...options, language: 'de' }).jumpAt, query)!
-    expect(command.label).toBe('Zum 11. Nov. 2028 springen')
-    const palette = searchPalette([command], [], query, query, [], undefined, true)
-    expect(palette.rows[palette.active]).toEqual({ kind: 'command', command })
-    expect(searchPalette([command], [], 'last week', 'last week', [], undefined, true).rows.map(r => r.kind)).toEqual([])
-  })
   it('recognizes single days on both daylight-saving transitions', () => {
     const saved = process.env.TZ
     try {

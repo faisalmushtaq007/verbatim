@@ -19,7 +19,7 @@ test('Settings and menus offer nothing that reaches outside the computer', async
       await expect(page.locator('a[href^="http"]')).toHaveCount(0)
       await expect(page.locator('#recording-credit')).toHaveCount(0)
       await expect(page.locator('.granola-source')).toHaveCount(0)
-      await expect(page.getByText('About Yogurt', { exact: true })).toHaveCount(0)
+      await expect(page.getByText('About Verbatim', { exact: true })).toHaveCount(0)
     }
     await page.getByTestId('settings-nav-general').click()
     await expect(page.getByTestId('build-id')).toContainText('clinical')

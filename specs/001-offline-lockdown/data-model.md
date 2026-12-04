@@ -10,10 +10,10 @@ Compile-time identity of the build.
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `id` | `'upstream' \| 'clinical'` | From `YOGURT_EDITION` at build; default `upstream` |
+| `id` | `'upstream' \| 'clinical'` | From `VERBATIM_EDITION` at build; default `upstream` |
 | `productName` | string | Clinical: `Verbatim` |
 | `appId` | string | Distinct per edition so installs coexist |
-| `dataFolderName` | string | Clinical never reads upstream `Yogurt` folder |
+| `dataFolderName` | string | Clinical never reads upstream `upstream` folder |
 | `buildId` | string | `<git short sha>-<edition>`, shown in Settings → About |
 
 ## FeatureSet
@@ -39,7 +39,7 @@ Rule: clinical flags are compile-time constants, so disabled modules are tree-sh
 
 Unchanged from upstream: `<userData>/models`, `.part` files for resumable downloads, `.ok`
 markers holding the verified SHA-256, catalog-driven choice by `SetupController`. The
-clinical edition's `<userData>` is its own folder (never the upstream `Yogurt` folder).
+clinical edition's `<userData>` is its own folder (never the upstream `upstream` folder).
 
 ## DownloadAllowlist (build-time constant, `shared/downloadHosts.ts`)
 

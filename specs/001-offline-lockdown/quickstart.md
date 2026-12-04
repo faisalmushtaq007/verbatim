@@ -7,11 +7,11 @@
 ```sh
 cd app
 pnpm install
-YOGURT_EDITION=clinical pnpm build
+VERBATIM_EDITION=clinical pnpm build
 pnpm check:clinical-bundle                 # no forbidden markers
 pnpm check:download-hosts                  # every catalog host is allowlisted
 pnpm test                                  # unit tests, both editions
-YOGURT_EDITION=clinical pnpm e2e --project clinical   # flow + egress.blocked() === 0
+VERBATIM_EDITION=clinical pnpm e2e --project clinical   # flow + egress.blocked() === 0
 ```
 
 Pinning redirect hosts (when the catalog changes): run the trace script against every
@@ -23,7 +23,7 @@ catalog URL, review the hosts it prints, update `src/shared/downloadHosts.ts`.
    `huggingface.co` and `us.aws.cdn.hf.co` (`contracts/model-downloads.md`). Nothing else is needed.
    Run `node app/scripts/trace-download-hosts.mjs` once from the hospital network to confirm the CDN host.
 2. Install the clinical installer. App updates come only from IT redeploying it.
-3. Clinician opens the app; models download and set up by themselves (as in Yogurt).
+3. Clinician opens the app; models download and set up by themselves (as in upstream).
 4. Settings → About shows app version, build id and installed models.
 
 ## Release check (manual, each OS, each release)

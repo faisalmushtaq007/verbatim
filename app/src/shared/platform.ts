@@ -3,7 +3,7 @@ import { PERMISSION_KINDS } from '../main/permissions'
 import type { PermissionKind } from './types'
 
 /**
- * What Yogurt can do on each computer, in one place, so main and the windows hide the same things.
+ * What Verbatim can do on each computer, in one place, so main and the windows hide the same things.
  * A Mac has everything, as it always had. Windows and Linux turn features on here as each one gets its own helper.
  */
 export type Capabilities = {
@@ -40,7 +40,7 @@ export function settingsPage(platform: string, kind: PermissionKind): boolean {
   return platform === 'darwin' || (platform === 'win32' && WINDOWS_PAGES.has(kind))
 }
 
-/** The computer Yogurt runs on. Only fake mode may pretend to be another one (VERBATIM_FAKE_PLATFORM), so Mac tests can try the others' screens. */
+/** The computer Verbatim runs on. Only fake mode may pretend to be another one (VERBATIM_FAKE_PLATFORM), so Mac tests can try the others' screens. */
 export function platformOf(real: string, env: Record<string, string | undefined>): string {
   const fake = env.VERBATIM_FAKE === '1' ? env.VERBATIM_FAKE_PLATFORM : undefined
   return fake === 'darwin' || fake === 'win32' || fake === 'linux' ? fake : real
@@ -49,7 +49,7 @@ export function platformOf(real: string, env: Record<string, string | undefined>
 export type HelperKind = 'system' | 'audio' | 'mcp' | 'whisper' | 'parakeet'
 /** The helper programs in resources/bin. The Mac's system helper is verbatim-mac; on Windows and Linux it is verbatim-system. */
 export function helperFile(kind: HelperKind, platform: string): string {
-  const base = { system: platform === 'darwin' ? 'verbatim-mac' : 'verbatim-system', audio: 'verbatim-audio', mcp: 'yogurt-mcp', whisper: 'whisper-server', parakeet: 'parakeet-server' }[kind]
+  const base = { system: platform === 'darwin' ? 'verbatim-mac' : 'verbatim-system', audio: 'verbatim-audio', mcp: 'verbatim-mcp', whisper: 'whisper-server', parakeet: 'parakeet-server' }[kind]
   return platform === 'win32' ? `${base}.exe` : base
 }
 

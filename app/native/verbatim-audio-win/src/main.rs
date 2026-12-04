@@ -1,7 +1,7 @@
-// Yogurt's recorder on Windows, speaking the same protocol as the Mac's (native/verbatim-audio/main.swift): the microphone
+// Verbatim's recorder on Windows, speaking the same protocol as the Mac's (native/verbatim-audio/main.swift): the microphone
 // (WASAPI shared mode, no communications role, so the call app keeps its mic as it was) and the computer's sound
 // (the default output, plus the default communication device when it differs, where Teams plays calls (#167); process
-// loopback, every app except Yogurt, on VERBATIM_AUDIO_LOOPBACK=process: it missed Teams, #35).
+// loopback, every app except Verbatim, on VERBATIM_AUDIO_LOOPBACK=process: it missed Teams, #35).
 //   verbatim-audio record --dir DIR [--part N --start-ms X] [--mic-muted] [--mic ID] [--speech LOCALE]
 //   verbatim-audio join --dir DIR | inspect --dir DIR | mic-devices | speech-locales | speech-install LOCALE
 // Writes DIR/me.ogg and DIR/them.ogg (Opus 20 kb/s mono, 48 kHz), a page a second so a crash keeps what was recorded.

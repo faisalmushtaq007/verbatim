@@ -24,12 +24,3 @@ it('shows the saved switch only with calendar access and at least one calendar',
   }
 })
 
-it('translates both lines in every interface language', () => {
-  for (const { id } of LOCALES) {
-    setLanguage(id)
-    for (const key of ['Hide events without a call link', 'Keep your agenda and reminders focused on calls.']) {
-      expect(t(key).trim()).not.toBe('')
-      if (id !== 'en') expect(t(key)).not.toBe(key)
-    }
-  }
-})

@@ -11,8 +11,8 @@ describe('userDataDir', () => {
     process.env.VERBATIM_USER_DATA = '/tmp/profile'
     expect(userDataDir()).toBe('/tmp/profile')
   })
-  it('is a Yogurt folder in app data otherwise', () => {
-    expect(userDataDir()).toBe(join('/fake/appData', 'Yogurt'))
+  it('is a Verbatim folder in app data otherwise', () => {
+    expect(userDataDir()).toBe(join('/fake/appData', 'Verbatim'))
   })
 })
 

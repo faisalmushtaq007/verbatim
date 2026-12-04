@@ -51,8 +51,22 @@ export const dirOf = (id: string): 'rtl' | 'ltr' => (LOCALES.find((l) => l.id ==
 const ALIASES: Record<string, string> = { no: 'nb', nn: 'nb', tl: 'fil', iw: 'he', in: 'id', pt: 'pt-BR', zh: 'zh-CN' }
 const TRADITIONAL = /^zh-(hant|tw|hk|mo)\b/
 
-/** The first of the computer's languages that Yogurt has; English when none */
-export function matchLocale(preferred: readonly string[]): string {
+const tables: Record<string, Table> = Object.fromEntries(
+  Object.entries(import.meta.glob<Table>('./locales/*.json', { eager: true, import: 'default' }))
+    .map(([path, table]) => [path.replace(/^.*\/|\.json$/g, ''), table]),
+)
+
+/** The interface is in English (constitution: Australian English): the languages that have a table in shared/locales */
+export const isInterfaceLocale = (id: unknown): id is string => typeof id === 'string' && Object.hasOwn(tables, id)
+
+/** The interface language for the computer's languages: one Verbatim has a table for; English when none */
+export const matchLocale = (preferred: readonly string[]): string => {
+  const id = matchAnyLocale(preferred)
+  return isInterfaceLocale(id) ? id : 'en'
+}
+
+/** The first of the computer's languages in LOCALES; English when none */
+function matchAnyLocale(preferred: readonly string[]): string {
   for (const raw of preferred) {
     const tag = raw.replace(/_/g, '-').toLowerCase()
     if (tag.startsWith('zh')) return TRADITIONAL.test(tag) ? 'zh-TW' : 'zh-CN'
@@ -65,10 +79,6 @@ export function matchLocale(preferred: readonly string[]): string {
   return 'en'
 }
 
-const tables: Record<string, Table> = Object.fromEntries(
-  Object.entries(import.meta.glob<Table>('./locales/*.json', { eager: true, import: 'default' }))
-    .map(([path, table]) => [path.replace(/^.*\/|\.json$/g, ''), table]),
-)
 
 /** One lookup: the language's entry, else English; a plural picked by count; blanks filled */
 export function translate(source: Record<string, Table>, lang: string, text: string, vars?: Vars): string {
@@ -89,7 +99,7 @@ const listeners = new Set<() => void>()
 
 export const language = () => current
 export function setLanguage(id: string) {
-  const next = isLocale(id) ? id : 'en'
+  const next = isInterfaceLocale(id) ? id : 'en'
   if (next === current) return
   current = next
   for (const l of listeners) l()

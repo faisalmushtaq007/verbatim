@@ -71,7 +71,7 @@ async function evilZip(safe: string, evil: string): Promise<string> {
 
 describe('backup zip, everywhere', () => {
   it('packs and unpacks a folder unchanged: both audio formats, spaces and names in other scripts', async () => {
-    const zip = join(tmp(), 'Yogurt backup.zip'), out = tmp()
+    const zip = join(tmp(), 'Verbatim backup.zip'), out = tmp()
     await packPortable(sample(), zip)
     await unpackPortable(zip, out)
     same(out)
@@ -202,7 +202,7 @@ describe.skipIf(process.platform !== 'darwin')('backup zip, Mac and the others',
 
   it('pack is ditto on a Mac, with a sequestered resource folder', async () => {
     const src = sample(), zip = join(tmp(), 'mac.zip')
-    execFileSync('/usr/bin/xattr', ['-w', 'com.yogurt.test', '1', join(src, 'manifest.json')])
+    execFileSync('/usr/bin/xattr', ['-w', 'com.verbatim.test', '1', join(src, 'manifest.json')])
     await pack(src, zip)
     expect(execFileSync('/usr/bin/unzip', ['-Z1', zip], { encoding: 'utf8' })).toContain('__MACOSX/')
   })

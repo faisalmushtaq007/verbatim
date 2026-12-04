@@ -3,14 +3,14 @@
 **Feature Branch**: `001-offline-lockdown`
 **Created**: 2026-12-01
 **Status**: Draft
-**Input**: User description: "Hospital lockdown: remove every runtime network connection and outward-facing feature from the Yogurt fork; models and updates arrive through hospital IT"
+**Input**: User description: "Hospital lockdown: remove every runtime network connection and outward-facing feature from the upstream fork; models and updates arrive through hospital IT"
 
 ## Clarifications
 
 ### Session 2026-12-01
 
 - Q: Can model packs change independently of app releases? → A: No. Approved models are fixed by the app release (bundled catalog). (IT model pack later dropped by the next answer; the catalog-bound approval still applies to downloads.)
-- Q: How are models installed? → A: Exactly like upstream Yogurt: the app downloads the models it picks for the computer on first launch, verifies them against the bundled catalog, and keeps fetching upgrades (bigger notes/speech models, other-language speech models) in the background with retries. Model downloads are the only allowed outbound traffic. Requires amending Constitution Principle I.
+- Q: How are models installed? → A: Exactly like upstream: the app downloads the models it picks for the computer on first launch, verifies them against the bundled catalog, and keeps fetching upgrades (bigger notes/speech models, other-language speech models) in the background with retries. Model downloads are the only allowed outbound traffic. Requires amending Constitution Principle I.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -50,9 +50,9 @@ and zero listening network ports other than ones bound to the computer itself.
 
 ---
 
-### User Story 2 - Models download automatically on first launch, as in Yogurt (Priority: P1)
+### User Story 2 - Models download automatically on first launch, as in upstream (Priority: P1)
 
-The clinician installs and opens the app. As in upstream Yogurt, the app checks the
+The clinician installs and opens the app. As in upstream, the app checks the
 computer's memory and graphics, picks the notes, speech and search models that suit it
 from the list of approved models built into the app release, downloads them with a
 progress bar, and checks each file is the approved, unaltered version. A small starter
@@ -61,7 +61,7 @@ for other languages download later in the background, with automatic retries. Th
 clinician does nothing beyond waiting.
 
 **Why this priority**: The app cannot work without models; this keeps setup as simple
-for the clinician as upstream Yogurt.
+for the clinician as upstream.
 
 **Independent Test**: Install the app on a clean computer with internet, open it, and
 confirm models download, setup completes and a consultation can be transcribed and
@@ -162,7 +162,7 @@ confirm both sides are transcribed separately and the app made no outbound conne
   in Settings.
 - **FR-003**: The app MUST NOT check for, download or install app updates; it MUST show
   its version and build identifier in Settings.
-- **FR-004**: The app MUST download models as upstream Yogurt does: on first launch the
+- **FR-004**: The app MUST download models as upstream does: on first launch the
   models picked for the computer, then background upgrades and other-language speech
   models, with resumable downloads and automatic retries. It MUST download only models
   listed in the bundled catalog, from the catalog's URLs.
@@ -231,7 +231,7 @@ confirm both sides are transcribed separately and the app made no outbound conne
   department; none are needed for psychiatric consultations.
 - On-screen speaker names from call apps are read locally and are kept; any operating
   system permission they need is requested in the usual way.
-- Upstream Yogurt behaviour for recording, transcription, note drafting and search is
+- Upstream behaviour for recording, transcription, note drafting and search is
   otherwise unchanged by this feature; encryption, consent and audit are separate
   features.
 - Models are stored in the app's own data folder per user (as upstream); clinicians

@@ -6,9 +6,9 @@ name: Clinical edition
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '**/*.md', 'LICENSE', 'ios/**']
+    paths-ignore: ['docs/**', '**/*.md', 'LICENSE']
   pull_request:
-    paths-ignore: ['docs/**', '**/*.md', 'LICENSE', 'ios/**']
+    paths-ignore: ['docs/**', '**/*.md', 'LICENSE']
   schedule:
     - cron: '0 2 * * 6'
   workflow_dispatch:
@@ -42,7 +42,7 @@ jobs:
           cache: pnpm
       - name: Linux build and test packages
         if: runner.os == 'Linux'
-        # GitHub's Azure Ubuntu mirror sometimes can't be reached: after a failed try, use Ubuntu's own servers (as ci.yml)
+        # GitHub's Azure Ubuntu mirror sometimes can't be reached: after a failed try, use Ubuntu's own servers
         run: |
           get() { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libpulse-dev pkg-config pulseaudio strace >/dev/null; }
           for i in 1 2 3; do
@@ -57,7 +57,7 @@ jobs:
       - name: Typecheck
         run: pnpm -r typecheck
       - name: Unit tests (clinical edition)
-        run: pnpm -C app test:clinical
+        run: pnpm -C app test
       - name: Model download hosts
         run: pnpm -C app check:download-hosts
       - name: Build the clinical edition
@@ -111,7 +111,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - name: Linux build and test packages
-        # GitHub's Azure Ubuntu mirror sometimes can't be reached: after a failed try, use Ubuntu's own servers (as ci.yml)
+        # GitHub's Azure Ubuntu mirror sometimes can't be reached: after a failed try, use Ubuntu's own servers
         run: |
           get() { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libpulse-dev pkg-config pulseaudio strace dnsmasq >/dev/null; }
           for i in 1 2 3; do

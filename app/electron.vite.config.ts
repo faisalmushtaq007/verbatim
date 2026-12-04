@@ -5,12 +5,9 @@ import { normalizePath, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// The clinical edition (specs/001-offline-lockdown): VERBATIM_EDITION=clinical at build time
-const clinical = process.env.VERBATIM_EDITION === 'clinical'
 const gitSha = (() => { try { return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() } catch { return 'dev' } })()
 const define = {
-  __CLINICAL__: JSON.stringify(clinical),
-  __BUILD_ID__: JSON.stringify(`${gitSha}-${clinical ? 'clinical' : 'upstream'}`),
+  __BUILD_ID__: JSON.stringify(`${gitSha}-clinical`),
   // specs/006-installer-first-run: a signed clinical release, or an unsigned pilot (the default)
   __BUILD_KIND__: JSON.stringify(process.env.VERBATIM_BUILD === 'release' ? 'release' : 'pilot'),
 }
@@ -18,7 +15,7 @@ const define = {
 /**
  * Clinical edition: modules that reach outside the computer are swapped for stubs with the same exports at build time,
  * so their code (and electron-updater, bonjour-service, ical.js behind them) is absent from the bundle, not just off.
- * Upstream files stay untouched; the stubs live in src/main/clinical/stubs and src/renderer/src/clinical/stubs.
+ * The stubs live in src/main/clinical/stubs and src/renderer/src/clinical/stubs.
  */
 const MAIN_STUBS: Record<string, string> = {
   'src/main/updates.ts': 'src/main/clinical/stubs/updates.ts',
@@ -45,7 +42,7 @@ function clinicalStubs(stubs: Record<string, string>): Plugin {
     name: 'verbatim-clinical-stubs',
     enforce: 'pre',
     async resolveId(source, importer, options) {
-      if (!clinical || !importer) return null
+      if (!importer) return null
       const hit = await this.resolve(source, importer, { ...options, skipSelf: true })
       const stub = hit && table.get(key(hit.id.split('?')[0]))
       return stub ?? null

@@ -7,7 +7,6 @@ const HELPERS = {
   'verbatim-mac': 'entitlements.mac-helper.plist',
   'whisper-server': 'entitlements.none.plist',
   'parakeet-server': 'entitlements.none.plist',
-  'yogurt-mcp': 'entitlements.none.plist',
 }
 
 /** The entitlements file for a helper; null for everything else (Electron's own files) */
@@ -40,7 +39,7 @@ async function sign(opts) {
     ...opts,
     optionsForFile: (file) => {
       const base = { ...(forFile ? forFile(file) : {}),
-        ...(process.env.VERBATIM_SIGN_ID === 'Yogurt Local' && process.env.VERBATIM_NOTARIZE === '0' ? { timestamp: 'none' } : {}),
+        ...(process.env.VERBATIM_SIGN_ID === 'Verbatim Local' && process.env.VERBATIM_NOTARIZE === '0' ? { timestamp: 'none' } : {}),
       }
       const own = helperEntitlements(file, buildDir)
       return own ? { ...base, entitlements: own } : base

@@ -4,7 +4,7 @@ import { BRAND } from '../../../shared/brand'
 import { IS_CLINICAL } from '../../../shared/edition'
 import clinicalTile from '../assets/clinical/tile-128.png'
 
-/** The mark: Glug for Yogurt, the V for Verbatim (clinical). */
+/** The mark: Glug for Verbatim, the V for Verbatim (clinical). */
 export function Logo({ size = 28, className = 'text-accent' }: { size?: number; className?: string }) {
   return (
     <svg data-testid="logo" role="img" aria-label={BRAND} width={size} height={size} viewBox="0 0 100 100" className={`shrink-0 ${className}`}>

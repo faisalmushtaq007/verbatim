@@ -10,7 +10,7 @@ const stores: Store[] = []
 function fresh() {
   const d = mkdtempSync(join(tmpdir(), 'verbatim-library-'))
   dirs.push(d)
-  const s = openStore(join(d, 'yogurt.db'))
+  const s = openStore(join(d, 'verbatim.db'))
   stores.push(s)
   return { s, lib: new Library(s.db) }
 }

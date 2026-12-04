@@ -6,9 +6,9 @@
 
 ## Summary
 
-Produce a **clinical edition** of the Yogurt fork whose only network traffic is model
-downloads, exactly as upstream Yogurt does them (first-launch setup, background upgrades,
-retries). A build-time edition flag (`YOGURT_EDITION=clinical` → `__CLINICAL__`) removes
+Produce a **clinical edition** of the upstream fork whose only network traffic is model
+downloads, exactly as upstream does them (first-launch setup, background upgrades,
+retries). A build-time edition flag (`VERBATIM_EDITION=clinical` → `__CLINICAL__`) removes
 calendar, Granola import, MCP/AI-app access, iPhone companion, update checks, Apple speech
 asset downloads, external links and the recording credit from the bundle and installers.
 Upstream model setup is kept unchanged but its fetch is wrapped by `allowlistedFetch`:
@@ -98,7 +98,7 @@ app/
 │   │   └── paths.ts                 # own data folder for clinical edition
 │   └── renderer/src/…               # hide/remove calendar, AI apps, iPhone, Granola, updates sections;
 │                                    #   About shows build id + installed models
-├── native/yogurt-audio/main.swift   # skip AssetInventory when launched with --no-asset-download
+├── native/verbatim-audio/main.swift   # skip AssetInventory when launched with --no-asset-download
 ├── test/                            # NEW unit: edition, egress/guard, allowlistedFetch, downloadHosts, links
 └── e2e/clinical/                    # NEW Playwright project: offline consultation flow, setup via wrapped fetch
 .github/workflows/                   # + clinical build, bundle scan, host check, e2e clinical (3 OS), egress-os (Linux)

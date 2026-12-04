@@ -19,7 +19,7 @@ afterEach(() => {
 function rig(o: { embedPath?: string; recording?: () => boolean } = {}) {
   const d = mkdtempSync(join(tmpdir(), 'verbatim-indexer-'))
   dirs.push(d)
-  const store = openStore(join(d, 'yogurt.db'))
+  const store = openStore(join(d, 'verbatim.db'))
   stores.push(store)
   const library = new Library(store.db)
   const engine = new FakeEngine()

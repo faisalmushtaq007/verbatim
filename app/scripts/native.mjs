@@ -28,7 +28,6 @@ const exe = (name) => (win ? `${name}.exe` : name)
 const CRATES = [
   [win ? 'verbatim-audio-win' : 'verbatim-audio-linux', 'verbatim-audio'],
   ['verbatim-system', 'verbatim-system'],
-  ['yogurt-mcp-relay', 'yogurt-mcp'],
 ]
 
 /** newest change to anything a crate builds from */

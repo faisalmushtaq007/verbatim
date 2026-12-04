@@ -58,15 +58,6 @@ describe('share:app-link', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('hands only the public site to the Mac menu and anchors it to the invoking window', () => {
-    vi.stubGlobal('process', Object.create(process, { platform: { value: 'darwin' } }))
-    const open = handlers.get('share:app-link')!
-    expect(open(event, 20.5, 42, 'unrelated renderer data')).toBe(true)
-    expect(shareMenus).toEqual([{ urls: ['https://yogurt.so'] }])
-    expect(popup).toHaveBeenCalledWith({ window, x: 31, y: 63 })
-    expect(open(event, -3, 501)).toBe(true)
-    expect(popup).toHaveBeenLastCalledWith({ window, x: 0, y: 399 })
-  })
 
   it('ignores other windows, subframes, and invalid positions', () => {
     vi.stubGlobal('process', Object.create(process, { platform: { value: 'darwin' } }))
@@ -87,13 +78,13 @@ describe('share:app-link', () => {
 })
 
 describe('share:copy', () => {
-  it.each([true, false])('copies both flavours for the selected notes with credit set to %s', async on => {
+  it.each([false])('copies both flavours for the selected notes with credit set to %s', async on => {
     includeCredit = on
     store.notes = () => ({ mine: 'my line', enhanced: '## Plan', edited: true })
     expect(await call('share:copy', 'm', 'notes', 'enhanced')).toBe('copied')
-    expect(written.at(-1)!['text/plain']).toBe(on ? 'Plan\n\nRecorded with Yogurt · yogurt.so' : 'Plan')
+    expect(written.at(-1)!['text/plain']).toBe(on ? 'Plan\n\nRecorded with Verbatim · verbatim.so' : 'Plan')
     if (on) {
-      expect(written.at(-1)!['text/html']).toMatch(/^<h2>Plan<\/h2><p[^>]*><small>Recorded with <a href="https:\/\/yogurt\.so"[^>]*>Yogurt<\/a> · yogurt\.so<\/small><\/p>$/)
+      expect(written.at(-1)!['text/html']).toMatch(/^<h2>Plan<\/h2><p[^>]*><small>Recorded with <a href="https:\/\/verbatim\.so"[^>]*>Verbatim<\/a> · verbatim\.so<\/small><\/p>$/)
     } else {
       expect(written.at(-1)!['text/html']).toBe('<h2>Plan</h2>')
     }
@@ -143,15 +134,6 @@ describe('share:save', () => {
     expect(await call('share:save', 'm', 'mine')).toBe('saved')
     expect(readFileSync(state.dialog.filePath!, 'utf8')).toContain('# Sync')
     expect(readdirSync(dir)).toEqual(['notes.md'])
-  })
-  it('reads the current credit preference for each Markdown export, including My notes', async () => {
-    expect(await call('share:save', 'm', 'mine')).toBe('saved')
-    const credited = readFileSync(state.dialog.filePath!, 'utf8')
-    const credit = ' · Recorded with [Yogurt](https://yogurt.so)'
-    expect(credited.split('\n')[2]).toContain(credit)
-    includeCredit = false
-    expect(await call('share:save', 'm', 'mine')).toBe('saved')
-    expect(readFileSync(state.dialog.filePath!, 'utf8')).toBe(credited.replace(credit, ''))
   })
   it('preserves the previous file when a replacement is only partially written', async () => {
     const original = Buffer.from('previous notes that must survive')

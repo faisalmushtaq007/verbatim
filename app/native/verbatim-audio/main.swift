@@ -1,6 +1,6 @@
-// Yogurt's recorder: the microphone (AVAudioEngine, shared with the call app: no voice processing, which silenced
-// Zoom's mic) and the computer's sound (a Core Audio process tap on every process except Yogurt,
-// macOS 14.2+; the audio-capture permission needs 14.4). Yogurt never joins the call.
+// Verbatim's recorder: the microphone (AVAudioEngine, shared with the call app: no voice processing, which silenced
+// Zoom's mic) and the computer's sound (a Core Audio process tap on every process except Verbatim,
+// macOS 14.2+; the audio-capture permission needs 14.4). Verbatim never joins the call.
 //   verbatim-audio record --dir DIR [--part N --start-ms X] [--mic-muted] [--mic UID]
 //   verbatim-audio join --dir DIR
 // A restart after a crash is part N (N >= 1) and carries on at meeting time X: it writes DIR/me.N.m4a and DIR/them.N.m4a,
@@ -32,9 +32,9 @@ func fail(_ s: String) -> Never { log(s); exit(1) }
 
 // MARK: output
 
-let outQ = DispatchQueue(label: "yogurt.out")
+let outQ = DispatchQueue(label: "verbatim.out")
 /// all audio work runs here, so tracks, pause and rebuilds never race
-let work = DispatchQueue(label: "yogurt.work")
+let work = DispatchQueue(label: "verbatim.work")
 let args = CommandLine.arguments
 /// this run's part of the meeting's files (0: the first) and the meeting time it starts at
 let part = Int(args.firstIndex(of: "--part").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } ?? "0") ?? 0
@@ -60,7 +60,7 @@ func send(_ obj: [String: Any], payload: Data? = nil) {
   var d = try! JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys])
   d.append(10)
   if let payload { d.append(payload) }
-  // Yogurt gone: finish the files and leave
+  // Verbatim gone: finish the files and leave
   outQ.async { if !writeAll(d) { work.async { recorder.finish() } } }
 }
 
@@ -282,7 +282,7 @@ func parentPid(_ pid: pid_t) -> pid_t {
   return info.kp_eproc.e_ppid
 }
 
-/// Yogurt's own sound is left out: this helper, the app that started it, and the app's other helpers (Chromium plays sound from one)
+/// Verbatim's own sound is left out: this helper, the app that started it, and the app's other helpers (Chromium plays sound from one)
 func verbatimProcesses() -> [AudioObjectID] {
   let me = getpid(), app = getppid()
   var out = Set<AudioObjectID>()
@@ -367,7 +367,7 @@ final class SystemAudio {
   func start() -> Bool {
     let desc = CATapDescription(stereoGlobalTapButExcludeProcesses: verbatimProcesses())
     desc.uuid = UUID()
-    desc.name = "Yogurt"
+    desc.name = "Verbatim"
     desc.isPrivate = true
     desc.muteBehavior = .unmuted
     var err = AudioHardwareCreateProcessTap(desc, &tap)
@@ -381,7 +381,7 @@ final class SystemAudio {
     // A device with only the tap in it never runs, and with tap auto-start it only runs while something plays.
     guard let outUID = defaultOutputUID() else { log("no output device"); stop(); return false }
     let dict: [String: Any] = [
-      kAudioAggregateDeviceNameKey: "Yogurt", kAudioAggregateDeviceUIDKey: UUID().uuidString,
+      kAudioAggregateDeviceNameKey: "Verbatim", kAudioAggregateDeviceUIDKey: UUID().uuidString,
       kAudioAggregateDeviceMainSubDeviceKey: outUID, kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: outUID]],
       kAudioAggregateDeviceIsPrivateKey: true, kAudioAggregateDeviceIsStackedKey: false, kAudioAggregateDeviceTapAutoStartKey: false,
       kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: desc.uuid.uuidString, kAudioSubTapDriftCompensationKey: true]],
@@ -454,7 +454,7 @@ final class Mic {
     guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else { return false }
     let e = AVAudioEngine()
     let input = e.inputNode
-    // No voice processing: with it on, the call app on the same mic (Zoom) got near silence until Yogurt stopped.
+    // No voice processing: with it on, the call app on the same mic (Zoom) got near silence until Verbatim stopped.
     // The call coming out of the speakers is caught after the fact instead (echoDetect.ts, echo.ts).
     if let d = device, !choose(d, on: input) { device = nil }
     guard tap(e) else { return false }
@@ -1202,7 +1202,7 @@ if args.count >= 3, args[1] == "decode" {
   let out = FileHandle.standardOutput
   while let b = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: 48000), (try? f.read(into: b)) != nil, b.frameLength > 0 {
     autoreleasepool {
-      // the reader gone (Yogurt quit or gave up): stop quietly
+      // the reader gone (Verbatim quit or gave up): stop quietly
       if let m = convert(conv, b), m.frameLength > 0, (try? out.write(contentsOf: Data(bytes: m.floatChannelData![0], count: Int(m.frameLength) * MemoryLayout<Float>.size))) == nil { exit(0) }
     }
   }
@@ -1326,7 +1326,7 @@ case .notDetermined where !args.contains("--mic-muted"):
   s.wait()
   if !ok { send(["t": "warn", "code": "no-mic"]) }
 case .denied, .restricted:
-  log("no microphone access: allow Yogurt in System Settings, Privacy & Security, Microphone")
+  log("no microphone access: allow Verbatim in System Settings, Privacy & Security, Microphone")
   send(["t": "warn", "code": "no-mic"])
 default: break
 }
@@ -1339,7 +1339,7 @@ Thread.detachNewThread {
     let c = line.trimmingCharacters(in: .whitespaces)
     if !c.isEmpty { work.async { recorder.command(c) } }
   }
-  // Yogurt closed the pipe (quit or crashed): keep what we have
+  // Verbatim closed the pipe (quit or crashed): keep what we have
   work.async { recorder.finish() }
 }
 

@@ -1,10 +1,9 @@
 # Clinical edition stubs
 
-`electron.vite.config.ts` swaps each upstream module below for the stub of the same exports when
-`VERBATIM_EDITION=clinical` (specs/001-offline-lockdown, FR-002: absent, not just disabled). Upstream code stays
-untouched. Each stub keeps its module's export types (`typeof import(...)`), so `pnpm typecheck` catches drift.
+`electron.vite.config.ts` swaps each module below for the stub of the same exports in every build
+(specs/001-offline-lockdown, FR-002: absent, not just disabled). The modules stay in the source, unused. Each stub keeps its module's export types (`typeof import(...)`), so `pnpm typecheck` catches drift.
 
-| Upstream module | Stub | Why it is outward-facing |
+| Module | Stub | Why it is outward-facing |
 |---|---|---|
 | `updates.ts` | `updates.ts` | electron-updater, daily GitHub check |
 | `granola.ts`, `granolaIpc.ts` | `granola.ts`, `granolaIpc.ts` | Granola sign-in and API |

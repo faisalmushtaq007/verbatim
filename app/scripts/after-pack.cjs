@@ -4,12 +4,12 @@ const { join } = require('node:path')
 /**
  * The clinical edition (Verbatim) never ships the AI apps relay. electron-builder's `extends` adds the clinical
  * extraResources to the base ones instead of replacing them, so the base `resources/bin` copy (unfiltered) brings
- * yogurt-mcp* along whenever it was built; it is removed here, before signing.
+ * verbatim-mcp* along whenever it was built; it is removed here, before signing.
  */
 function dropClinicalOnly(binDir) {
   let names = []
   try { names = readdirSync(binDir) } catch { return [] }
-  const gone = names.filter((n) => /^yogurt-mcp/.test(n))
+  const gone = names.filter((n) => /^verbatim-mcp/.test(n))
   for (const n of gone) rmSync(join(binDir, n), { recursive: true, force: true })
   return gone
 }

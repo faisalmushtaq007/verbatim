@@ -4,10 +4,10 @@ Phase 0 for [plan.md](plan.md). Each item: Decision, Rationale, Alternatives con
 
 ## R1. Diarisation runtime
 
-**Decision**: A new native helper, `yogurt-diarize`, a small C++ program on the
+**Decision**: A new native helper, `verbatim-diarize`, a small C++ program on the
 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) C API (Apache-2.0), which runs its models through ONNX Runtime
 (MIT). It ships as a binary plus the ONNX Runtime shared library in `resources/bin`, like `parakeet-server` and its
-`libggml-*` libraries. The app talks to it the way it talks to `yogurt-audio decode`: a one-shot child process,
+`libggml-*` libraries. The app talks to it the way it talks to `verbatim-audio decode`: a one-shot child process,
 16 kHz mono float32 PCM on stdin, JSON lines on stdout (contract: [contracts/diarize-helper.md](contracts/diarize-helper.md)).
 
 **Rationale**:

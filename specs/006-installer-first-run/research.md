@@ -226,7 +226,7 @@ of scope, as the user directed.
   (`DOWNLOAD_HOSTS`) when it builds the IT summary, so the renderer bundle never carries host names.
 - **Smoke mode (§9)**: smoke prints its line once the app is ready (no window), in a temporary profile it deletes, and
   skips the Wayland relaunch and the single-instance lock so CI reads the line from the same process.
-- **Linux launcher**: `build/linux-launcher.sh` started `yogurt-bin` by name, so an installed Verbatim (`verbatim-bin`)
+- **Linux launcher**: `build/linux-launcher.sh` started `verbatim-bin` by name, so an installed Verbatim (`verbatim-bin`)
   could not start. It now starts its own resolved path plus `-bin`. Found by running smoke on the packaged app.
 - **Fake microphone**: in fake mode the setup's permission check reads the fake microphone on every platform (Linux and
   Windows otherwise report it as always on), so the e2e can deny it.

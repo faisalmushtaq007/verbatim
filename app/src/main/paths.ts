@@ -5,7 +5,7 @@ import { isAbsolute, join } from 'node:path'
 import { dataFolderName, EDITION } from '../shared/edition'
 
 /**
- * One profile folder however Yogurt is started (dev, packaged): ~/Library/Application Support/Yogurt. VERBATIM_USER_DATA
+ * One profile folder however Verbatim is started (dev, packaged): ~/Library/Application Support/Verbatim. VERBATIM_USER_DATA
  * uses a separate one (tests). The clinical edition has its own (Verbatim) and never reads an upstream profile.
  */
 export const userDataDir = (): string => process.env.VERBATIM_USER_DATA ?? join(electron.app.getPath('appData'), dataFolderName(EDITION))

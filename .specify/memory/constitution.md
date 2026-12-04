@@ -1,10 +1,13 @@
 <!--
 Sync Impact Report
-- Version change: 3.0.0 → 3.1.0 (MINOR: naming rule added to Principle VII, 2026-12-04)
-  VII. Cross-Platform Fork, Close to Upstream: internal code names are Verbatim's (environment variables,
-     window API, workspace packages, native helpers); Yogurt's runtime contract and credits are kept.
-     Upstream merges need a rename pass (feature 011).
-- Templates: no change needed (plan, spec, tasks, checklist templates do not name either product)
+- Version change: 3.1.0 → 4.0.0 (MAJOR: Principle VII redefined, 2026-12-04, feature 012)
+  VII. Cross-Platform Fork, Close to Upstream → VII. Cross-Platform, Standalone: Verbatim is its own app. The
+     upstream edition, its iPhone app and its translations are removed; upstream changes are no longer merged.
+     Every name in the code is Verbatim's; the MIT credit names Frigade.
+- Templates: no change needed (plan, spec, tasks, checklist templates do not name the upstream app)
+
+Previous amendment:
+- Version change: 3.0.0 → 3.1.0 (MINOR: naming rule added to Principle VII, 2026-12-04, feature 011)
 
 Previous amendment:
 - Version change: 2.0.0 → 3.0.0 (MAJOR: Principle V redefined)
@@ -29,8 +32,8 @@ Previous amendment:
 
 # Psychiatric Consultation Scribe Constitution
 
-A local-only ambient scribe for an Australian psychiatry department, forked from Yogurt
-(MIT). It records clinician–patient consultations, transcribes and separates speakers,
+A local-only ambient scribe for an Australian psychiatry department, built on an
+open-source meeting-notes app by Frigade (MIT). It records clinician–patient consultations, transcribes and separates speakers,
 and drafts psychiatric notes and letters with a local language model for the clinician
 to review and copy into the EMR.
 
@@ -40,13 +43,13 @@ to review and copy into the EMR.
 
 - Audio, transcripts, drafts, notes, logs and derived data MUST be stored and processed
   only on the clinician's computer.
-- The only permitted runtime network connections are model downloads, as in upstream
-  Yogurt (first-launch setup, background upgrades, retries): only models listed in the
+- The only permitted runtime network connections are model downloads, as in the
+  original app (first-launch setup, background upgrades, retries): only models listed in the
   app's bundled catalog, only from the catalog's download hosts (and their redirects),
   each verified against the catalog's pinned SHA-256 before use. Model downloads MUST
   NOT send any consultation, patient or user data.
 - Every other connection is forbidden: no update checks, calendar links, telemetry,
-  crash reporting, MCP server, phone pairing or third-party imports. Upstream Yogurt
+  crash reporting, MCP server, phone pairing or third-party imports. Original
   features that connect out (other than model downloads) MUST be removed or disabled at
   build time, not only hidden in Settings.
 - App updates MUST be installed through the health service's IT process. Adding or
@@ -55,7 +58,7 @@ to review and copy into the EMR.
 
 Rationale: psychiatric records are among the most sensitive health information;
 keeping every byte of clinical data on the device is the product's core promise.
-Model downloads carry no clinical data and keep setup as simple as upstream Yogurt;
+Model downloads carry no clinical data and keep setup as simple as in the original app;
 pinned catalog checksums stop unapproved or tampered models from loading.
 
 ### II. Documentation Only, Never Clinical Judgement (NON-NEGOTIABLE)
@@ -128,23 +131,19 @@ protecting against that threat.
 Rationale: no public benchmark covers local psychiatric note generation; omissions remain
 common even as hallucinations fall, so both are measured.
 
-### VII. Cross-Platform Fork, Close to Upstream
+### VII. Cross-Platform, Standalone
 
 - The app MUST run on Windows 10/11 x64, Ubuntu 22.04+ and macOS on Apple silicon, on
   laptops with 32 GB RAM recommended and 16 GB minimum (with documented quality limits).
-- Changes SHOULD be additive modules with small, well-marked touch points in upstream
-  code so Yogurt fixes can be merged; diverging from upstream structure requires a
-  documented reason.
-- Internal code names use Verbatim: `VERBATIM_*` environment variables, `window.verbatim`, `@verbatim/*`
-  packages and the `verbatim-*` native helpers. Kept as Yogurt, because installs, other apps or the licence
-  depend on them: the upstream edition's name and translations, `yogurt.db`, `so.yogurt.*` ids, the
-  `yogurt-mcp` relay, the phone pairing protocol and the `ios/` app, and the credit to Yogurt (MIT). Upstream
-  changes are merged with the same rename applied.
+- Verbatim is its own app: there is one edition, and every name in its code, files and
+  installers is Verbatim's. Changes from the app it was built from are not merged; a fix
+  wanted from there is ported by hand like any other change.
+- The MIT licence's copyright notice (Frigade) MUST stay with the app and its source.
 - New native dependencies MUST build in the existing per-OS native pipeline and MUST NOT
   require Python or a separate runtime on the clinician's computer.
 
-Rationale: the department uses mixed hardware; staying near upstream keeps audio capture,
-ASR and llama.cpp integration maintained for free.
+Rationale: the department uses mixed hardware; one edition with one name keeps the code,
+the installers and what IT and clinicians see consistent.
 
 ## Clinical, Legal and Regulatory Constraints
 
@@ -184,4 +183,4 @@ ASR and llama.cpp integration maintained for free.
   changes.
 - Runtime guidance for agents lives in `CLAUDE.md`.
 
-**Version**: 3.1.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-04
+**Version**: 4.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-04

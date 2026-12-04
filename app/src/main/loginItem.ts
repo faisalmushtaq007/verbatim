@@ -7,7 +7,7 @@ import { appIdentity, EDITION, type Edition } from '../shared/edition'
 type MacStatus = 'not-registered' | 'enabled' | 'requires-approval' | 'not-found'
 
 /**
- * At launch: put the login item back only when the person wants it and the Mac lost it (Yogurt moved or reinstalled).
+ * At launch: put the login item back only when the person wants it and the Mac lost it (Verbatim moved or reinstalled).
  * Turned off in System Settings, or waiting for their approval there: theirs to decide, left alone.
  */
 export function loginOnStart(wanted: boolean | undefined, status: MacStatus): 'register' | 'unregister' | 'none' {
@@ -16,7 +16,7 @@ export function loginOnStart(wanted: boolean | undefined, status: MacStatus): 'r
   return 'none'
 }
 
-/** Windows: Yogurt starts at login with --hidden, so it waits in the tray with no window, like a Mac's login launch */
+/** Windows: Verbatim starts at login with --hidden, so it waits in the tray with no window, like a Mac's login launch */
 export const WINDOWS_LOGIN = { args: ['--hidden'] }
 
 /** Windows at launch: the entry follows the saved choice. Turned off in Task Manager keeps the entry, so that stays theirs. */
@@ -28,7 +28,7 @@ export function pcLoginOnStart(wanted: boolean | undefined, on: boolean): 'regis
 
 /** Linux: the XDG autostart entry (GNOME, KDE and the rest read ~/.config/autostart) */
 export const autostartFile = (env: Record<string, string | undefined>, home: string, edition: Edition = EDITION): string =>
-  posix.join(env.XDG_CONFIG_HOME || posix.join(home, '.config'), 'autostart', `${edition === 'clinical' ? 'verbatim' : 'yogurt'}.desktop`)
+  posix.join(env.XDG_CONFIG_HOME || posix.join(home, '.config'), 'autostart', 'verbatim.desktop')
 
 /** The entry: the AppImage, quoted the Desktop Entry way (any path, spaces and % included), started hidden */
 export function autostartEntry(appImage: string, edition: Edition = EDITION): string {
@@ -50,7 +50,7 @@ export function autostartPlan(wanted: boolean | undefined, existing: string | nu
 }
 
 const os = process.platform
-/** Only a real, installed Yogurt touches login items (a dev or test run would register Electron itself); on Linux only the AppImage */
+/** Only a real, installed Verbatim touches login items (a dev or test run would register Electron itself); on Linux only the AppImage */
 const real = () => app.isPackaged && (os === 'darwin' || os === 'win32' || (os === 'linux' && !!process.env.APPIMAGE))
 
 const file = () => autostartFile(process.env, homedir())

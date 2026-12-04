@@ -45,14 +45,14 @@ export function pickName(stem: string, id: string, taken: Set<string>, onDisk: (
 
 /** the meeting id a file of ours carries in its front matter */
 export function idInFile(head: string): string | null {
-  return /^---\r?\nyogurt-id: ([\w-]+)\r?\n/.exec(head)?.[1] ?? null
+  return /^---\r?\nverbatim-id: ([\w-]+)\r?\n/.exec(head)?.[1] ?? null
 }
 
 /** Export Markdown's file, with the meeting's id up front (Obsidian shows it as a property) and the person's own notes under the summary */
 export function exportMarkdown(m: Meeting, notes: Notes, segments: Segment[], credit: boolean): string {
   const summary = notes.enhanced != null
   const body = toMarkdownFile(m, summary ? notes.enhanced! : notes.mine, segments, credit, summary ? notes.mine : '')
-  return `---\nyogurt-id: ${m.id}\n---\n\n${body}`
+  return `---\nverbatim-id: ${m.id}\n---\n\n${body}`
 }
 
 /** Write once a meeting has been quiet for quietMs, but at least every maxMs while it keeps changing */
@@ -156,7 +156,7 @@ export function createAutoExporter(d: {
     // a new title: move the old file, so links and sync history follow it
     if (was && was.name !== name && owner(folder, was.name) === id) await rename(join(folder, was.name), file).catch(() => {})
     // a whole file or none: a syncing app never sees half of one
-    const tmp = join(folder, `.${randomUUID()}.yogurt-tmp`)
+    const tmp = join(folder, `.${randomUUID()}.verbatim-tmp`)
     try {
       await writeFile(tmp, text, 'utf8')
       await rename(tmp, file)

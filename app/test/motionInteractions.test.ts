@@ -372,8 +372,8 @@ function watchRetryToast() {
 }
 
 it.each([
-  ['darwin', true, 'Appears while you record with Yogurt in the background.'],
-  ['darwin', false, 'Show Yogurt in the menu bar to hide the pill.'],
+  ['darwin', true, 'Appears while you record with Verbatim in the background.'],
+  ['darwin', false, 'Show Verbatim in the menu bar to hide the pill.'],
   ['win32', true, null], ['linux', true, null],
 ])('describes the pill switch on %s with menu bar visibility %s', async (os, showInMenuBar, description) => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')
@@ -444,73 +444,7 @@ it('keeps a failed preference actionable when another preference saves', async (
   } finally { close.mockRestore() }
 })
 
-it.each([false, true])('retries the last requested AI access setting (reopen Settings: %s)', async reopen => {
-  const { Settings } = await import('../src/renderer/src/screens/Settings')
-  const toast = watchRetryToast()
-  let saved = { enabled: true, command: 'test', clients: [] }
-  let reject!: (reason: Error) => void
-  const set = vi.fn(async (enabled: boolean) => (saved = { ...saved, enabled }))
-    .mockImplementationOnce(() => new Promise((_, no) => { reject = no }))
-  vi.stubGlobal('window', { verbatim: { capabilities: {}, mcp: { status: async () => saved, onClients: () => () => {}, set } } })
-  const panel = find(renderer(() => Settings({ focus: 'connections' }))(), 'AiApps')
-  const mount = async () => {
-    const render = renderer(() => (panel.type as Function)(panel.props))
-    render()
-    const cleanups = vi.mocked(useEffect).mock.calls.map(([effect]) => effect())
-    await Promise.resolve()
-    return { render, unmount: () => cleanups.forEach(cleanup => cleanup?.()) }
-  }
-  let view = await mount()
-  let toggleProps: any
-  const drawToggle = renderer(() => SettingsToggle(toggleProps))
-  const toggle = () => {
-    toggleProps = find(view.render(), 'ai-apps-toggle').props
-    return (drawToggle() as ReactElement<any>).props
-  }
-  const pending = toggle().onClick()
-  expect(toggle()['aria-checked']).toBe(false)
-  expect(toggle().disabled).toBe(true)
-  reject(new Error('write failed'))
-  await pending
-  expect(toggle()['aria-checked']).toBe(true)
-  expect(() => find(view.render(), 'ai-apps-retry')).toThrow('Missing')
-  const notice = toast.mock.lastCall?.[0]
-  expect(notice).toMatchObject({ title: "Couldn't save your changes", timeout: 0, actionProps: { children: 'Try again' } })
-  if (reopen) {
-    view.unmount()
-    view = await mount()
-    expect(toggle()['aria-checked']).toBe(true)
-  }
-  try {
-    await (notice!.actionProps!.onClick as Function)()
-    expect(toggle()['aria-checked']).toBe(false)
-    expect(set.mock.calls).toEqual([[false], [false]])
-  } finally { view.unmount() }
-})
 
-it('offers letting AI apps make changes only once they can read, off until turned on', async () => {
-  const { Settings } = await import('../src/renderer/src/screens/Settings')
-  let saved = { enabled: false, changes: false, command: 'test', clients: [] as string[] }
-  const setChanges = vi.fn(async (changes: boolean) => (saved = { ...saved, changes }))
-  vi.stubGlobal('window', { verbatim: { capabilities: {}, mcp: { status: async () => saved, onClients: () => () => {}, set: vi.fn(), setChanges } } })
-  const panel = find(renderer(() => Settings({ focus: 'connections' }))(), 'AiApps')
-  const mount = async () => {
-    const render = renderer(() => (panel.type as Function)(panel.props))
-    render()
-    vi.mocked(useEffect).mock.calls.map(([effect]) => effect())
-    await Promise.resolve()
-    return render
-  }
-  let render = await mount()
-  expect(() => find(render(), 'ai-apps-changes-toggle')).toThrow('Missing')
-  saved = { ...saved, enabled: true }
-  render = await mount()
-  const toggle = () => find(render(), 'ai-apps-changes-toggle').props
-  expect(toggle()['aria-checked']).toBe(false)
-  await toggle().onClick()
-  expect(setChanges).toHaveBeenCalledWith(true)
-  expect(toggle()['aria-checked']).toBe(true)
-})
 
 it.each([false, true])('opens a pending command-search question as a draft when recording prevents an answer (Meta: %s)', async metaKey => {
   vi.stubGlobal('document', { activeElement: null })
@@ -527,7 +461,7 @@ it.each([false, true])('opens a pending command-search question as a draft when 
 
 it.each([
   ['General', '/settings'], ['Notifications', '/settings/notifications'], ['Recording & notes', '/settings/recording'],
-  ['Connections', '/settings/connections'], ['Storage & backup', '/settings/storage'],
+  ['Storage & backup', '/settings/storage'],
 ])('opens Settings: %s from the palette inside Settings with Enter', async (name, route) => {
   vi.useFakeTimers()
   vi.stubGlobal('document', { activeElement: null })
@@ -1459,91 +1393,8 @@ it.each([false, true])('keeps Copy on the current answer without revealing older
   expect(turns().map(turn => turn.props.showCopy)).toEqual([false, false, true])
 })
 
-it('hands the same shell from the Mac launch to a read error, checking and the ready workspace', async () => {
-  vi.useFakeTimers()
-  let checking!: (s: { phase: string }) => void
-  vi.stubGlobal('window', { innerWidth: 1100, verbatim: { platform: 'darwin',
-    setup: { state: vi.fn().mockRejectedValue(new Error('read')), onState: (update: typeof checking) => { checking = update; return () => {} } },
-    onboarding: { plan: async () => ({ steps: [], intro: false }) },
-  } })
-  const render = renderer(App)
-  let tree = render()
-  expect(find(tree, 'MacLaunch').props.active).toBe(true)
-  const shell = find(tree, 'app-shell')
-  expect(shell.props.inert).toBe(true)
-  const [readSetup, readPlan] = vi.mocked(useEffect).mock.calls.slice(2, 4)
-  readSetup[0](); readPlan[0]()
-  await Promise.resolve()
-  tree = render()
-  expect(find(tree, 'MacLaunch').props.active).toBe(false)
-  expect(find(tree, 'ReadError').props.testId).toBe('setup-read-error')
-  checking({ phase: 'checking' })
-  expect(find(render(), 'MacLaunch').props.active).toBe(true)
-  checking({ phase: 'ready' })
-  render()
-  vi.mocked(useEffect).mock.calls[4][0]() // readiness releases the launch hold
-  vi.runAllTimers()
-  tree = render()
-  expect(find(tree, 'app-shell').type).toBe(shell.type)
-  expect(find(tree, 'app-shell').props.inert).toBeUndefined()
-  expect(find(tree, 'MacLaunch').props.active).toBe(false)
-  const workspace = find(tree, 'Workspace')
-  expect(workspace.props.route).toBe('')
-})
 
-it.each([false, true])('Back from a Settings detail restores the note and its sidebar (collapsed: %s)', async collapsed => {
-  vi.useFakeTimers()
-  const go = vi.fn()
-  vi.stubGlobal('window', { innerWidth: collapsed ? 800 : 1100, verbatim: {
-    nav: { go }, setup: { state: async () => ({ phase: 'ready' }), onState: vi.fn() },
-    onboarding: { plan: async () => ({ steps: [], intro: false }) },
-  } })
-  const draw = renderer(App)
-  draw()
-  const [setup, plan] = vi.mocked(useEffect).mock.calls.slice(2, 4)
-  setup[0](); plan[0]()
-  await Promise.resolve()
-  draw()
-  vi.mocked(useEffect).mock.calls[4][0]()
-  vi.runAllTimers()
-  const workspace = () => find(draw(), 'Workspace').props
-  workspace().go('/note/standup')
-  workspace().go('/settings/calendar')
-  const shell = workspace()
-  expect(shell.collapsed).toBe(false)
-  const layout = renderer(() => Workspace(shell))()
-  const sidebar = find(find(layout, 'workspace-sidebar'), 'SettingsSidebar')
-  expect(renderToStaticMarkup(sidebar)).toContain('data-testid="settings-nav-connections" aria-current="page"')
-  expect(() => find(layout, 'nav-home')).toThrow()
-  shell.toggleSidebar()
-  sidebar.props.go('/settings/notifications')
-  workspace().go('/settings/recordings')
-  workspace().settingsSidebar.props.back()
-  expect(go).toHaveBeenLastCalledWith('/note/standup')
-  expect(workspace().collapsed).toBe(collapsed)
-  workspace().forward()
-  expect(workspace().route).toBe('/settings/recordings')
-})
 
-it('indexes the Markdown folder setting in Storage & backup in every language', async () => {
-  const { Settings } = await import('../src/renderer/src/screens/Settings')
-  const { LOCALES, setLanguage, t } = await import('../src/shared/i18n')
-  vi.stubGlobal('window', { verbatim: { capabilities: {} } })
-  try {
-    for (const { id } of LOCALES) {
-      setLanguage(id)
-      const page = find(renderer(() => Settings({ focus: 'general', indexing: true }))(), 'settings-page-storage')
-      expect(page.props.hidden).toBe(true)
-      const backup = find(page, 'Backup')
-      const autoExport = find(renderer(() => (backup.type as Function)(backup.props))(), 'AutoExport')
-      const tree = renderer(() => (autoExport.type as Function)(autoExport.props))()
-      const label = find(tree, 'settings-label').props
-      expect(label.children).toBe(t('Save a copy of each meeting to a folder'))
-      expect(label['data-settings-keywords']).toBe(t('Each meeting is saved as a Markdown file and kept up to date. Works with Obsidian, Dropbox and Google Drive.'))
-      expect(label['data-settings-keywords'].toLowerCase()).toContain('markdown')
-    }
-  } finally { setLanguage('en') }
-})
 
 
 it('indexes transcription timing in Recording & notes in every language', async () => {
@@ -1558,44 +1409,14 @@ it('indexes transcription timing in Recording & notes in every language', async 
       const control = find(page, 'settings-transcription-timing')
       expect(control.props.value).toBe('live')
       expect(control.props['aria-describedby']).toBe('transcription-timing-description')
-      expect(find(page, 'transcription-timing-description').props.children).toBe(t('Yogurt transcribes while you record.'))
+      expect(find(page, 'transcription-timing-description').props.children).toBe(t('Verbatim transcribes while you record.'))
       const summary = find(page, 'settings-summary-timing')
       expect(summary.props.value).toBe('after-call')
-      expect(find(page, 'summary-timing-description').props.children).toBe(t('Yogurt writes a summary when the transcript is ready.'))
+      expect(find(page, 'summary-timing-description').props.children).toBe(t('Verbatim writes a summary when the transcript is ready.'))
     }
   } finally { setLanguage('en') }
 })
 
-it('keeps Settings open when Escape dismisses a native select, then allows Back outside the select', async () => {
-  vi.useFakeTimers()
-  const go = vi.fn(), addEventListener = vi.fn(), removeEventListener = vi.fn()
-  const doc = { activeElement: { tagName: 'SELECT' }, querySelector: () => null }
-  vi.stubGlobal('document', doc)
-  vi.stubGlobal('window', { innerWidth: 1100, addEventListener, removeEventListener, verbatim: {
-    nav: { go }, setup: { state: async () => ({ phase: 'ready' }), onState: vi.fn() },
-    onboarding: { plan: async () => ({ steps: [], intro: false }) },
-  } })
-  const draw = renderer(App)
-  draw()
-  const [setup, plan] = vi.mocked(useEffect).mock.calls.slice(2, 4)
-  setup[0](); plan[0](); await Promise.resolve()
-  draw();vi.mocked(useEffect).mock.calls[4][0]();vi.runAllTimers()
-  find(draw(), 'Workspace').props.go('/settings/recording')
-  draw()
-  const cleanup = vi.mocked(useEffect).mock.calls.at(-1)![0]()
-  const escape = addEventListener.mock.calls.find(([name, , capture]) => name === 'keydown' && !capture)![1]
-  go.mockClear()
-  const event = { key: 'Escape', preventDefault: vi.fn() }
-  escape(event)
-  expect(go).not.toHaveBeenCalled()
-  expect(event.preventDefault).not.toHaveBeenCalled()
-  expect(find(draw(), 'Workspace').props.route).toBe('/settings/recording')
-  doc.activeElement = { tagName: 'BUTTON' }
-  escape(event)
-  expect(go).toHaveBeenCalledExactlyOnceWith('')
-  expect(event.preventDefault).toHaveBeenCalledOnce()
-  if (cleanup) cleanup()
-})
 
 it('associates both timing selects with their exact visible names before and after clearing Settings search', async () => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')

@@ -174,7 +174,7 @@ jobs:
           bin="app/dist-clinical/${{ matrix.resources }}/bin"
           test -x "$bin/verbatim-audio" && test -x "$bin/whisper-server" && test -x "$bin/parakeet-server"
           if grep -q AssetInventory "$bin/verbatim-audio"; then echo "::error::verbatim-audio still downloads Apple's speech model"; exit 1; fi
-          if ls "$bin" | grep -q '^yogurt-mcp'; then echo "::error::the AI apps relay must not ship"; exit 1; fi
+          if ls "$bin" | grep -q '^verbatim-mcp'; then echo "::error::the AI apps relay must not ship"; exit 1; fi
       - name: Previous release's installer (for the upgrade check)
         id: previous
         env:

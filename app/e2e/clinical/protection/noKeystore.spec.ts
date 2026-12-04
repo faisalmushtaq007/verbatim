@@ -15,7 +15,7 @@ test('no keystore: nothing is created and the app ends', () => {
   })
   expect(r.status).toBe(1)
   expect(existsSync(join(userData, 'verbatim.db'))).toBe(false)
-  expect(existsSync(join(userData, 'yogurt.db'))).toBe(false)
+  expect(existsSync(join(userData, 'verbatim.db'))).toBe(false)
   expect(existsSync(join(userData, 'protection.key'))).toBe(false)
   expect(existsSync(join(userData, 'meetings'))).toBe(false)
   expect(readFileSync(join(userData, 'logs', 'main.log'), 'utf8')).toContain('no secure keystore: nothing is stored')

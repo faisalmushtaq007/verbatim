@@ -6,7 +6,7 @@
 ## Summary
 
 Single-track consultations (one microphone, or an imported audio file) get their transcript lines grouped by voice
-on the clinician's computer. A new native helper, `yogurt-diarize` (sherpa-onnx + ONNX Runtime, research R1), reads
+on the clinician's computer. A new native helper, `verbatim-diarize` (sherpa-onnx + ONNX Runtime, research R1), reads
 the decrypted 16 kHz stream on stdin and returns voice regions with overlap and confidence. The app maps them onto
 saved word times, splits lines at voice changes before the draft is written, stores voices as speaker keys so the
 existing 003 role machinery (speaker roles, line overrides, Confirm all, regeneration) works per voice, and only
@@ -21,8 +21,8 @@ The feature also fixes an existing defect: imported audio files are treated as t
 **Language/Version**: TypeScript 5.9, Electron 44.9 (Node 24); C++17 for the new helper
 **Primary Dependencies**: sherpa-onnx C API (Apache-2.0, pinned release) and ONNX Runtime (MIT, pinned prebuilt), new
 in the native pipeline; models: pyannote segmentation-3.0 (MIT) + TitaNet-small or WeSpeaker ResNet34 (CC-BY-4.0),
-choice made by the R6 benchmark. Existing: `yogurt-audio decode`, `audioCrypt`, `notes/roles.ts`, `roleSuggest.ts`,
-`setup.ts`, `@yogurt/picker` catalog schema
+choice made by the R6 benchmark. Existing: `verbatim-audio decode`, `audioCrypt`, `notes/roles.ts`, `roleSuggest.ts`,
+`setup.ts`, `@verbatim/picker` catalog schema
 **Storage**: encrypted DB: new tables `segment_words`, `line_voices`, `diarization_runs`; voices reuse
 `speaker_roles` (speaker key `me:\u001fvoice:N` / `them:\u001fvoice:N`); voiceprint in `userData/voiceprint.enc`
 (AES-256-GCM via `audioCrypt`); models in `<models>/diar/`
@@ -76,7 +76,7 @@ specs/007-voice-diarization/
 ├── data-model.md
 ├── quickstart.md
 ├── contracts/
-│   ├── diarize-helper.md      # yogurt-diarize CLI protocol (stdin PCM, stdout JSON lines)
+│   ├── diarize-helper.md      # verbatim-diarize CLI protocol (stdin PCM, stdout JSON lines)
 │   ├── catalog-diarization.md # catalog.json `diarization` key and schema
 │   └── ipc.md                 # voices:* / enrolment:* IPC and roles:get additions
 ├── checklists/requirements.md
@@ -92,22 +92,22 @@ packages/picker/src/
 ├── catalog-schema.ts                    # + Diarization schema (closed object → new key)
 └── types.ts
 
-app/native/yogurt-diarize/               # NEW helper (C++17, sherpa-onnx C API)
+app/native/verbatim-diarize/               # NEW helper (C++17, sherpa-onnx C API)
 ├── main.cpp                             # `diarize` and `embed` modes, stdin PCM, stdout JSON lines
 └── CMakeLists.txt
 app/scripts/
-├── native.mjs / native.sh               # build + copy yogurt-diarize and libonnxruntime to resources/bin
+├── native.mjs / native.sh               # build + copy verbatim-diarize and libonnxruntime to resources/bin
 ├── diarize-build.mjs                    # NEW: fetch pinned sherpa-onnx/onnxruntime (sha-checked), cmake build
 └── eval-diarization.mjs                 # NEW: pnpm eval:diar
 app/eval/diarization/                    # NEW: scripted simulated consultations (audio + reference timelines)
 
 app/src/main/diarize/                    # NEW module (clinical only)
-├── helper.ts                            # spawn yogurt-diarize, stream PCM, parse JSON lines, cancel, priority
+├── helper.ts                            # spawn verbatim-diarize, stream PCM, parse JSON lines, cancel, priority
 ├── place.ts                             # words → voices, confidence, split plan (pure)
 ├── apply.ts                             # transaction: split segments, write line_voices, speaker keys, run state
 ├── run.ts                               # orchestration: queue, recording-active pause, fallback reasons
 ├── enrol.ts                             # voiceprint create/load/delete/match (audioCrypt)
-└── fake.ts                              # fake diariser for YOGURT_FAKE
+└── fake.ts                              # fake diariser for VERBATIM_FAKE
 
 app/src/main/
 ├── store.ts                             # touch: save words for single-track clinical lines (segment_words)

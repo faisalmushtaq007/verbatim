@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Runs the helpers of an installed Windows or Linux Yogurt from its own folder, the way the app does (no shell):
+// Runs the helpers of an installed Windows or Linux Verbatim from its own folder, the way the app does (no shell):
 //   node scripts/helpers-smoke.mjs --resources <install>/resources [--model ggml-tiny.en.bin --wav clip.wav --expect a,b] [--no-whisper]
 // The recorder answers each subcommand and records a few seconds (from whatever devices the runner has), the system and
 // AI apps helpers start, and with --model whisper-server starts from there and transcribes the clip (scripts/whisper-smoke.mjs).
 // --no-whisper: a build without whisper-server (CI's tests, VERBATIM_NO_WHISPER=1).
-// --clinical: the clinical edition (specs/001-offline-lockdown), which must not ship the AI apps relay (yogurt-mcp).
+// --clinical: the clinical edition (specs/001-offline-lockdown), which must not ship the AI apps relay (verbatim-mcp).
 import { spawn, spawnSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdtempSync, readdirSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,9 +21,9 @@ const check = (ok, what, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} 
 const json = (s) => { try { return JSON.parse(s) } catch { return undefined } }
 const run = (exe, args, env = {}) => spawnSync(exe, args, { encoding: 'utf8', timeout: 60_000, windowsHide: true, env: { ...process.env, ...env } })
 
-for (const name of ['verbatim-audio', 'verbatim-system', ...(a.clinical ? [] : ['yogurt-mcp'])]) check(existsSync(bin(name)), `${name} is installed`, bin(name))
-if (a.clinical) check(![bin('yogurt-mcp'), bin('yogurt-mcp-relay')].some(existsSync), 'the AI apps relay is not installed (clinical edition)')
-if (a.clinical) check(!readdirSync(join(a.resources, 'bin')).some((n) => /^(lib)?yogurt-/.test(n)), 'no helper keeps a Yogurt name (clinical edition)') // rename-from-upstream: keep
+for (const name of ['verbatim-audio', 'verbatim-system']) check(existsSync(bin(name)), `${name} is installed`, bin(name))
+if (a.clinical) check(![bin('verbatim-mcp'), bin('verbatim-mcp-relay')].some(existsSync), 'the AI apps relay is not installed (clinical edition)')
+if (a.clinical) check(!readdirSync(join(a.resources, 'bin')).some((n) => /^(lib)?verbatim-/.test(n)), 'no helper keeps a Verbatim name (clinical edition)') // rename-from-upstream: keep
 check(existsSync(join(a.resources, 'dict', 'words')), 'the word list is installed')
 // Linux: the notes engine's allocator shim (#32)
 if (process.platform === 'linux') check(existsSync(bin('libverbatim-bigalloc.so')), 'the notes engine\'s allocator shim is installed', bin('libverbatim-bigalloc.so'))
@@ -63,14 +63,6 @@ const sys = run(bin('verbatim-system'), ['running-apps', win ? 'no-such-app.exe'
 check(sys.status === 0 && Array.isArray(json(sys.stdout)), 'verbatim-system running-apps', sys.stdout.trim() || sys.stderr.trim())
 const apps = run(bin('verbatim-system'), ['mic-apps'])
 check(Array.isArray(json(apps.stdout)) || apps.status !== 0, 'verbatim-system mic-apps answers', apps.stdout.trim() || `exit ${apps.status}`)
-// nothing to talk to: the relay must say so and end, not hang. A copy away from the install folder, so it can't find
-// and start the installed Yogurt (it looks next to itself on Windows)
-if (!a.clinical) {
-  const relay = join(mkdtempSync(join(tmpdir(), 'yogurt-mcp-')), win ? 'yogurt-mcp.exe' : 'yogurt-mcp')
-  copyFileSync(bin('yogurt-mcp'), relay)
-  const mcp = spawnSync(relay, [], { input: '', encoding: 'utf8', timeout: 90_000, windowsHide: true, env: { ...process.env, VERBATIM_USER_DATA: mkdtempSync(join(tmpdir(), 'verbatim-p-')) } })
-  check(mcp.status === 1 && mcp.stderr.trim().length > 0, 'yogurt-mcp ends with words when Yogurt is not open', mcp.stderr.trim().split('\n')[0])
-}
 
 if (a.model && a.wav) {
   const here = dirname(fileURLToPath(import.meta.url))

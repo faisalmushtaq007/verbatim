@@ -10,16 +10,16 @@ const setup = (clinical: boolean) => {
 describe('openLink (FR-009)', () => {
   it('upstream opens https links in the browser', () => {
     const s = setup(false)
-    expect(s.open('https://yogurt.so/help')).toEqual({ opened: true })
-    expect(s.opened).toEqual(['https://yogurt.so/help'])
+    expect(s.open('https://verbatim.so/help')).toEqual({ opened: true })
+    expect(s.opened).toEqual(['https://verbatim.so/help'])
   })
 
   it('clinical never opens a web page and logs the host only', () => {
     const s = setup(true)
     expect(s.open('https://calendar.google.com/calendar/u/0/r?patient=x')).toEqual({ opened: false })
-    expect(s.open('https://yogurt.so')).toEqual({ opened: false })
+    expect(s.open('https://verbatim.so')).toEqual({ opened: false })
     expect(s.opened).toEqual([])
-    expect(s.logs).toEqual(['link suppressed host=calendar.google.com', 'link suppressed host=yogurt.so'])
+    expect(s.logs).toEqual(['link suppressed host=calendar.google.com', 'link suppressed host=verbatim.so'])
   })
 
   it('the system settings pages still open in clinical: they are local', () => {
