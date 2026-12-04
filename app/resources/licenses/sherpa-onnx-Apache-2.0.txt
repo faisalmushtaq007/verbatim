@@ -1,6 +1,6 @@
 sherpa-onnx
 
-Verbatim's voice grouping helper (yogurt-diarize) links the sherpa-onnx C API v2.0.3
+Verbatim's voice grouping helper (verbatim-diarize) links the sherpa-onnx C API v2.0.3
 (https://github.com/k2-fsa/sherpa-onnx), prebuilt release libraries, unmodified.
 
 
