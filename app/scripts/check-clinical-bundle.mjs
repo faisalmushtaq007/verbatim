@@ -15,16 +15,16 @@ const dist = distIdx >= 0 ? args[distIdx + 1] : undefined
 const CONTENT_MARKERS = [
   'granola.ai', // Granola import
   'latest.yml', 'latest-mac.yml', 'latest-linux.yml', 'electron-updater', // self-update
-  'bonjour', '_yogurt._tcp', // phone companion discovery
+  'bonjour', '_verbatim._tcp', // phone companion discovery
   'calendar.google.com', 'outlook.office.com', 'outlook.live.com', // calendar links
-  'yogurt.so', 'github.com/FrigadeHQ', // external links and the recording credit
+  'verbatim.so', 'github.com/FrigadeHQ', // external links and the recording credit
   'crashReporter.start', 'sentry.io', '@sentry/', // crash reports and telemetry (FR-010)
 ]
 /** model hosts: only inside catalog URLs and the allowlist itself */
 const MODEL_HOST = /(?:[a-z0-9-]+\.)*(?:huggingface\.co|hf\.co)\b/gi
 /** in the shipped helpers (dist only) */
 const BINARY_MARKERS = ['AssetInventory', 'assetInstallationRequest']
-const FORBIDDEN_FILES = [/^yogurt-mcp/i]
+const FORBIDDEN_FILES = [/^verbatim-mcp/i]
 const FORBIDDEN_MODULE_DIRS = ['electron-updater', 'bonjour-service', 'ical.js']
 
 /**
@@ -82,7 +82,7 @@ for (const f of files(out)) {
 }
 // the bundle has to be the clinical one: a plain build would pass the markers above only by accident
 const allJs = files(out).filter((f) => f.endsWith('.js')).map((f) => readFileSync(f, 'utf8')).join('\n')
-// __BUILD_ID__ is `<sha>-clinical` only in a YOGURT_EDITION=clinical build (electron.vite.config.ts); Settings shows it
+// __BUILD_ID__ is `<sha>-clinical` only in a VERBATIM_EDITION=clinical build (electron.vite.config.ts); Settings shows it
 if (!/-clinical["']/.test(allJs)) problems.push('out/: not a clinical build (run pnpm build:clinical)')
 // feature 002: the clinical bundle carries patient data protection (consent gate, encrypted store, audit)
 for (const marker of ['consent:record', 'better-sqlite3-multiple-ciphers', 'audit.integrity_failed', 'signoff:sign'])

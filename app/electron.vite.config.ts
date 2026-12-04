@@ -5,12 +5,9 @@ import { normalizePath, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// The clinical edition (specs/001-offline-lockdown): YOGURT_EDITION=clinical at build time
-const clinical = process.env.YOGURT_EDITION === 'clinical'
 const gitSha = (() => { try { return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() } catch { return 'dev' } })()
 const define = {
-  __CLINICAL__: JSON.stringify(clinical),
-  __BUILD_ID__: JSON.stringify(`${gitSha}-${clinical ? 'clinical' : 'upstream'}`),
+  __BUILD_ID__: JSON.stringify(`${gitSha}-clinical`),
   // specs/006-installer-first-run: a signed clinical release, or an unsigned pilot (the default)
   __BUILD_KIND__: JSON.stringify(process.env.VERBATIM_BUILD === 'release' ? 'release' : 'pilot'),
 }
@@ -18,7 +15,7 @@ const define = {
 /**
  * Clinical edition: modules that reach outside the computer are swapped for stubs with the same exports at build time,
  * so their code (and electron-updater, bonjour-service, ical.js behind them) is absent from the bundle, not just off.
- * Upstream files stay untouched; the stubs live in src/main/clinical/stubs and src/renderer/src/clinical/stubs.
+ * The stubs live in src/main/clinical/stubs and src/renderer/src/clinical/stubs.
  */
 const MAIN_STUBS: Record<string, string> = {
   'src/main/updates.ts': 'src/main/clinical/stubs/updates.ts',
@@ -42,10 +39,10 @@ function clinicalStubs(stubs: Record<string, string>): Plugin {
   const key = (p: string) => (process.platform === 'win32' ? normalizePath(p).toLowerCase() : normalizePath(p))
   const table = new Map(Object.entries(stubs).map(([from, to]) => [key(resolve(from)), resolve(to)]))
   return {
-    name: 'yogurt-clinical-stubs',
+    name: 'verbatim-clinical-stubs',
     enforce: 'pre',
     async resolveId(source, importer, options) {
-      if (!clinical || !importer) return null
+      if (!importer) return null
       const hit = await this.resolve(source, importer, { ...options, skipSelf: true })
       const stub = hit && table.get(key(hit.id.split('?')[0]))
       return stub ?? null
@@ -60,7 +57,7 @@ export default defineConfig({
     build: {
       // yauzl, yazl and zod are bundled in, so their licences go next to the bundle
       license: { fileName: 'LICENSES.txt' },
-      externalizeDeps: { exclude: ['@yogurt/picker'] },
+      externalizeDeps: { exclude: ['@verbatim/picker'] },
       rollupOptions: { input: { index: resolve('src/main/index.ts'), engine: resolve('src/engine/worker.ts') } },
     },
   },
@@ -79,10 +76,10 @@ export default defineConfig({
       tailwindcss(),
       {
         // Strict CSP for shipped builds; dev needs inline scripts for hot reload.
-        name: 'yogurt-csp',
+        name: 'verbatim-csp',
         apply: 'build',
         transformIndexHtml: (html: string) =>
-          html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self' blob: yogurt-audio:" />`),
+          html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self' blob: verbatim-audio:" />`),
       },
     ],
   },

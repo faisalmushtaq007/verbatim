@@ -27,15 +27,15 @@ export function LettersPanel({ meetingId, signed, onClose, onJump }: { meetingId
   const [kind, setKind] = useState<LetterKind>('gp')
   const [addressee, setAddressee] = useState('')
   const [error, setError] = useState('')
-  const reload = useCallback(() => window.yogurt.letters.list(meetingId).then((list) => {
+  const reload = useCallback(() => window.verbatim.letters.list(meetingId).then((list) => {
     setLetters(list)
     setOpen((cur) => (cur && list.some((l) => l.id === cur) ? cur : list.at(-1)?.id ?? null))
   }), [meetingId])
   useEffect(() => { void reload() }, [reload])
-  useEffect(() => window.yogurt.letters.onChanged((id) => { if (id === meetingId) void reload() }), [meetingId, reload])
+  useEffect(() => window.verbatim.letters.onChanged((id) => { if (id === meetingId) void reload() }), [meetingId, reload])
   const create = async () => {
     setError('')
-    const r = await window.yogurt.letters.create(meetingId, kind, addressee)
+    const r = await window.verbatim.letters.create(meetingId, kind, addressee)
     if ('error' in r) { setError(r.error === 'not-signed-off' ? 'Sign off the note first.' : 'This consultation has no note to write from.'); return }
     setAddressee('')
     await reload()
@@ -84,7 +84,7 @@ function LetterEditor({ letter, onJump, onChanged }: { letter: LetterView; onJum
     const md = pending.current
     if (md == null) return
     pending.current = null
-    const r = await window.yogurt.letters.setBody(letter.id, md, revision.current)
+    const r = await window.verbatim.letters.setBody(letter.id, md, revision.current)
     if (r.status === 'saved') revision.current = r.revision
     else { setStatus(r.status === 'signed' ? 'This letter is signed off and can no longer be edited.' : 'This letter changed elsewhere; showing the saved version.'); onChanged() }
   }, [letter.id, onChanged])
@@ -95,7 +95,7 @@ function LetterEditor({ letter, onJump, onChanged }: { letter: LetterView; onJum
     await flush()
     setConfirm(''); setBusy('prose'); setStatus('')
     try {
-      const r = await window.yogurt.letters.prose(letter.id, yes)
+      const r = await window.verbatim.letters.prose(letter.id, yes)
       if ('error' in r) {
         if (r.error === 'edited') setConfirm('prose')
         else setStatus(r.error === 'model' ? "The notes model couldn't write this letter; it is unchanged." : r.error === 'busy' ? 'Already writing.' : r.error === 'layout' ? "This letter's layout is no longer available." : 'This letter is signed off.')
@@ -105,23 +105,23 @@ function LetterEditor({ letter, onJump, onChanged }: { letter: LetterView; onJum
   const restore = async (yes = false) => {
     await flush()
     setConfirm('')
-    const r = await window.yogurt.letters.restoreAssembled(letter.id, yes)
+    const r = await window.verbatim.letters.restoreAssembled(letter.id, yes)
     if ('error' in r) { if (r.error === 'edited') setConfirm('restore'); return }
     setBody(r.body); revision.current = r.revision; onChanged()
   }
   const copy = async () => {
     await flush()
-    const r = await window.yogurt.letters.copy(letter.id)
+    const r = await window.verbatim.letters.copy(letter.id)
     setStatus(r !== 'copied' ? "Couldn't copy." : signed ? 'Copied.' : 'Copied with an “UNREVIEWED DRAFT” line at the top.')
   }
-  const sign = async () => { await flush(); setConfirm(''); await window.yogurt.letters.signOff(letter.id); onChanged() }
-  const remove = async () => { setConfirm(''); pending.current = null; await window.yogurt.letters.delete(letter.id); onChanged() }
+  const sign = async () => { await flush(); setConfirm(''); await window.verbatim.letters.signOff(letter.id); onChanged() }
+  const remove = async () => { setConfirm(''); pending.current = null; await window.verbatim.letters.delete(letter.id); onChanged() }
 
   return <div className="letter" data-testid="letter" data-form={letter.form} data-signed={signed}>
     {!signed && <div className="unreviewed-banner" data-testid="letter-unreviewed" role="status"><b>Unreviewed letter</b> — check each statement against the note, then sign off.</div>}
     {!signed && letter.omitted > 0 && <div className="letter-omitted" data-testid="letter-omitted" role="status">
       {letter.omitted === 1 ? '1 statement' : `${letter.omitted} statements`} from the note {letter.omitted === 1 ? 'is' : 'are'} not in this prose letter.
-      <button type="button" data-testid="letter-omitted-dismiss" className="workspace-button" onClick={() => void window.yogurt.letters.dismissOmitted(letter.id).then(onChanged)}>Dismiss</button>
+      <button type="button" data-testid="letter-omitted-dismiss" className="workspace-button" onClick={() => void window.verbatim.letters.dismissOmitted(letter.id).then(onChanged)}>Dismiss</button>
     </div>}
     <div className="letter-actions">
       {!signed && <button type="button" data-testid="letter-prose" className="workspace-button" disabled={!!busy} onClick={() => void prose()}>{busy === 'prose' ? 'Writing as prose…' : 'Write as prose'}</button>}
@@ -166,7 +166,7 @@ function LetterChips({ letterId, surface, onJump }: { letterId: string; surface:
   const [card, setCard] = useState<{ refs: string; x: number; y: number } | null>(null)
   const jump = useRef(onJump); jump.current = onJump
   // the snapshot never changes (the note is signed off)
-  useEffect(() => { let live = true; void window.yogurt.letters.sources(letterId).then((list) => { if (live) setSources(new Map(list.map((s) => [s.marker, s]))) }); return () => { live = false } }, [letterId])
+  useEffect(() => { let live = true; void window.verbatim.letters.sources(letterId).then((list) => { if (live) setSources(new Map(list.map((s) => [s.marker, s]))) }); return () => { live = false } }, [letterId])
   const byRef = useRef(sources); byRef.current = sources
   useEffect(() => {
     const el = surface.current

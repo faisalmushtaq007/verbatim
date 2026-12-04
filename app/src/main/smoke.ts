@@ -17,7 +17,7 @@ export const smokeLine = (version: string, kind: string, keystore: boolean) => `
 
 if (SMOKE) {
   const profile = mkdtempSync(join(tmpdir(), 'verbatim-smoke-'))
-  process.env.YOGURT_USER_DATA = profile
+  process.env.VERBATIM_USER_DATA = profile
   // first in line once ready: everything else main/index.ts set up has loaded by now; nothing after this runs
   void app.whenReady().then(() => {
     let keystore = false

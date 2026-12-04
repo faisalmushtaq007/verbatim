@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test'
 import { launch } from '../harness'
 
 export const fresh = (env: Record<string, string> = {}, userData?: string) =>
-  launch({ YOGURT_FAKE_SETUP: 'fresh', ...env }, { home: false, userData })
+  launch({ VERBATIM_FAKE_SETUP: 'fresh', ...env }, { home: false, userData })
 
 export const status = (page: Page, step: string) => page.getByTestId(`setup-nav-${step}`)
 

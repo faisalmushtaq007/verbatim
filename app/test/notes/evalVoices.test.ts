@@ -1,6 +1,6 @@
 // pnpm eval:notes (feature 007 T040, Constitution VI): the per-voice role suggestion scored with the real notes model.
 // Cases: every evaluation consultation turned into voices (lines grouped by role, numbered by first speech), and the
-// hand-written ones in eval/voices. Skipped unless YOGURT_EVAL_MODEL is set (scripts/eval-notes.mjs --model).
+// hand-written ones in eval/voices. Skipped unless VERBATIM_EVAL_MODEL is set (scripts/eval-notes.mjs --model).
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -8,7 +8,7 @@ import { suggestVoiceRoles, voicePrompt } from '../../src/main/notes/roleSuggest
 import type { Role } from '../../src/main/notes/roles'
 import { realModel } from './realModel'
 
-const modelPath = process.env.YOGURT_EVAL_MODEL
+const modelPath = process.env.VERBATIM_EVAL_MODEL
 type VoiceCase = { title: string; voices: Array<{ role: Role; lines: string[] }> }
 type Consultation = { title: string; lines: Array<{ role: Role; otherRole?: string; text: string }> }
 

@@ -15,7 +15,7 @@ const policyFile = () => {
 
 test('the policy shows Department and Default; the test recording is confirmed, heard and leaves nothing', async () => {
   test.setTimeout(120_000)
-  const { app, page, userData } = await fresh({ YOGURT_POLICY_FILE: policyFile(), YOGURT_FAKE_TEST_SAYS: 'Testing Verbatim on this computer.' })
+  const { app, page, userData } = await fresh({ VERBATIM_POLICY_FILE: policyFile(), VERBATIM_FAKE_TEST_SAYS: 'Testing Verbatim on this computer.' })
   try {
     await throughModels(page)
     await setName(page)

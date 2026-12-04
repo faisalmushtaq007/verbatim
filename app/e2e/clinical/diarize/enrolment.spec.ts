@@ -67,7 +67,7 @@ test('enrol: explained and agreed first, three passages; the next consultation k
     const speaker1 = page.locator('[data-testid="voice-role"][data-voice="1"]').first()
     await expect(speaker1).toHaveAttribute('data-status', 'confirmed', { timeout: 90_000 })
     await expect(speaker1).toHaveAttribute('data-role', 'clinician')
-    expect(await page.evaluate((id) => (window as unknown as { yogurt: { voices: { status(id: string): Promise<unknown> } } }).yogurt.voices.status(id), id)).toMatchObject({ state: 'done' })
+    expect(await page.evaluate((id) => (window as unknown as { verbatim: { voices: { status(id: string): Promise<unknown> } } }).verbatim.voices.status(id), id)).toMatchObject({ state: 'done' })
 
     await openYourVoice(page)
     await page.getByTestId('enrolment-delete').click()

@@ -26,7 +26,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); setLanguage('en') }
 const at = +new Date(2026, 10, 10, 12, 24)
 const meeting = { id: 'note', title: 'Planning', startedAt: at, durationMs: 420_000, eventId: null, attendees: [], state: 'done' } as unknown as Meeting
 function render(status?: CalendarStatus, { picking = false, linked = false, calendar = true, day = at, linking = false, loading = false, compact = false, keyboard = false, snapshot = {} as Partial<Meeting>, event = null as CalEvent | null, events = [] as CalEvent[], colors = {} as Record<string, string> } = {}) {
-  vi.stubGlobal('window', { yogurt: { capabilities: { calendar } }, matchMedia: () => ({ matches: false }) })
+  vi.stubGlobal('window', { verbatim: { capabilities: { calendar } }, matchMedia: () => ({ matches: false }) })
   state.index = 0; state.keyboard = keyboard; state.focusEffect = undefined
   const result = status ? { status, events: event ? [event, ...events.filter(e => e.id !== event.id)] : events } : undefined
   state.details = linked && result ? { result, colors } : undefined
@@ -37,7 +37,7 @@ function render(status?: CalendarStatus, { picking = false, linked = false, cale
 it.each([
   ['notDetermined', 'Calendar access is off', 'Connect calendar'],
   ['denied', 'Calendar access is off', 'Open System Settings'],
-  ['error', "Yogurt couldn't read your calendar", 'Try again'],
+  ['error', "Verbatim couldn't read your calendar", 'Try again'],
 ] as const)('keeps date and duration with a normal recovery action for %s', (status, message, action) => {
   for (const picking of [false, true]) {
     const html = render(status, { picking })
@@ -124,17 +124,6 @@ it('shows loading without a premature connect action and omits controls on unsup
     expect(html).not.toContain('Looking at your calendar…')
   }
 })
-it('uses existing short translations for every recovery and empty state in all 32 locales', () => {
-  expect(LOCALES).toHaveLength(32)
-  for (const { id } of LOCALES) {
-    setLanguage(id)
-    for (const key of ['Calendar access is off', "Yogurt couldn't read your calendar", 'Connect calendar', 'Open System Settings', 'Try again', 'No events', 'Select calendar event', 'Previous day', 'Next day']) {
-      expect(t(key)).toBeTruthy()
-      expect(t(key)).not.toMatch(/[:：—\n]/)
-      if (id !== 'en') expect(t(key)).not.toBe(key)
-    }
-  }
-})
 
 it('shows the selected date once with day buttons and no close button', () => {
   const day = +new Date(2026, 10, 11, 12, 24)
@@ -204,12 +193,6 @@ it('keeps the year for dates outside the current year', () => {
   expect(render('granted', { picking: true, day: +new Date(2025, 10, 11) })).toContain('2025')
 })
 
-it('uses an abbreviated weekday while retaining the full accessible date when space is tight', () => {
-  setLanguage('pt-BR')
-  const html = render('granted', { picking: true, day: +new Date(2025, 2, 24), compact: true })
-  expect(html).toContain('aria-label="segunda-feira, 24 de março de 2025"')
-  expect(html).toContain('>seg., 24 de mar. de 2025</h3>')
-})
 
 it('shows only Unlink and its description for linked notes, regardless of calendar results', () => {
   const event = { id: 'other', title: 'Design review', start: at, end: at + 1_800_000, attendees: [], url: null }

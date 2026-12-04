@@ -30,7 +30,7 @@ let dir: string, file: string
 const recording = vi.fn(() => false), previouslyImported = vi.fn(() => false)
 const ids = new Set<string>()
 const start = () => hookGranola({ settingsFile: file, window: () => ({ webContents: sender }) as never,
-  usedGranola: process.env.YOGURT_FAKE_GRANOLA === '1', sourceIds: () => [...ids],
+  usedGranola: process.env.VERBATIM_FAKE_GRANOLA === '1', sourceIds: () => [...ids],
   recording, previouslyImported, save(args) {
     if (!args.summary) throw new Refusal('Missing summary')
     const id = String(args.source_id), already_imported = ids.has(id)
@@ -41,8 +41,8 @@ const start = () => hookGranola({ settingsFile: file, window: () => ({ webConten
 beforeEach(() => {
   vi.clearAllMocks()
   recording.mockReturnValue(false); previouslyImported.mockReturnValue(false); ids.clear()
-  vi.stubEnv('YOGURT_FAKE_GRANOLA', '1')
-  dir = mkdtempSync(join(tmpdir(), 'yogurt-granola-test-')); file = join(dir, 'settings.json')
+  vi.stubEnv('VERBATIM_FAKE_GRANOLA', '1')
+  dir = mkdtempSync(join(tmpdir(), 'verbatim-granola-test-')); file = join(dir, 'settings.json')
   start()
 })
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); rmSync(dir, { recursive: true, force: true }) })
@@ -52,7 +52,7 @@ it('offers only a detected, unimported source outside recording, and remembers d
   recording.mockReturnValue(true); expect(call('offer')).toBe(false)
   recording.mockReturnValue(false); previouslyImported.mockReturnValue(true); expect(call('offer')).toBe(false)
   previouslyImported.mockReturnValue(false); call('dismiss'); start(); expect(call('offer')).toBe(false)
-  vi.stubEnv('YOGURT_FAKE_GRANOLA', '0'); file = join(dir, 'another.json'); start()
+  vi.stubEnv('VERBATIM_FAKE_GRANOLA', '0'); file = join(dir, 'another.json'); start()
   expect(call('offer')).toBe(false)
   expect(status().phase).toBe('idle')
 })

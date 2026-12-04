@@ -43,9 +43,7 @@ it('the people chip uses two first names, excludes me and invites adding to an e
 })
 
 it.each([
-  ['en', 1, 'and 1 more'], ['fi', 1, 'ja 1 muu'], ['fi', 3, 'ja 3 muuta'],
-  ['ar', 1, 'وواحد آخر'], ['ar', 2, 'واثنان آخران'], ['ar', 3, `و${new Intl.NumberFormat('ar').format(3)} آخرين`],
-  ['it', 1, 'e un altro'], ['it', 3, 'e altri 3'], ['he', 12, 'ועוד 12'],
+  ['en', 1, 'and 1 more'], ['en', 12, 'and 12 more'],
 ] as const)('keeps the visual +N left-to-right and speaks the local count in %s (%i)', (locale, more, phrase) => {
   const initial = language()
   try {
@@ -59,12 +57,3 @@ it.each([
   } finally { setLanguage(initial) }
 })
 
-it('uses the Japanese counter for the kind of list', () => {
-  const initial = language()
-  try {
-    setLanguage('ja')
-    const attendees = ['A', 'B', 'C', 'D'].map(name => ({ name, email: null }))
-    expect(peopleSummary(attendees, '')).toMatch(/ほか1人$/)
-    expect(moreItems(1)).toBe('と他 1 件')
-  } finally { setLanguage(initial) }
-})

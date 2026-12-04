@@ -14,10 +14,10 @@ export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, war
 
   useEffect(() => {
     let initial = true
-    const off = window.yogurt.widget.onLayout(next => { initial = false; setLayout(next) })
-    void window.yogurt.widget.layout().then(next => { if (initial) setLayout(next) })
-    const offPointer = window.yogurt.widget.onPointer(p => { pointer.current = p; wake.current() })
-    const offReset = window.yogurt.widget.onReset(() => {
+    const off = window.verbatim.widget.onLayout(next => { initial = false; setLayout(next) })
+    void window.verbatim.widget.layout().then(next => { if (initial) setLayout(next) })
+    const offPointer = window.verbatim.widget.onPointer(p => { pointer.current = p; wake.current() })
+    const offReset = window.verbatim.widget.onReset(() => {
       keyboardFocus.current = false
       intent.open = false; intent.over = false; intent.pressed = false; intent.due = null
       setOpen(false); wake.current()
@@ -43,10 +43,10 @@ export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, war
       if (!open) {
         row.fitted(measured)
         collapsedWidth.current = box.width
-        if (!intent.pressed && box.width !== layout.pill.width) window.yogurt.widget.size(box.width, 42)
+        if (!intent.pressed && box.width !== layout.pill.width) window.verbatim.widget.size(box.width, 42)
       }
       surface.current = { ...box, radius: open ? 16 : 10 }
-      window.yogurt.widget.surface(surface.current)
+      window.verbatim.widget.surface(surface.current)
       wake.current()
     }
     fit()
@@ -83,14 +83,14 @@ export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, war
     pointer: (x: number, y: number) => {
       pointer.current = { x, y }
       wake.current()
-      if (surface.current) window.yogurt.widget.surface(surface.current)
+      if (surface.current) window.verbatim.widget.surface(surface.current)
     },
-    press: () => { intent.press(); window.yogurt.widget.pressed(true); wake.current() },
+    press: () => { intent.press(); window.verbatim.widget.pressed(true); wake.current() },
     release: (dragged: boolean) => {
       if (!intent.pressed) return
       intent.release(performance.now(), dragged)
-      window.yogurt.widget.pressed(false)
-      if (!intent.open && collapsedWidth.current) window.yogurt.widget.size(collapsedWidth.current, 42)
+      window.verbatim.widget.pressed(false)
+      if (!intent.open && collapsedWidth.current) window.verbatim.widget.size(collapsedWidth.current, 42)
       wake.current()
     },
   }

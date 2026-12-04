@@ -12,7 +12,7 @@ const segments = [{ startMs: 0, endMs: 900, speaker: 'them', text: `My name is $
 
 const saved = { info: console.info, warn: console.warn, error: console.error }
 let dir = ''
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'yogurt-log-')) })
+beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'verbatim-log-')) })
 afterEach(() => { Object.assign(console, saved); rmSync(dir, { recursive: true, force: true }) })
 
 it('clinical logs keep the shape of objects, never their text', () => {
@@ -73,7 +73,7 @@ it('DIARIZE lines and helper errors hold no transcript text, voice vectors or na
     store, models: () => ({ segmentation: 's', embedding: 'e', modelId: 'm' }), thresholds: () => ({ cluster: 0.5, minRegionMs: 300, confident: 0.2, enrolMatch: 0.6, enrolMargin: 0.1 }),
     audio: () => (async function* () { yield new Float32Array(16000) })(), recording: () => false, lagMs: () => null,
     diarize: async () => {
-      if (fail) throw new DiarizeError('helper-failed', `yogurt-diarize exited 1: ${NOTE} vector ${VEC.join(',')}`)
+      if (fail) throw new DiarizeError('helper-failed', `verbatim-diarize exited 1: ${NOTE} vector ${VEC.join(',')}`)
       return { regions: [{ startMs: 0, endMs: 1000, voice: 1, overlap: false, confidence: 0.9 }, { startMs: 1900, endMs: 3000, voice: 2, overlap: false, confidence: 0.9 }], centroids: [{ voice: 1, vector: VEC }, { voice: 2, vector: [0, 1] }], voices: 2, audioMs: 3000, elapsedMs: 1 }
     },
     voiceprint: async () => VEC, audit: () => {}, send: () => {}, tickMs: 5,

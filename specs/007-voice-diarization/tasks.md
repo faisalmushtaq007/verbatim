@@ -27,7 +27,7 @@ voice enrolment
 
 ## Phase 1: Setup
 
-- [X] T001 Create `app/src/main/diarize/`, `app/test/diarize/`, `app/e2e/clinical/diarize/`, `app/native/yogurt-diarize/`, `app/eval/diarization/`; add `test/diarize` to `test:clinical` and script `eval:diar` (`node scripts/eval-diarization.mjs`) in `app/package.json`
+- [X] T001 Create `app/src/main/diarize/`, `app/test/diarize/`, `app/e2e/clinical/diarize/`, `app/native/verbatim-diarize/`, `app/eval/diarization/`; add `test/diarize` to `test:clinical` and script `eval:diar` (`node scripts/eval-diarization.mjs`) in `app/package.json`
 - [X] T002 [P] Add `app/src/shared/voices.ts` with `VOICE_SPEAKER(n)`, `VOICE_UNASSIGNED`, `voiceOf(speaker): number | null | undefined` (undefined = not a voice key) and `isVoiceKey`; unit test in `app/test/diarize/voices.test.ts`
 - [X] T003 [P] Create `app/eval/diarization/README.md`: file format (audio `*.wav` 16 kHz mono + `*.json` with `{title, speakers:[{id, role, otherRole?}], timeline:[{speaker, startMs, endMs}], enrolled?: speakerId}`), simulated data only (Constitution VI), and the case list from research R6
 
@@ -39,9 +39,9 @@ voice enrolment
 
 ### Native helper
 
-- [X] T004 Write `app/scripts/diarize-build.mjs`: download the pinned sherpa-onnx v2.0.3 prebuilt shared-library release (includes ONNX Runtime) and C header for the host OS/arch (URLs + SHA-256 constants, fail on mismatch), cmake-build `app/native/yogurt-diarize`, copy `yogurt-diarize[.exe]` and the sherpa-onnx C API and ONNX Runtime shared libraries to `app/resources/bin`; skip with `YOGURT_NO_DIARIZE=1`
-- [X] T005 Write `app/native/yogurt-diarize/CMakeLists.txt` (C++17, link the sherpa-onnx C API shared library, rpath `$ORIGIN` / `@loader_path`) and `app/native/yogurt-diarize/main.cpp` implementing `--version` and `diarize` mode per contracts/diarize-helper.md: read float32 16 kHz stdin to EOF, run sherpa-onnx offline speaker diarisation (threshold clustering, `--max-voices`; voices beyond the cap, least-speaking first → `voice: 0`), emit `progress`, `region` (voice numbered by first speech, `overlap`, `confidence`), `centroid` (with `--centroids`), `done`; exit codes 2/3/4/5
-- [X] T006 Call `diarize-build.mjs` from `app/scripts/native.mjs` (Windows/Linux) and `app/scripts/native.sh` (macOS arm64) after the whisper build; add `yogurt-diarize` and ONNX Runtime to the macOS signing list and `app/electron-builder.clinical.yml` `extraResources` check
+- [X] T004 Write `app/scripts/diarize-build.mjs`: download the pinned sherpa-onnx v2.0.3 prebuilt shared-library release (includes ONNX Runtime) and C header for the host OS/arch (URLs + SHA-256 constants, fail on mismatch), cmake-build `app/native/verbatim-diarize`, copy `verbatim-diarize[.exe]` and the sherpa-onnx C API and ONNX Runtime shared libraries to `app/resources/bin`; skip with `VERBATIM_NO_DIARIZE=1`
+- [X] T005 Write `app/native/verbatim-diarize/CMakeLists.txt` (C++17, link the sherpa-onnx C API shared library, rpath `$ORIGIN` / `@loader_path`) and `app/native/verbatim-diarize/main.cpp` implementing `--version` and `diarize` mode per contracts/diarize-helper.md: read float32 16 kHz stdin to EOF, run sherpa-onnx offline speaker diarisation (threshold clustering, `--max-voices`; voices beyond the cap, least-speaking first → `voice: 0`), emit `progress`, `region` (voice numbered by first speech, `overlap`, `confidence`), `centroid` (with `--centroids`), `done`; exit codes 2/3/4/5
+- [X] T006 Call `diarize-build.mjs` from `app/scripts/native.mjs` (Windows/Linux) and `app/scripts/native.sh` (macOS arm64) after the whisper build; add `verbatim-diarize` and ONNX Runtime to the macOS signing list and `app/electron-builder.clinical.yml` `extraResources` check
 - [X] T007 [P] Add native smoke fixture `app/test/fixtures/diarize/two-voices-20s.wav` (simulated, two readers) and `app/scripts/diarize-smoke.mjs` run at the end of `diarize-build.mjs`: `--version`, then `diarize` on the fixture → exactly 2 voices, exit 0
 
 ### Catalog and models
@@ -177,7 +177,7 @@ file gone, no further matches.
 
 ### Implementation for User Story 5
 
-- [X] T050 [US5] Add `embed` mode to `app/native/yogurt-diarize/main.cpp` (sherpa-onnx speaker embedding extractor; output `embedding` with `dims`, `speechMs`, `snr`) and extend the smoke test in `app/scripts/diarize-smoke.mjs`; implement `runEmbed` in `app/src/main/diarize/helper.ts` and fake embeddings in `app/src/main/diarize/fake.ts`
+- [X] T050 [US5] Add `embed` mode to `app/native/verbatim-diarize/main.cpp` (sherpa-onnx speaker embedding extractor; output `embedding` with `dims`, `speechMs`, `snr`) and extend the smoke test in `app/scripts/diarize-smoke.mjs`; implement `runEmbed` in `app/src/main/diarize/helper.ts` and fake embeddings in `app/src/main/diarize/fake.ts`
 - [X] T051 [US5] Implement `app/src/main/diarize/enrol.ts`: in-memory passage capture from the microphone (reuse 006 test-recording capture), quality checks, average + normalise, write `userData/voiceprint.enc` via `audioCrypt` `encryptFile`/`decryptToFile` with the profile data key, secure delete, `match(centroids, voiceprint, thresholds)`
 - [X] T052 [US5] Call `match` in `app/src/main/diarize/run.ts` after `applyPlan` and before suggestion; write the matched voice's `speaker_roles` as clinician/confirmed; set `diarization_runs.matched`
 - [X] T053 [US5] IPC `enrolment:status|start|passage|finish|delete` in `app/src/main/index.ts`, `app/src/preload/index.ts`, `app/src/shared/types.ts` (contracts/ipc.md; no audio over IPC)
@@ -193,9 +193,9 @@ file gone, no further matches.
 - [ ] T058 Run `pnpm -C app eval:diar` on the minimum laptop (4-core 2021+, 16 GB, no GPU) for TitaNet-small and WeSpeaker ResNet34; pick the embedding model and tune thresholds (research R2/R3/R6); update `catalog/catalog.json` and record results in the PR — merge is blocked until they are present (Principle VI)
   - 2026-12-03 (dev machine, not the minimum laptop): thresholds tuned on PriMock57 and 3-person cases built from it; cluster 0.9 + centroid merge 0.6 + fold 0.5/15 s → DER 14.7 % (from ~64 %), voice count right in 91 %, third person kept in 10/10. Open: minimum-laptop timing, embedding comparison, short patient replies under the clinician's voice (~7.6 % of non-overlapped patient pieces).
   - 2026-12-04: embedding comparison done (TitaNet-small kept; TitaNet-large equal but 2.5× slower; WeSpeaker ResNet34/CAM++ fail in sherpa-onnx v2.0.3). Short replies: edge rule (300 ms, lines < 1.5 s) → 379 → 103 confident leaks of 4967 patient turns, speech to check 9.1 → 14.7 %. Speed proxy: 263 s per 30 min on 4 efficiency cores (target 300 s), 572 MB. Open: a real minimum laptop.
-- [X] T059 [P] Extend the egress test (`app/test/egress/`) to run a full record → group → draft cycle with the real helper and the real voice models (~50 MB, cached for CI; fake ASR and notes engines) and assert no connections besides catalog downloads and no listening sockets from `yogurt-diarize` — done at helper level (`app/test/egress/diarizeHelper.test.ts`: no socket imports in the helper or its libraries; no socket held while grouping/embedding the fixture with the real models); the app's egress guard covers the rest
+- [X] T059 [P] Extend the egress test (`app/test/egress/`) to run a full record → group → draft cycle with the real helper and the real voice models (~50 MB, cached for CI; fake ASR and notes engines) and assert no connections besides catalog downloads and no listening sockets from `verbatim-diarize` — done at helper level (`app/test/egress/diarizeHelper.test.ts`: no socket imports in the helper or its libraries; no socket held while grouping/embedding the fixture with the real models); the app's egress guard covers the rest
 - [X] T060 [P] Extend `app/test/logPrivacy.test.ts`: `DIARIZE` log lines and helper stderr contain no transcript text, voice vectors or names
-- [X] T061 [P] Update `docs/building.md` (diarize build prerequisites, `YOGURT_NO_DIARIZE`) and `README.md` (voice grouping, enrolment, Settings → Your voice)
+- [X] T061 [P] Update `docs/building.md` (diarize build prerequisites, `VERBATIM_NO_DIARIZE`) and `README.md` (voice grouping, enrolment, Settings → Your voice)
 - [ ] T062 Run quickstart.md end to end on Linux, Windows and macOS (fake and real models); `pnpm -C app typecheck`, `pnpm -C app test`, `pnpm -C app test:clinical`, `pnpm -C app e2e:clinical` all green
 
 ---

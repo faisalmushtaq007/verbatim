@@ -1,4 +1,4 @@
-# Contract: `yogurt-diarize` helper
+# Contract: `verbatim-diarize` helper
 
 A one-shot native child process. No network, no files written, no listening sockets. Shipped in `resources/bin`
 with the sherpa-onnx C API and ONNX Runtime shared libraries beside it (pinned prebuilt sherpa-onnx v2.0.3 release,
@@ -7,15 +7,15 @@ see `app/scripts/diarize-build.mjs`).
 ## Invocation
 
 ```text
-yogurt-diarize diarize --segmentation <seg.onnx> --embedding <emb.onnx> --threads <n>
+verbatim-diarize diarize --segmentation <seg.onnx> --embedding <emb.onnx> --threads <n>
                        --cluster-threshold <f> --min-region-ms <n> [--max-voices 6] [--centroids]
-yogurt-diarize embed   --embedding <emb.onnx> --threads <n>
-yogurt-diarize --version
+verbatim-diarize embed   --embedding <emb.onnx> --threads <n>
+verbatim-diarize --version
 ```
 
 ## Input (both modes)
 
-stdin: raw little-endian float32 mono samples at 16,000 Hz (the format `yogurt-audio decode` writes), until EOF.
+stdin: raw little-endian float32 mono samples at 16,000 Hz (the format `verbatim-audio decode` writes), until EOF.
 The app pipes the decode helper's stdout straight in; no plaintext file is created.
 
 ## Output: JSON lines on stdout, one object per line

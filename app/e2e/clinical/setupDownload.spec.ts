@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { egress, launch } from './harness'
 
 test('first run reaches ready through the allowlist; an off-list redirect is refused and named', async () => {
-  const { app, page, userData } = await launch({ YOGURT_FAKE_REAL_FETCH: '1' }, { home: false })
+  const { app, page, userData } = await launch({ VERBATIM_FAKE_REAL_FETCH: '1' }, { home: false })
   try {
     await expect(page.getByTestId('home')).toBeVisible({ timeout: 60_000 })
     // a speech model arrived through huggingface.co → us.aws.cdn.hf.co, as on a real first run

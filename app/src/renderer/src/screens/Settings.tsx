@@ -5,7 +5,7 @@ import { ImportSettings } from '../components/GranolaImport'
 import { BUILD_ID, FEATURES, IS_CLINICAL, IS_PILOT, PILOT_LABEL } from '../../../shared/edition'
 import type { InstalledModel } from '../../../shared/installedModels'
 import { VoiceEnrolment } from '../components/settings/VoiceEnrolment'
-import { AboutYogurt } from '../components/AboutYogurt'
+import { AboutVerbatim } from '../components/AboutVerbatim'
 import { SetupCheck } from '../components/SetupCheck'
 import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
@@ -35,9 +35,9 @@ export function NextMeetingSetting({ visible, on, onChange }: { visible: boolean
     <div className="settings-row-copy">
       <label htmlFor="settings-next-meeting" className="settings-label">{t('Show the next meeting')}</label>
       <p id="next-meeting-description" className="settings-description">{osWords({
-        mac: t('Beside the Yogurt icon in the menu bar.'),
-        windows: t('In the tooltip of the Yogurt icon in the notification area.'),
-        linux: t('In the tooltip of the Yogurt icon in the tray.'),
+        mac: t('Beside the Verbatim icon in the menu bar.'),
+        windows: t('In the tooltip of the Verbatim icon in the notification area.'),
+        linux: t('In the tooltip of the Verbatim icon in the tray.'),
       })}</p>
     </div>
     <SettingsToggle id="settings-next-meeting" role="switch" aria-checked={on} aria-describedby="next-meeting-description" onClick={() => onChange(!on)} className="settings-toggle">
@@ -48,8 +48,8 @@ export function NextMeetingSetting({ visible, on, onChange }: { visible: boolean
 
 const THEMES = () => [['system', osWords({ mac: t('Match my Mac'), windows: t('Match Windows'), linux: t('Match my system') })], ['light', t('Light')], ['dark', t('Dark')]] as const
 // each computer's own words for starting at login and its icon's place: the menu bar, the notification area, the tray
-const loginLabel = () => osWords({ mac: t('Open Yogurt when your Mac starts'), windows: t('Open Yogurt when Windows starts'), linux: t('Open Yogurt when you log in') })
-const trayLabel = () => window.yogurt.os === 'win32' ? t('Show Yogurt in the notification area') : t('Show Yogurt in the tray')
+const loginLabel = () => osWords({ mac: t('Open Verbatim when your Mac starts'), windows: t('Open Verbatim when Windows starts'), linux: t('Open Verbatim when you log in') })
+const trayLabel = () => window.verbatim.os === 'win32' ? t('Show Verbatim in the notification area') : t('Show Verbatim in the tray')
 
 const settingsRetried = new EventTarget()
 
@@ -89,28 +89,28 @@ function useSettingSave(actionId: string, refresh: () => void) {
 export function Settings({ revision = 0, indexing = false, focus, shortcuts }: { revision?: number; indexing?: boolean; focus?: string; shortcuts?(): void }) {
   const section = sectionFor(focus)
   const [perms, setPerms] = useState<PermissionStatus>()
-  const [prefs, setPrefs] = useState<Awaited<ReturnType<typeof window.yogurt.settings.get>>>()
+  const [prefs, setPrefs] = useState<Awaited<ReturnType<typeof window.verbatim.settings.get>>>()
   // The deep link takes focus after the loading mask lifts and scroll restoration finishes.
   const [storageReady, setStorageReady] = useState(false)
   const [name, setName] = useState('')
   const scrollKey = 'settings/' + (focus ?? 'general')
   const scroll = useScrollMemory<HTMLDivElement>(scrollKey, !!prefs && !!perms)
   useLayoutEffect(() => { if (scroll.current && rememberedScroll(scrollKey) === undefined) scroll.current.scrollTop = 0 }, [scrollKey])
-  useEffect(() => { void window.yogurt.settings.get().then(setPrefs) }, [revision])
-  const reload = useCallback(() => { void window.yogurt.permissions.status().then(setPerms) }, [])
+  useEffect(() => { void window.verbatim.settings.get().then(setPrefs) }, [revision])
+  const reload = useCallback(() => { void window.verbatim.permissions.status().then(setPerms) }, [])
   useEffect(() => {
     reload()
-    void window.yogurt.settings.get().then((p) => { setPrefs(p); setName(p.myName) })
+    void window.verbatim.settings.get().then((p) => { setPrefs(p); setName(p.myName) })
     // back from System Settings: show what changed there
     window.addEventListener('focus', reload)
     return () => window.removeEventListener('focus', reload)
   }, [reload])
   const refreshGeneral = useCallback(() => {
-    void window.yogurt.settings.get().then(p => { setPrefs(p); setName(p.myName) })
+    void window.verbatim.settings.get().then(p => { setPrefs(p); setName(p.myName) })
   }, [])
   const general = useSettingSave('settings-save-retry', refreshGeneral)
   const theme = (v: Theme) => general.save(async () => {
-    await window.yogurt.settings.setTheme(v)
+    await window.verbatim.settings.setTheme(v)
     setPrefs(p => p && { ...p, theme: v })
   }, 'settings-theme-retry')
   /** saved when they leave the field or press Return; blank goes back to the Mac's name */
@@ -120,25 +120,25 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
     const next = clean || prefs.macName
     if (next === prefs.myName) { setName(next); return }
     return general.save(async () => {
-      await window.yogurt.settings.setName(clean)
+      await window.verbatim.settings.setName(clean)
       setName(next); setPrefs(p => p && { ...p, myName: next })
     }, 'settings-name-retry')
   }
   const login = () => {
     if (!prefs) return
     const on = !prefs.openAtLogin
-    return general.save(async () => { await window.yogurt.settings.setOpenAtLogin(on); setPrefs(p => p && { ...p, openAtLogin: on }) }, 'settings-login-retry')
+    return general.save(async () => { await window.verbatim.settings.setOpenAtLogin(on); setPrefs(p => p && { ...p, openAtLogin: on }) }, 'settings-login-retry')
   }
   const autoStop = () => {
     if (!prefs) return
     const on = !prefs.stopWhenCallEnds
-    return general.save(async () => { await window.yogurt.settings.setStopWhenCallEnds(on); setPrefs(p => p && { ...p, stopWhenCallEnds: on }) }, 'settings-auto-stop-retry')
+    return general.save(async () => { await window.verbatim.settings.setStopWhenCallEnds(on); setPrefs(p => p && { ...p, stopWhenCallEnds: on }) }, 'settings-auto-stop-retry')
   }
   const menuBar = () => {
     if (!prefs) return
     const on = !prefs.showInMenuBar
     return general.save(async () => {
-      await window.yogurt.settings.setShowInMenuBar(on)
+      await window.verbatim.settings.setShowInMenuBar(on)
       setPrefs(p => p && { ...p, showInMenuBar: on })
     }, 'settings-menu-bar-retry')
   }
@@ -146,30 +146,30 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
     if (!prefs?.showInMenuBar || general.busy('recording-pill-retry')) return
     const on = !prefs.showRecordingPill
     return general.save(async () => {
-      await window.yogurt.settings.setShowRecordingPill(on)
-      const saved = await window.yogurt.settings.get()
+      await window.verbatim.settings.setShowRecordingPill(on)
+      const saved = await window.verbatim.settings.get()
       setPrefs(p => p && { ...p, showRecordingPill: saved.showRecordingPill })
     }, 'recording-pill-retry')
   }
   const visibility = async (choice: AppVisibility) => {
-    await window.yogurt.settings.setAppVisibility(choice)
-    setPrefs(await window.yogurt.settings.get())
+    await window.verbatim.settings.setAppVisibility(choice)
+    setPrefs(await window.verbatim.settings.get())
   }
 
-  const permissions = (kinds: PermissionKind[], heading = t('What Yogurt can use')) => {
-    const supported = supportedKinds(window.yogurt.capabilities).filter(k => kinds.includes(k))
+  const permissions = (kinds: PermissionKind[], heading = t('What Verbatim can use')) => {
+    const supported = supportedKinds(window.verbatim.capabilities).filter(k => kinds.includes(k))
     return supported.length > 0 && <>
       <h2 className="settings-section-heading">{heading}</h2>
       <LoadingContent pending={!perms}><ul className="settings-group">
-        {supported.map(k => <PermissionRow key={k} kind={k} status={perms?.[k]} onAsk={() => void window.yogurt.permissions.request(k).then(reload)} />)}
+        {supported.map(k => <PermissionRow key={k} kind={k} status={perms?.[k]} onAsk={() => void window.verbatim.permissions.request(k).then(reload)} />)}
       </ul></LoadingContent>
     </>
   }
   const detectionOff = prefs?.detectMeetingsAutomatically === false
   const transcriptionTiming = prefs?.transcriptionTiming ?? 'live'
   const summaryTiming = prefs?.summaryTiming ?? 'after-call'
-  const transcriptionDescription = transcriptionTiming === 'live' ? t('Yogurt transcribes while you record.') : transcriptionTiming === 'after-call' ? t('Yogurt transcribes after you stop recording.') : t('You can transcribe each call when you are ready.')
-  const summaryDescription = summaryTiming === 'after-call' ? t('Yogurt writes a summary when the transcript is ready.') : t('You can generate each summary when you are ready.')
+  const transcriptionDescription = transcriptionTiming === 'live' ? t('Verbatim transcribes while you record.') : transcriptionTiming === 'after-call' ? t('Verbatim transcribes after you stop recording.') : t('You can transcribe each call when you are ready.')
+  const summaryDescription = summaryTiming === 'after-call' ? t('Verbatim writes a summary when the transcript is ready.') : t('You can generate each summary when you are ready.')
   const detectionOffText = t('Automatic meeting detection is off.')
   const heading = useRef<HTMLHeadingElement>(null)
   const previousPage = useRef(focus)
@@ -202,16 +202,10 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                 <ChevronDown size={14} aria-hidden="true" />
               </span>
             </div>
-            <AppLanguage language={prefs?.language ?? ''} systemLocale={prefs?.systemLocale} onChange={value => {
-              void window.yogurt.settings.setLanguage(value).then(locale => {
-                setPrefs(p => p && { ...p, language: value, locale })
-                applyLanguage(locale)
-              })
-            }} />
             <div className="settings-row">
               <div className="settings-row-copy">
                 <p className="settings-label">{loginLabel()}</p>
-                <p className="settings-description">{t('Closing the window keeps Yogurt running.')}</p>
+                <p className="settings-description">{t('Closing the window keeps Verbatim running.')}</p>
               </div>
               <SettingsToggle data-testid="login-toggle" disabled={!prefs} role="switch" aria-checked={!!prefs?.openAtLogin} aria-label={loginLabel()} onClick={login}
                 className="settings-toggle">
@@ -219,7 +213,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
               </SettingsToggle>
             </div>
             {onMac() ? <div className="settings-row">
-              <label htmlFor="settings-visibility" className="settings-label settings-row-copy truncate">{t('Show Yogurt in')}</label>
+              <label htmlFor="settings-visibility" className="settings-label settings-row-copy truncate">{t('Show Verbatim in')}</label>
               <span className="settings-select-wrap">
                 <select id="settings-visibility" data-testid="settings-visibility" value={prefs?.appVisibility ?? 'both'} disabled={!prefs}
                   onChange={(e) => void visibility(e.target.value as AppVisibility)} className="settings-select">
@@ -235,15 +229,15 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                 className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
             </div>}
             <NextMeetingSetting visible={!!prefs?.showInMenuBar} on={prefs?.showNextMeeting ?? true} onChange={on => general.save(async () => {
-              await window.yogurt.settings.setShowNextMeeting(on)
+              await window.verbatim.settings.setShowNextMeeting(on)
               setPrefs(p => p && { ...p, showNextMeeting: on })
             }, 'settings-next-meeting-retry')} />
             {onMac() && <div className="settings-row">
               <div className="settings-row-copy">
                 <label htmlFor="recording-pill-toggle" className="settings-label">{t('Show floating recording pill')}</label>
                 <p id="recording-pill-description" className="settings-description">{prefs?.showInMenuBar === false
-                  ? t('Show Yogurt in the menu bar to hide the pill.')
-                  : t('Appears while you record with Yogurt in the background.')}</p>
+                  ? t('Show Verbatim in the menu bar to hide the pill.')
+                  : t('Appears while you record with Verbatim in the background.')}</p>
               </div>
               <SettingsToggle id="recording-pill-toggle" data-testid="recording-pill-toggle" role="switch" aria-checked={prefs?.showRecordingPill ?? true}
                 aria-disabled={!prefs?.showInMenuBar} aria-describedby="recording-pill-description"
@@ -255,7 +249,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             <span className="settings-row-arrow"><ChevronRight size={15} aria-hidden="true" className="rtl:-scale-x-100" /></span>
           </button>
           <Updates />
-          {!IS_CLINICAL && <AboutYogurt />}
+          {!IS_CLINICAL && <AboutVerbatim />}
         </>)}
         {page('recording', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
@@ -271,7 +265,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
               <span className="settings-select-wrap">
                 <select id="settings-transcription-timing" data-testid="settings-transcription-timing" aria-describedby="transcription-timing-description" className="settings-select" value={transcriptionTiming} disabled={!prefs || general.busy('transcription-timing-retry')} onChange={e => {
                   const value = e.target.value as typeof transcriptionTiming
-                  void general.save(async () => { await window.yogurt.settings.setTranscriptionTiming(value); setPrefs(p => p && { ...p, transcriptionTiming: value, liveTranscript: value === 'live' }) }, 'transcription-timing-retry')
+                  void general.save(async () => { await window.verbatim.settings.setTranscriptionTiming(value); setPrefs(p => p && { ...p, transcriptionTiming: value, liveTranscript: value === 'live' }) }, 'transcription-timing-retry')
                 }}>
                   <option value="live">{t('During the call')}</option>
                   <option value="after-call">{t('After the call')}</option>
@@ -288,7 +282,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
               <span className="settings-select-wrap">
                 <select id="settings-summary-timing" data-testid="settings-summary-timing" aria-describedby="summary-timing-description" className="settings-select" value={summaryTiming} disabled={!prefs || general.busy('summary-timing-retry')} onChange={e => {
                   const value = e.target.value as typeof summaryTiming
-                  void general.save(async () => { await window.yogurt.settings.setSummaryTiming(value); setPrefs(p => p && { ...p, summaryTiming: value }) }, 'summary-timing-retry')
+                  void general.save(async () => { await window.verbatim.settings.setSummaryTiming(value); setPrefs(p => p && { ...p, summaryTiming: value }) }, 'summary-timing-retry')
                 }}>
                   <option value="after-call">{t('After the call')}</option>
                   <option value="manual">{t('Manually')}</option>
@@ -309,7 +303,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             <div className="settings-row">
               <div className="settings-row-copy">
                 <label htmlFor="settings-name" className="settings-label">{t('Your name')}</label>
-                <p className="settings-description">{t('Yogurt uses your name to identify you in calls.')}</p>
+                <p className="settings-description">{t('Verbatim uses your name to identify you in calls.')}</p>
               </div>
               <input id="settings-name" data-testid="settings-name" disabled={general.busy('settings-name-retry')} value={name} maxLength={80} autoComplete="name" spellCheck={false}
                 onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
@@ -327,7 +321,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           <div className="settings-group">
             {FEATURES.recordingCredit && <div className="settings-row">
               <div className="settings-row-copy">
-                <label htmlFor="recording-credit" className="settings-label">{t('Add “{credit}”', { credit: t('Recorded with {app}', { app: 'Yogurt' }) })}</label>
+                <label htmlFor="recording-credit" className="settings-label">{t('Add “{credit}”', { credit: t('Recorded with {app}', { app: 'Verbatim' }) })}</label>
                 <p id="recording-credit-description" className="settings-description">{t('On copied summaries and saved Markdown files.')}</p>
               </div>
               <SettingsToggle id="recording-credit" role="switch" aria-checked={prefs?.includeRecordingCredit ?? true} aria-describedby="recording-credit-description"
@@ -335,7 +329,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                   if (!prefs) return
                   const on = !prefs.includeRecordingCredit
                   return general.save(async () => {
-                    await window.yogurt.settings.setIncludeRecordingCredit(on)
+                    await window.verbatim.settings.setIncludeRecordingCredit(on)
                     setPrefs(p => p && { ...p, includeRecordingCredit: on })
                   }, 'recording-credit-retry')
                 }}><span className="settings-toggle-knob" /></SettingsToggle>
@@ -348,12 +342,12 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             <div className="settings-row">
               <div className="settings-row-copy">
                 <label htmlFor="detect-meetings" className="settings-label">{t('Detect meetings automatically')}</label>
-                <p id="detect-meetings-description" className="settings-description">{detectionOff ? t('Start and finish recordings yourself. Yogurt won’t open when a call starts.') : t('Asks you to record when a call starts.')}</p>
+                <p id="detect-meetings-description" className="settings-description">{detectionOff ? t('Start and finish recordings yourself. Verbatim won’t open when a call starts.') : t('Asks you to record when a call starts.')}</p>
               </div>
               <SettingsToggle id="detect-meetings" data-testid="detect-meetings" role="switch" className="settings-toggle"
                 aria-checked={!detectionOff} aria-describedby="detect-meetings-description" disabled={!prefs}
                 onClick={() => general.save(async () => {
-                  await window.yogurt.settings.setDetectMeetingsAutomatically(detectionOff)
+                  await window.verbatim.settings.setDetectMeetingsAutomatically(detectionOff)
                   setPrefs(p => p && { ...p, detectMeetingsAutomatically: detectionOff })
                 }, 'detect-meetings-retry')}><span className="settings-toggle-knob" /></SettingsToggle>
             </div>
@@ -363,14 +357,14 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                 <p className="settings-description">{t('Show a brief reminder when recording starts.')}</p>
               </div>
               <SettingsToggle data-testid="recording-reminder-toggle" disabled={!prefs} role="switch" aria-checked={!!prefs?.recordingReminder} aria-label={t('Remind me to tell others I’m recording')}
-                onClick={() => { if (!prefs) return; const on = !prefs.recordingReminder; return general.save(async () => { await window.yogurt.settings.setRecordingReminder(on); setPrefs(p => p && { ...p, recordingReminder: on }) }, 'recording-reminder-retry') }}
+                onClick={() => { if (!prefs) return; const on = !prefs.recordingReminder; return general.save(async () => { await window.verbatim.settings.setRecordingReminder(on); setPrefs(p => p && { ...p, recordingReminder: on }) }, 'recording-reminder-retry') }}
                 className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
             </div>
           </LoadingContent></div>
           {permissions(['notifications'], t('System notifications'))}
         </>)}
         {page('connections', () => <>
-          {window.yogurt.capabilities.calendar && <CalendarSettings connect={focus === 'calendar'} access={perms?.calendar} onAccessChanged={reload} />}
+          {window.verbatim.capabilities.calendar && <CalendarSettings connect={focus === 'calendar'} access={perms?.calendar} onAccessChanged={reload} />}
           {FEATURES.aiAppAccess && <AiApps />}
 
           {FEATURES.phoneCompanion && onMac() && <PhoneSettings />}
@@ -378,17 +372,17 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
         {page('storage', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading" onReady={() => setStorageReady(true)}>
             <RecordingSetting reveal={focus === 'recordings' && storageReady && !!perms} on={prefs?.keepRecordings ?? true} disabled={!prefs} onChange={async on => {
-              await window.yogurt.settings.setKeepRecordings(on)
+              await window.verbatim.settings.setKeepRecordings(on)
               setPrefs(p => p && { ...p, keepRecordings: on })
             }} />
           </LoadingContent></div>
           {FEATURES.granolaImport && <ImportSettings reveal={focus === 'import' && storageReady && !!perms} />}
-          {!IS_CLINICAL && <Backup onImported={() => { void window.yogurt.settings.get().then(setPrefs) }} />}
+          {!IS_CLINICAL && <Backup onImported={() => { void window.verbatim.settings.get().then(setPrefs) }} />}
           {IS_CLINICAL && <AuditLog />}
           {IS_CLINICAL && <VoiceEnrolment />}
           {IS_CLINICAL && <SetupCheck />}
           <p className="settings-privacy">{t("Meetings you remove stay in the Trash for {count} days, then they're deleted for good.", { count: TRASH_DAYS })}</p>
-          <p className="settings-privacy"><Lock size={12} aria-hidden="true" />{t('Yogurt stores your meetings, notes and audio on this computer.')}</p>
+          <p className="settings-privacy"><Lock size={12} aria-hidden="true" />{t('Verbatim stores your meetings, notes and audio on this computer.')}</p>
         </>)}
       </div>
     </main>
@@ -403,8 +397,8 @@ function NotesModel({ reveal = false }: { reveal?: boolean }) {
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let current = false, active = true
-    const off = window.yogurt.setup.onState(state => { current = true; setSetup(state) })
-    void window.yogurt.setup.state().then(state => { if (active && !current) setSetup(state) })
+    const off = window.verbatim.setup.onState(state => { current = true; setSetup(state) })
+    void window.verbatim.setup.state().then(state => { if (active && !current) setSetup(state) })
     return () => { active = false; off() }
   }, [])
   if (!setup?.notesUpgradeBytes) return null
@@ -412,9 +406,9 @@ function NotesModel({ reveal = false }: { reveal?: boolean }) {
   const act = async () => {
     setBusy(true); setFailed(false)
     try {
-      if (setup.notesUpgradeInstalled) await window.yogurt.setup.removeUpgrade()
-      else if (downloading) await window.yogurt.setup.skipUpgrade()
-      else await window.yogurt.setup.downloadUpgrade()
+      if (setup.notesUpgradeInstalled) await window.verbatim.setup.removeUpgrade()
+      else if (downloading) await window.verbatim.setup.skipUpgrade()
+      else await window.verbatim.setup.downloadUpgrade()
     } catch { setFailed(true) }
     finally { setBusy(false) }
   }
@@ -428,7 +422,7 @@ function NotesModel({ reveal = false }: { reveal?: boolean }) {
         : t("More detailed, accurate notes. Replaces the current model, so you don't keep both.")}</p>
       {setup.notesRestoreFraction !== undefined && <p className="settings-description">{t('The larger model keeps running summaries and Ask until then, and is removed after.')}</p>}
       {setup.notesUpgradeError && <p className="settings-description">{setup.notesUpgradeError}</p>}
-      {failed && <p role="alert" className="settings-description">{t("Yogurt couldn't change the notes model.")}</p>}
+      {failed && <p role="alert" className="settings-description">{t("Verbatim couldn't change the notes model.")}</p>}
     </div>
     <button data-testid="settings-notes-model-action" className="workspace-button settings-action" aria-busy={busy || setup.notesUpgradeChanging} disabled={busy || setup.notesUpgradeChanging} onClick={() => void act()}>
       {setup.notesUpgradeInstalled ? (busy || setup.notesUpgradeChanging ? t('Removing…') : t('Remove')) : downloading ? t('Skip') : t('Download ({size} GB)', { size: notesUpgradeSize(setup.notesUpgradeBytes) })}
@@ -436,33 +430,12 @@ function NotesModel({ reveal = false }: { reveal?: boolean }) {
   </div>
 }
 
-/** Settings → Language: the interface's language, the Mac's unless one is picked. It changes at once, in every window */
-function AppLanguage({ language, systemLocale, onChange }: { language: string; systemLocale?: string; onChange(value: string): void }) {
-  const system = LOCALES.find(l => l.id === systemLocale)?.name ?? 'English'
-  return (
-    <div className="settings-row">
-      <div className="settings-row-copy">
-        <label htmlFor="settings-app-language" className="settings-label">{t('App language')}</label>
-        <p className="settings-description">{t("This changes the language of Yogurt's menus and buttons.")}</p>
-      </div>
-      <span className="settings-select-wrap">
-      <select id="settings-app-language" data-testid="settings-app-language" value={language} onChange={e => onChange(e.target.value)} className="settings-select">
-        <option value="">{t('System language ({name})', { name: system })}</option>
-        {/* each in its own name, so anyone can find theirs */}
-        {LOCALES.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}</option>)}
-      </select>
-      <ChevronDown size={14} aria-hidden="true" />
-      </span>
-    </div>
-  )
-}
-
 function SummaryLanguage() {
   const [language, setLanguage] = useState<string>()
-  useEffect(() => { void window.yogurt.settings.get().then((s) => setLanguage(s.summaryLanguage)) }, [])
+  useEffect(() => { void window.verbatim.settings.get().then((s) => setLanguage(s.summaryLanguage)) }, [])
   const pick = (value: string) => {
     setLanguage(value)
-    void window.yogurt.settings.setSummaryLanguage(value)
+    void window.verbatim.settings.setSummaryLanguage(value)
   }
   return (
     <LoadingContent pending={language === undefined}><div className="settings-row">
@@ -490,9 +463,9 @@ function Backup({ onImported }: { onImported(): void }) {
   const [busy, setBusy] = useState<'export' | 'import' | null>(null)
   const [said, setSaid] = useState<Said | null>(null)
   useEffect(() => {
-    const check = () => void window.yogurt.backup.status().then((s) => setRecording(s.recording))
+    const check = () => void window.verbatim.backup.status().then((s) => setRecording(s.recording))
     check()
-    return window.yogurt.meetings.onChange(check)
+    return window.verbatim.meetings.onChange(check)
   }, [])
   const exportAll = async () => {
     setBusy('export'); setSaid(null)
@@ -500,19 +473,19 @@ function Backup({ onImported }: { onImported(): void }) {
     if (!await flushOpenNotes().catch(() => false)) {
       setBusy(null); setSaid({ kind: 'error', text: t("Couldn't save your latest changes. Return to your note and try again.") }); return
     }
-    const r = await window.yogurt.backup.export().catch(() => ({ ok: false, error: 'failed' } as const)).finally(() => setBusy(null))
+    const r = await window.verbatim.backup.export().catch(() => ({ ok: false, error: 'failed' } as const)).finally(() => setBusy(null))
     if (r.ok) setSaid({ kind: 'exported', count: r.meetings })
     else if (r.error === 'failed') setSaid({ kind: 'error', text: t("Couldn't save the backup. Try again, or pick another place.") })
     else if (r.error === 'unsaved') setSaid({ kind: 'error', text: t("Save your latest note changes before exporting a backup."), meetingId: r.meetingId })
   }
   const importAll = async () => {
     setBusy('import'); setSaid(null)
-    const r = await window.yogurt.backup.import().catch(() => ({ ok: false, error: 'failed' } as const)).finally(() => setBusy(null))
+    const r = await window.verbatim.backup.import().catch(() => ({ ok: false, error: 'failed' } as const)).finally(() => setBusy(null))
     if (r.ok) { onImported(); setSaid({ kind: 'imported', added: r.added, skipped: r.skipped }); return }
     const text = {
       cancelled: '', recording: t('You can import once the recording stops.'),
-      newer: t('This backup is from a newer Yogurt. Update Yogurt, then try again.'),
-      invalid: t("That file isn't a Yogurt backup."),
+      newer: t('This backup is from a newer Verbatim. Update Verbatim, then try again.'),
+      invalid: t("That file isn't a Verbatim backup."),
       failed: t("Couldn't import that backup. Try again."),
     }[r.error]
     if (text) setSaid({ kind: 'error', text })
@@ -537,12 +510,12 @@ function Backup({ onImported }: { onImported(): void }) {
             <p data-testid="backup-said" data-kind={said.kind} className={`settings-backup-status ${said.kind === 'error' ? 'text-danger' : 'text-ink'}`}>
               {said.kind === 'exported' && <>
                 <span className="flex items-center gap-1.5"><Check size={14} aria-hidden="true" className="text-muted" />{t('Exported {count} meetings', { count: said.count })}</span>
-                <button data-testid="backup-show" onClick={() => window.yogurt.backup.show()} className="ghost-btn">{osWords({ mac: t('Show in Finder'), windows: t('Show in File Explorer'), linux: t('Show in Files') })}</button>
+                <button data-testid="backup-show" onClick={() => window.verbatim.backup.show()} className="ghost-btn">{osWords({ mac: t('Show in Finder'), windows: t('Show in File Explorer'), linux: t('Show in Files') })}</button>
               </>}
               {said.kind === 'imported' && <span className="flex items-center gap-1.5"><Check size={14} aria-hidden="true" className="text-muted" />
                 {said.added ? t('Added {count} meetings.', { count: said.added }) : t('Nothing new in this backup.')}
                 {said.skipped > 0 && ' ' + t('{count} were already here.', { count: said.skipped })}</span>}
-              {said.kind === 'error' && <>{said.text}{said.meetingId && <button data-testid="backup-open-note" className="ghost-btn" onClick={() => window.yogurt.nav.go(`/note/${said.meetingId}`)}>{t('Open note')}</button>}</>}
+              {said.kind === 'error' && <>{said.text}{said.meetingId && <button data-testid="backup-open-note" className="ghost-btn" onClick={() => window.verbatim.nav.go(`/note/${said.meetingId}`)}>{t('Open note')}</button>}</>}
             </p>
           )}
         </div>
@@ -558,9 +531,9 @@ function AutoExport() {
   const [busy, setBusy] = useState(false)
   const [earlier, setEarlier] = useState<Earlier>(null)
   useEffect(() => {
-    void window.yogurt.autoExport.get().then(setS)
-    const offState = window.yogurt.autoExport.onState(setS)
-    const offProgress = window.yogurt.autoExport.onProgress((progress) => setEarlier((s) => earlierStep(s, { progress })))
+    void window.verbatim.autoExport.get().then(setS)
+    const offState = window.verbatim.autoExport.onState(setS)
+    const offProgress = window.verbatim.autoExport.onProgress((progress) => setEarlier((s) => earlierStep(s, { progress })))
     return () => { offState(); offProgress() }
   }, [])
   const act = async (f: () => Promise<AutoExportState>) => {
@@ -570,7 +543,7 @@ function AutoExport() {
   const answer = async (save: boolean) => {
     setS((p) => p && { ...p, offerEarlier: false })
     if (save) setEarlier((s) => earlierStep(s, { start: true }))
-    const r = await window.yogurt.autoExport.earlier(save).catch(() => ({ saved: 0, failed: true }))
+    const r = await window.verbatim.autoExport.earlier(save).catch(() => ({ saved: 0, failed: true }))
     setEarlier((s) => earlierStep(s, { finished: save && !r.failed }))
   }
   const label = t('Save a copy of each meeting to a folder')
@@ -582,13 +555,13 @@ function AutoExport() {
           <p id="auto-export-description" className="settings-description">{t('Each meeting is saved as a Markdown file and kept up to date. Works with Obsidian, Dropbox and Google Drive.')}</p>
         </div>
         <SettingsToggle data-testid="auto-export-toggle" role="switch" aria-checked={!!s?.on} aria-label={label} aria-describedby="auto-export-description" disabled={!s || busy}
-          onClick={() => { if (s) return act(() => window.yogurt.autoExport.set(!s.on)) }} className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
+          onClick={() => { if (s) return act(() => window.verbatim.autoExport.set(!s.on)) }} className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
       </div>
       {s?.on && s.folder && <div data-testid="auto-export-folder-row" className="settings-row">
         <span className="settings-permission-icon"><Folder size={17} aria-hidden="true" /></span>
         <div className="settings-row-copy" aria-live="polite">
           <p data-testid="auto-export-folder" dir="ltr" title={s.folder} className="settings-label truncate text-start">{s.folder}</p>
-          <button data-testid="auto-export-open" onClick={() => void window.yogurt.autoExport.open()} className="ghost-btn">{t('Open folder')}</button>
+          <button data-testid="auto-export-open" onClick={() => void window.verbatim.autoExport.open()} className="ghost-btn">{t('Open folder')}</button>
           {s.failed && <p data-testid="auto-export-failed" role="alert" className="settings-description text-danger">{t("Couldn't save to this folder. Choose another.")}</p>}
           {s.offerEarlier && !s.failed && <p data-testid="auto-export-earlier" className="settings-backup-status text-ink">
             {t('Also save your earlier meetings?')}
@@ -601,7 +574,7 @@ function AutoExport() {
               : t('Saving {done} of {total}…', { done: earlier.done, total: earlier.total || '…' })}
           </p>}
         </div>
-        <button data-testid="auto-export-change" disabled={busy} onClick={() => void act(() => window.yogurt.autoExport.choose())} className="workspace-button settings-action">{t('Change')}</button>
+        <button data-testid="auto-export-change" disabled={busy} onClick={() => void act(() => window.verbatim.autoExport.choose())} className="workspace-button settings-action">{t('Change')}</button>
       </div>}
     </div></LoadingContent>
   )
@@ -612,16 +585,16 @@ function AiApps() {
   const [status, setStatus] = useState<McpStatus>()
   const [copied, setCopied] = useState(false)
   useEffect(() => {
-    void window.yogurt.mcp.status().then(setStatus)
-    return window.yogurt.mcp.onClients((clients) => setStatus((s) => s && { ...s, clients }))
+    void window.verbatim.mcp.status().then(setStatus)
+    return window.verbatim.mcp.onClients((clients) => setStatus((s) => s && { ...s, clients }))
   }, [])
-  const change = useSettingSave('ai-apps-retry', useCallback(() => { void window.yogurt.mcp.status().then(setStatus) }, []))
+  const change = useSettingSave('ai-apps-retry', useCallback(() => { void window.verbatim.mcp.status().then(setStatus) }, []))
   const toggle = () => status && change.save(async () => {
-    const next = await window.yogurt.mcp.set(!status.enabled)
+    const next = await window.verbatim.mcp.set(!status.enabled)
     setStatus(s => s && { ...s, enabled: next.enabled, command: next.command })
   })
   const toggleChanges = () => status && change.save(async () => {
-    const next = await window.yogurt.mcp.setChanges(!status.changes)
+    const next = await window.verbatim.mcp.setChanges(!status.changes)
     setStatus(s => s && { ...s, changes: next.changes })
   }, 'ai-apps-changes-retry')
   const copy = () => { if (status) void navigator.clipboard.writeText(status.command).then(() => setCopied(true)) }
@@ -672,20 +645,20 @@ function AiApps() {
   )
 }
 
-/** the version, and in a build that updates itself: the switch, what it's doing, Check now, and Restart Yogurt once a new version is ready */
+/** the version, and in a build that updates itself: the switch, what it's doing, Check now, and Restart Verbatim once a new version is ready */
 function Updates() {
   const [status, setStatus] = useState<UpdateStatus>()
   const [blocked, setBlocked] = useState(false)
   useEffect(() => {
-    void window.yogurt.updates.status().then(setStatus)
-    return window.yogurt.updates.onStatus(setStatus)
+    void window.verbatim.updates.status().then(setStatus)
+    return window.verbatim.updates.onStatus(setStatus)
   }, [])
-  const change = useSettingSave('updates-save-retry', useCallback(() => { void window.yogurt.updates.status().then(setStatus) }, []))
-  const toggle = () => status && change.save(async () => { setStatus(await window.yogurt.updates.set(!status.on)) })
-  const restart = () => void window.yogurt.updates.restart().then((ok) => setBlocked(!ok))
+  const change = useSettingSave('updates-save-retry', useCallback(() => { void window.verbatim.updates.status().then(setStatus) }, []))
+  const toggle = () => status && change.save(async () => { setStatus(await window.verbatim.updates.set(!status.on)) })
+  const restart = () => void window.verbatim.updates.restart().then((ok) => setBlocked(!ok))
   const said = status?.available ? {
     idle: '', latest: t('Up to date'), checking: t('Checking for updates…'), error: t("Couldn't check for updates."),
-    downloading: t('Downloading version {version}…', { version: status.next ?? '' }), ready: t('Yogurt {version} is ready', { version: status.next ?? '' }),
+    downloading: t('Downloading version {version}…', { version: status.next ?? '' }), ready: t('Verbatim {version} is ready', { version: status.next ?? '' }),
   }[status.state] : ''
   return (
     <>
@@ -694,10 +667,10 @@ function Updates() {
         {status?.available &&
           <div className="settings-row">
             <div className="settings-row-copy">
-              <p className="settings-label">{t('Update Yogurt automatically')}</p>
+              <p className="settings-label">{t('Update Verbatim automatically')}</p>
               <p className="settings-description">{t('New versions download in the background and install when you quit.')}</p>
             </div>
-            <SettingsToggle data-testid="updates-toggle" role="switch" aria-checked={status.on} aria-label={t('Update Yogurt automatically')} onClick={toggle} className="settings-toggle">
+            <SettingsToggle data-testid="updates-toggle" role="switch" aria-checked={status.on} aria-label={t('Update Verbatim automatically')} onClick={toggle} className="settings-toggle">
               <span className="settings-toggle-knob" />
             </SettingsToggle>
           </div>}
@@ -714,9 +687,9 @@ function Updates() {
             {blocked && <p className="settings-description">{t('You can restart once the recording stops.')}</p>}
           </div>
           {status?.state === 'ready' &&
-            <button data-settings-item data-testid="updates-restart" onClick={restart} className="workspace-button settings-action primary">{t('Restart Yogurt')}</button>}
+            <button data-settings-item data-testid="updates-restart" onClick={restart} className="workspace-button settings-action primary">{t('Restart Verbatim')}</button>}
           {status?.available && status.on && (status.state === 'idle' || status.state === 'latest' || status.state === 'error') &&
-            <button data-settings-item data-testid="updates-check" onClick={() => void window.yogurt.updates.check()} className="workspace-button settings-action">{status.state === 'error' ? t('Try again') : t('Check now')}</button>}
+            <button data-settings-item data-testid="updates-check" onClick={() => void window.verbatim.updates.check()} className="workspace-button settings-action">{status.state === 'error' ? t('Try again') : t('Check now')}</button>}
         </div>
       </div></LoadingContent>
     </>
@@ -733,13 +706,13 @@ function AuditLog() {
   const [to, setTo] = useState('')
   const [said, setSaid] = useState('')
   const [busy, setBusy] = useState(false)
-  useEffect(() => { void window.yogurt.audit.status().then(setStatus, () => {}) }, [])
+  useEffect(() => { void window.verbatim.audit.status().then(setStatus, () => {}) }, [])
   const exportLog = async () => {
     setBusy(true); setSaid('')
     try {
-      const r = await window.yogurt.audit.export({ ...(from ? { from } : {}), ...(to ? { to } : {}) })
+      const r = await window.verbatim.audit.export({ ...(from ? { from } : {}), ...(to ? { to } : {}) })
       setSaid(r.ok ? (r.integrity ? 'Exported.' : 'Exported. The log has been altered: the export says where.') : 'Not exported.')
-      setStatus(await window.yogurt.audit.status())
+      setStatus(await window.verbatim.audit.status())
     } catch { setSaid('The audit log could not be exported.') } finally { setBusy(false) }
   }
   return <>
@@ -772,12 +745,12 @@ function InstalledModels() {
   const [voicesError, setVoicesError] = useState<string>()
   useEffect(() => {
     let active = true
-    const load = () => { void window.yogurt.setup.models().then((m) => { if (active) setModels(m) }, () => {}) }
+    const load = () => { void window.verbatim.setup.models().then((m) => { if (active) setModels(m) }, () => {}) }
     const state = (s: { voicesError?: string }) => { if (active) setVoicesError(s.voicesError) }
     load()
-    void window.yogurt.setup.state().then(state, () => {})
+    void window.verbatim.setup.state().then(state, () => {})
     // a better model can arrive in the background: show it once it is in
-    const off = window.yogurt.setup.onState((s) => { load(); state(s) })
+    const off = window.verbatim.setup.onState((s) => { load(); state(s) })
     return () => { active = false; off() }
   }, [])
   if (!models) return null
@@ -789,7 +762,7 @@ function InstalledModels() {
     </p>
     {voicesMissing && <div data-testid="voices-models-missing" className="settings-description">
       <span>Voices: {voicesError ? `not installed — ${voicesError}` : 'downloading in the background'}</span>
-      {voicesError && <> <button type="button" data-testid="voices-models-retry" className="underline" onClick={() => void window.yogurt.setup.retry()}>Try again</button></>}
+      {voicesError && <> <button type="button" data-testid="voices-models-retry" className="underline" onClick={() => void window.verbatim.setup.retry()}>Try again</button></>}
     </div>}
   </>
 }

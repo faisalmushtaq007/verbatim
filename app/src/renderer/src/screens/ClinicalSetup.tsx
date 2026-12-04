@@ -64,7 +64,7 @@ function Actions({ children }: { children: ReactNode }) {
   return <div className="vsetup-actions">{children}</div>
 }
 
-const check = (s: SetupStepId) => { void window.yogurt.firstRun.check(s) }
+const check = (s: SetupStepId) => { void window.verbatim.firstRun.check(s) }
 
 /** what went wrong, and a copy for IT when it is theirs to fix */
 function Problem({ step, res }: { step: SetupStepId; res: StepResult }) {
@@ -72,7 +72,7 @@ function Problem({ step, res }: { step: SetupStepId; res: StepResult }) {
   if (!res.reason) return null
   const fix = FIX_TEXT[res.reason]
   const copy = async () => {
-    const text = await window.yogurt.firstRun.itSummary(step)
+    const text = await window.verbatim.firstRun.itSummary(step)
     if (text) { await navigator.clipboard.writeText(text); setCopied(true) }
   }
   return (
@@ -105,10 +105,10 @@ function KeystoreStep({ res }: { res?: StepResult }) {
 function PermissionsStep({ res }: { res?: StepResult }) {
   useEffect(() => { if (!res) check('permissions') }, [res])
   const allow = async () => {
-    const st = await window.yogurt.permissions.status()
-    if (st.mic === 'denied' || st.mic === 'restricted') await window.yogurt.permissions.open('mic')
-    else await window.yogurt.permissions.request('mic')
-    if (st.systemAudio === 'unknown') await window.yogurt.permissions.request('systemAudio').catch(() => undefined)
+    const st = await window.verbatim.permissions.status()
+    if (st.mic === 'denied' || st.mic === 'restricted') await window.verbatim.permissions.open('mic')
+    else await window.verbatim.permissions.request('mic')
+    if (st.systemAudio === 'unknown') await window.verbatim.permissions.request('systemAudio').catch(() => undefined)
     check('permissions')
   }
   return <>
@@ -146,7 +146,7 @@ function NameStep({ view }: { view: SetupView }) {
   const [name, setName] = useState(view.record.displayName ?? view.suggestedName)
   const [error, setError] = useState(false)
   const save = async () => {
-    const r = await window.yogurt.firstRun.setName(name)
+    const r = await window.verbatim.firstRun.setName(name)
     setError(!r.ok)
   }
   const single = name.trim().length > 0 && !/\s/.test(name.trim())
@@ -164,7 +164,7 @@ function NameStep({ view }: { view: SetupView }) {
 
 function PolicyStep({ res }: { res?: StepResult }) {
   const [policy, setPolicy] = useState<PolicyView>()
-  useEffect(() => { void window.yogurt.firstRun.policy().then(setPolicy) }, [])
+  useEffect(() => { void window.verbatim.firstRun.policy().then(setPolicy) }, [])
   return <>
     <p className="vsetup-text">These are the department's rules on this computer. Values marked Department come from the policy file your IT team set; the rest are Verbatim's defaults.</p>
     {policy && <>
@@ -196,23 +196,23 @@ function TestStep({ view }: { view: SetupView }) {
   const [refused, setRefused] = useState<string>()
   const [finishing, setFinishing] = useState(false)
   const stopTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  useEffect(() => () => { clearTimeout(stopTimer.current); void window.yogurt.firstRun.test.discard() }, [])
+  useEffect(() => () => { clearTimeout(stopTimer.current); void window.verbatim.firstRun.test.discard() }, [])
   const stop = async () => {
     clearTimeout(stopTimer.current)
     setPhase('reading')
-    const r = await window.yogurt.firstRun.test.stop()
+    const r = await window.verbatim.firstRun.test.stop()
     setResult(r); setPhase('done')
   }
   const start = async () => {
     setRefused(undefined); setResult(undefined)
-    const r = await window.yogurt.firstRun.test.start({ confirmedAlone: alone })
+    const r = await window.verbatim.firstRun.test.start({ confirmedAlone: alone })
     if (!r.ok) { setRefused(r.reason); return }
     setPhase('recording')
     stopTimer.current = setTimeout(() => void stop(), 30_000)
   }
   const finish = async () => {
     setFinishing(true)
-    await window.yogurt.firstRun.finish()
+    await window.verbatim.firstRun.finish()
     setFinishing(false)
   }
   const passed = view.record.steps.test?.status === 'passed'
@@ -232,7 +232,7 @@ function TestStep({ view }: { view: SetupView }) {
       {phase === 'recording'
         ? <button data-testid="test-stop" className="vsetup-primary" onClick={() => void stop()}>Stop</button>
         : <button data-testid="test-start" className={passed ? 'vsetup-secondary' : 'vsetup-primary'} disabled={!alone || phase === 'reading'} onClick={() => void start()}>{result ? 'Try again' : 'Start test recording'}</button>}
-      {!passed && phase !== 'recording' && <button data-testid="test-skip" className="vsetup-secondary" onClick={() => void window.yogurt.firstRun.test.skip()}>Skip for now</button>}
+      {!passed && phase !== 'recording' && <button data-testid="test-skip" className="vsetup-secondary" onClick={() => void window.verbatim.firstRun.test.skip()}>Skip for now</button>}
     </Actions>
     {view.next === null || view.next === 'test'
       ? (passed || view.record.steps.test?.status === 'skipped') && <Actions><button data-testid="setup-finish" className="vsetup-primary" disabled={finishing} onClick={() => void finish()}>Finish setup</button></Actions>

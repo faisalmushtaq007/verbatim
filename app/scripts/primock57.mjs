@@ -6,7 +6,7 @@
 // For each consultation the two tracks are mixed down to one 16 kHz mono wav (as one microphone in the room would hear
 // them) and the transcripts' spoken intervals become the reference timeline. Cases go to eval/.primock57 (not kept in
 // git: about 1.6 GB of audio); score them with
-//   YOGURT_DIAR_CASES=eval/.primock57 node scripts/eval-diarization.mjs
+//   VERBATIM_DIAR_CASES=eval/.primock57 node scripts/eval-diarization.mjs
 // The two tracks never bleed into each other, so this is cleaner than a real room: a floor for errors, not a ceiling.
 // The transcripts time whole utterances, pauses and the other person's "mm" included; each interval is trimmed to where
 // its own track is loud (speechFrames), so the reference says who is audible when, not who holds the turn.

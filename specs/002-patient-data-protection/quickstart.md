@@ -12,8 +12,8 @@ pnpm e2e:clinical                        # consent, withdrawal, sign-off, retent
 node scripts/scan-profile.mjs <userData> "<a spoken word>" …   # release check: nothing readable on disk
 ```
 
-Test-mode switches (fake mode only, never in a real install): `YOGURT_FAKE_KEYSTORE=none` (a computer
-without a keystore), `YOGURT_FAKE_DAYS_AHEAD=<n>` (retention clock), `YOGURT_POLICY_FILE=<path>` (a test policy).
+Test-mode switches (fake mode only, never in a real install): `VERBATIM_FAKE_KEYSTORE=none` (a computer
+without a keystore), `VERBATIM_FAKE_DAYS_AHEAD=<n>` (retention clock), `VERBATIM_POLICY_FILE=<path>` (a test policy).
 
 ```sh
 ```

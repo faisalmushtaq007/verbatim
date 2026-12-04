@@ -1,9 +1,9 @@
 # Research: Hospital Lockdown (Model Downloads Only)
 
 **Feature**: `001-offline-lockdown` | **Date**: 2026-12-01 (revised after clarify session and
-constitution v2.0.0: model downloads kept as in upstream Yogurt)
+constitution v2.0.0: model downloads kept as in upstream)
 
-## 1. Inventory of outward-facing code in upstream Yogurt (0.3.98)
+## 1. Inventory of outward-facing code in upstream (0.3.98)
 
 Found by searching `app/src`, `app/native` and build config for fetch/net/listen/openExternal,
 hosts and helper programs.
@@ -15,11 +15,11 @@ hosts and helper programs.
 | 3 | Calendar link (ICS feed) | `main/calendarLink/*`, `CalendarLinkForm.tsx` | HTTPS to Google/Outlook/any ICS host | Removed (capability off) |
 | 4 | System calendar reading | `main/calendar.ts` via helpers | Local, but brings attendee names/emails into records | Removed (not needed; less PII) |
 | 5 | Granola import | `main/granola*.ts`, `mcp/importMeeting.ts` | OAuth + HTTPS to granola.ai | Removed |
-| 6 | MCP server for AI apps | `main/mcp/*`, `native/yogurt-mcp`, `native/yogurt-mcp-relay` | Local socket/pipe, but hands clinical data to other apps that may upload it | Removed, helper binaries not shipped |
+| 6 | MCP server for AI apps | `main/mcp/*`, `native/verbatim-mcp`, `native/verbatim-mcp-relay` | Local socket/pipe, but hands clinical data to other apps that may upload it | Removed, helper binaries not shipped |
 | 7 | iPhone companion | `main/companion/*` (`net.createServer`, `bonjour-service` mDNS) | Listens on LAN, advertises via mDNS | Removed, `bonjour-service` excluded |
-| 8 | Apple SpeechAnalyzer assets | `native/yogurt-audio/main.swift:1284` (`AssetInventory…downloadAndInstall`) | Downloads Apple speech assets | Off in clinical; Mac uses Parakeet/Whisper live path like Win/Linux |
-| 9 | External links | `shell.openExternal` (9 call sites), `shared/project.ts` (yogurt.so, GitHub), calendar help URLs | Opens browser | Single `openLink()` gate (`main/links.ts`): only OS settings pages open in clinical. Suppressed (T025): corner menu News, GitHub, Discord, Feedback (rows removed); About Yogurt (section hidden); calendar provider help pages and event join links (calendar absent); Granola sign-in (absent); links inside notes (clicks do nothing). None is needed for clinical use: permission help opens the system's own settings page, so no in-app help text was added |
-| 10 | Share / "recording credit" links | `main/share.ts` | Adds yogurt.so link to copied text | Credit off in clinical |
+| 8 | Apple SpeechAnalyzer assets | `native/verbatim-audio/main.swift:1284` (`AssetInventory…downloadAndInstall`) | Downloads Apple speech assets | Off in clinical; Mac uses Parakeet/Whisper live path like Win/Linux |
+| 9 | External links | `shell.openExternal` (9 call sites), `shared/project.ts` (verbatim.so, GitHub), calendar help URLs | Opens browser | Single `openLink()` gate (`main/links.ts`): only OS settings pages open in clinical. Suppressed (T025): corner menu News, GitHub, Discord, Feedback (rows removed); About upstream (section hidden); calendar provider help pages and event join links (calendar absent); Granola sign-in (absent); links inside notes (clicks do nothing). None is needed for clinical use: permission help opens the system's own settings page, so no in-app help text was added |
+| 10 | Share / "recording credit" links | `main/share.ts` | Adds verbatim.so link to copied text | Credit off in clinical |
 | 11 | Local ASR servers | `main/asr/server.ts` | `whisper-server`/`parakeet-server` on `127.0.0.1` random port | Keep; assert loopback in tests |
 | 12 | Notes model | `engine/llm.ts` (`node-llama-cpp getLlama`) | In-process, no downloads (models passed as paths) | Keep; guard prevents any fallback download |
 | 13 | Chromium spellchecker | `Editor.tsx` `spellcheck: 'true'` | On Linux, Chromium downloads Hunspell dictionaries from Google CDN | Set dictionary download URL to unreachable local value; guard blocks |
@@ -36,11 +36,11 @@ limited to app resources; the main process and helpers are the real risk.
   keep their imports; `index.ts` changes shrink to the guard, link gate and download wrapper. Stub types
   are `typeof import(<real module>)`, so `pnpm typecheck` flags drift when upstream changes an export.
 
-- **Decision**: A build-time edition flag. `YOGURT_EDITION=clinical` at build sets a
+- **Decision**: A build-time edition flag. `VERBATIM_EDITION=clinical` at build sets a
   compile-time constant (`__CLINICAL__`) through electron-vite `define` in main, preload and
   renderer. Outward-facing modules are reached only through guarded dynamic imports or a
   feature registry, so Rollup drops them from the clinical bundle. A separate
-  `electron-builder.clinical.yml` (extends the base) drops `yogurt-mcp`/`yogurt-mcp-relay`,
+  `electron-builder.clinical.yml` (extends the base) drops `verbatim-mcp`/`verbatim-mcp-relay`,
   sets `publish: null`, changes app id, product name and data folder.
 - **Rationale**: Satisfies FR-002 (code absent from the shipped bundle) while keeping upstream
   files mostly untouched (Constitution VII), so upstream merges stay cheap. Absence is
@@ -77,8 +77,8 @@ limited to app resources; the main process and helpers are the real risk.
   and which catalog models were fetched. No consultation, patient or user data. Recorded
   for the privacy approval.
 - **Alternatives considered**: (a) IT-deployed read-only model pack — previous plan;
-  rejected in clarify (clinician setup must be as simple as Yogurt). (b) First-launch only,
-  no background upgrades — rejected in clarify ("exactly like Yogurt"). (c) Project-run
+  rejected in clarify (clinician setup must be as simple as upstream). (b) First-launch only,
+  no background upgrades — rejected in clarify ("exactly like upstream"). (c) Project-run
   mirror instead of Hugging Face — fewer third parties but needs hosting; revisit if the
   privacy review objects to Hugging Face.
 
@@ -86,7 +86,7 @@ limited to app resources; the main process and helpers are the real risk.
 
 - **Decision**: In the clinical edition, install at the very start of the main process:
   - `session.defaultSession.webRequest.onBeforeRequest` allowing app protocols
-    (`file:`, internal custom schemes such as `yogurt-audio:`, devtools in dev),
+    (`file:`, internal custom schemes such as `verbatim-audio:`, devtools in dev),
     `http://127.0.0.1:*`, and `https:` to download-allowlist hosts **only for requests made
     by `allowlistedFetch`** (tagged by an internal header or session partition that the
     guard strips); everything else is cancelled and counted.
@@ -119,7 +119,7 @@ limited to app resources; the main process and helpers are the real risk.
 - **Decision**: Four layers:
   1. **Bundle scan** (all OS, CI): build clinical edition and fail if `out/` or packaged
      resources contain forbidden markers (`granola.ai`, `latest.yml`, `bonjour`,
-     `electron-updater`, `yogurt-mcp`, `calendar.google.com`, `yogurt.so`, …). Hugging Face
+     `electron-updater`, `verbatim-mcp`, `calendar.google.com`, `verbatim.so`, …). Hugging Face
      hosts are allowed only in the catalog and `downloadHosts.ts`.
   2. **Unit** (all OS): `allowlistedFetch` refuses non-catalog URLs, non-https hops,
      off-list redirect hosts; requests carry no body and only the `Range` header.
@@ -155,9 +155,9 @@ protection): copies outside the app would escape retention and consent withdrawa
 
 - **Decision**: Clinical edition uses its own app id, product name and data folder
   (working name `PsychScribe`; `TODO(PRODUCT_NAME)` in the constitution). It never reads the
-  upstream `Yogurt` folder.
+  upstream `upstream` folder.
 - **Rationale**: Edge case in spec: avoid inheriting calendar links, AI-app access or
-  imported meetings from a personal Yogurt install.
+  imported meetings from a personal upstream install.
 
 ## 7. Apple SpeechAnalyzer on macOS
 

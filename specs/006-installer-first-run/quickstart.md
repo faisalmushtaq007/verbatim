@@ -6,19 +6,19 @@
 cd app
 pnpm typecheck && pnpm lint
 pnpm test:clinical                          # setup state, checks, IT summary, builder config
-YOGURT_EDITION=clinical pnpm -s exec electron-vite build
+VERBATIM_EDITION=clinical pnpm -s exec electron-vite build
 node scripts/check-clinical-bundle.mjs
 pnpm exec playwright test -c playwright.clinical.config.ts e2e/clinical/setup
 ```
 
-## Scenarios to see working (fake mode, `YOGURT_FAKE=1`)
+## Scenarios to see working (fake mode, `VERBATIM_FAKE=1`)
 
 1. **Happy path** (US2/US3): new profile → setup shows keystore ✓, permissions ✓, models ✓ (the fake download shows
    progress), name "Dr Jane Citizen", policy (all defaults), test recording → transcript → Finish → Home. Sign a note
    off: the signer is "Dr Jane Citizen".
 2. **Resume** (US2-8): quit at the name step; relaunch → setup reopens at the name step, with the earlier steps still
    ticked.
-3. **No keystore** (US2-2): `YOGURT_FAKE_KEYSTORE=none` → stops at the keystore step showing `KEYSTORE_UNAVAILABLE`;
+3. **No keystore** (US2-2): `VERBATIM_FAKE_KEYSTORE=none` → stops at the keystore step showing `KEYSTORE_UNAVAILABLE`;
    Finish is disabled; "Copy for IT" gives the summary with no name.
 4. **Mic denied** (US2-6): the fake permissions deny the microphone → the permissions step fails with a fix and a
    "Check again" button.

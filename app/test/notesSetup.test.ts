@@ -86,10 +86,6 @@ describe('download details', () => {
   it.each([undefined, 0, -1, NaN, Infinity])('omits missing or invalid restore ETA (%s)', seconds => {
     expect(notesDownloadText({ ...restore, notesRestoreEtaSec: seconds }).detail).toBe('0.1 of 5.2 GB')
   })
-  it('localizes restore amounts and ETA', () => {
-    setLanguage('fr')
-    expect(notesDownloadText(restore).detail).toBe('0,1 sur 5,2 Go · reste environ 4 min')
-  })
   it('shows the upgrade size and ETA only after the first model is ready', () => {
     expect(notesUpgradeActive(upgrade)).toBe(true)
     expect(notesDownloadText(upgrade)).toEqual({ progress: '5.9 of 14.0 GB', eta: 'about 4 min left', detail: '5.9 of 14.0 GB · about 4 min left' })
@@ -104,10 +100,6 @@ describe('download details', () => {
     expect(notesDownloadText({ ...upgrade, notesUpgradeEtaSec: undefined }).detail).toBe('5.9 of 14.0 GB')
     expect(notesDownloadText({ ...upgrade, notesUpgradeFraction: 1 }).detail).toBe('14.0 of 14.0 GB')
     expect(notesDownloadText({ ...upgrade, notesUpgradeTotalBytes: undefined })).toEqual({ progress: '', eta: '', detail: 'Upgrading AI' })
-  })
-  it('localizes upgrade details', () => {
-    setLanguage('fr')
-    expect(notesDownloadText(upgrade)).toEqual({ progress: '5,9 sur 14,0 Go', eta: 'reste environ 4 min', detail: '5,9 sur 14,0 Go · reste environ 4 min' })
   })
   it('separates model size and measured ETA for the popover, preserving Settings details', () => {
     expect(notesDownloadText(progress)).toEqual({
@@ -136,9 +128,5 @@ describe('download details', () => {
   })
   it.each([undefined, NaN, Infinity])('does not fabricate progress from an invalid fraction (%s)', fraction => {
     expect(notesDownloadText({ ...progress, notesFraction: fraction })).toEqual({ progress: '', eta: '', detail: 'Downloading AI' })
-  })
-  it('localizes the amounts and the whole detail line', () => {
-    setLanguage('fr')
-    expect(notesDownloadText(progress)).toEqual({ progress: '2,1 sur 5,0 Go', eta: 'reste environ 4 min', detail: '2,1 sur 5,0 Go · reste environ 4 min' })
   })
 })

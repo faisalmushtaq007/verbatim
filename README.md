@@ -54,14 +54,14 @@ shorten these). An audit log records actions with counts only, never content. Se
 
 ## Development
 
-This repository holds two editions of one app: **Verbatim**, the clinical edition (`YOGURT_EDITION=clinical`), and
-upstream Yogurt, which it is built from. The clinical edition leaves out every outward-facing feature at build time.
+Verbatim leaves out every outward-facing feature at build time: its bundle has no update checks, calendar links,
+AI-app access, phone pairing or imports (specs/001-offline-lockdown).
 
 ```sh
 cd app
 pnpm install
 pnpm typecheck
-pnpm test:clinical      # clinical unit tests
+pnpm test               # unit tests
 pnpm eval:check         # recorded drafts and letters through the checkers
 pnpm e2e:clinical       # clinical end-to-end tests
 ```
@@ -72,5 +72,5 @@ The app icons are drawn by `app/scripts/clinical-icons.py`.
 
 ## Credits
 
-Verbatim is a fork of [Yogurt](https://github.com/FrigadeHQ/yogurt) by Frigade (MIT licence). Speech and language
+Verbatim is built on open-source software by [Frigade](https://github.com/FrigadeHQ) (MIT licence). Speech and language
 models are credited in the app (Settings → About) and under `app/resources/licenses`.

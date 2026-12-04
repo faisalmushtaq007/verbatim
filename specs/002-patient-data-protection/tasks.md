@@ -28,7 +28,7 @@ e2e specs go in `app/e2e/clinical/protection/`.
 ## Phase 1: Setup (spike and scaffolding)
 
 - [X] T001 Spike `app/scripts/spike-sqlite-mc.mjs`: build or fetch the pinned SQLite3 Multiple Ciphers amalgamation as a loadable extension for this OS; under Electron (`pnpm exec electron scripts/spike-sqlite-mc.mjs`) check that `node:sqlite` `DatabaseSync` with `allowExtension: true` can `loadExtension()` it, that `new DatabaseSync('file:<path>?vfs=multipleciphers&...')` (URI form) opens through its VFS, that `PRAGMA key` encrypts (file header no longer `SQLite format 3`), that FTS5 and WAL work, and that a plaintext DB converts in place; record results and the decision (extension vs `better-sqlite3-multiple-ciphers` fallback) in `specs/002-patient-data-protection/research.md` §3
-- [X] T002 Add `app/native/sqlite-mc/` (pinned amalgamation + licence, `README.md` with source URL and SHA-256) and build it per OS in `app/scripts/native.mjs` only when `YOGURT_EDITION=clinical` (Windows `.dll`, macOS `.dylib`, Linux `.so` into `app/resources/bin/`); if T001 chose the fallback, instead add `better-sqlite3-multiple-ciphers` to `app/package.json` and skip this task's native build
+- [X] T002 Add `app/native/sqlite-mc/` (pinned amalgamation + licence, `README.md` with source URL and SHA-256) and build it per OS in `app/scripts/native.mjs` only when `VERBATIM_EDITION=clinical` (Windows `.dll`, macOS `.dylib`, Linux `.so` into `app/resources/bin/`); if T001 chose the fallback, instead add `better-sqlite3-multiple-ciphers` to `app/package.json` and skip this task's native build
 - [X] T003 [P] Create `app/src/main/protection/index.ts` exporting a `Protection` facade (keys, db open, audioCrypt, audit, consent, retention, purge, policy) wired only when `IS_CLINICAL`; add `app/test/protection/` to `test:clinical` in `app/package.json`
 - [X] T004 [P] Add `app/e2e/clinical/protection/harness.ts` extending `app/e2e/clinical/harness.ts` with helpers: `recordConsent(page, persons)`, `withdrawConsent(page)`, `signOff(page)`, `readAudit(userData)`, `scanProfile(userData, words)` (greps every file in the profile, including `.db`, `-wal`, audio, logs, for given words)
 
@@ -58,7 +58,7 @@ e2e specs go in `app/e2e/clinical/protection/`.
 - [X] T012 [P] [US1] Unit test `app/test/protection/audioCrypt.test.ts`: encrypt a 1 MB file in 64 KiB chunks per data-model.md EncryptedAudioFile; any byte range decrypts to the same bytes as the original; a flipped byte in any chunk or header fails the tag check; plaintext removed after `fsync`
 - [X] T013 [P] [US1] Unit test `app/test/protection/migrate.test.ts`: a plaintext store + plaintext audio converts to encrypted; interrupting after each step (`db`, `audio`) and restarting completes; no plaintext file left in the profile
 - [X] T014 [P] [US1] E2E `app/e2e/clinical/protection/atRest.spec.ts`: record 3 fake consultations (with consent recorded), quit, `scanProfile` for the fake transcript's words and names → 0 hits; audio files are `*.enc` and not playable as audio
-- [X] T015 [P] [US1] E2E `app/e2e/clinical/protection/noKeystore.spec.ts`: with a fake hook forcing `keystoreStatus() = unavailable`, the app shows the "not set up to protect patient data — contact IT" screen, the record control is disabled, and no `yogurt.db` or meeting folder is created
+- [X] T015 [P] [US1] E2E `app/e2e/clinical/protection/noKeystore.spec.ts`: with a fake hook forcing `keystoreStatus() = unavailable`, the app shows the "not set up to protect patient data — contact IT" screen, the record control is disabled, and no `verbatim.db` or meeting folder is created
 
 ### Implementation
 
@@ -66,7 +66,7 @@ e2e specs go in `app/e2e/clinical/protection/`.
 - [X] T017 [US1] Implement `app/src/main/protection/audioCrypt.ts`: `encryptFile(path, dataKey)` → `<path>.enc`, `decryptRange(encPath, start, end, dataKey)`, `plaintextLength(encPath)`
 - [X] T018 [US1] Encrypt audio when a recording stops: in `app/src/main/index.ts` after the existing join/inspect on stop (`onMeetingStopSaved` path), call `audioCrypt.encryptFile` for each audio file in the meeting folder (clinical only); at startup, before any window shows content, encrypt plaintext audio in every meeting folder that has no active capture
 - [X] T019 [US1] Playback: in `app/src/main/audio.ts` `createAudioHandler`, when `<file>.enc` exists serve range requests via `decryptRange` with the plaintext length as `Content-Length`/`Content-Range` (clinical only)
-- [X] T020 [US1] Make `yogurt-audio inspect`/`join` callers in `app/src/main/capture.ts` work before encryption only (they run at stop, before T018's encryption); after encryption, read duration from the store instead of `inspect`
+- [X] T020 [US1] Make `verbatim-audio inspect`/`join` callers in `app/src/main/capture.ts` work before encryption only (they run at stop, before T018's encryption); after encryption, read duration from the store instead of `inspect`
 - [X] T021 [US1] Implement `app/src/main/protection/migrate.ts` (research §6): resumable steps `db → audio → done` stored in `protection_meta`; run in `app/src/main/index.ts` before `openStore` returns to callers; write `protection.migrated` audit entry once US3 exists (guard with optional chaining until then)
 - [X] T022 [US1] Keystore gate: in `app/src/main/index.ts` (clinical), when `keystoreStatus()` is `unavailable` do not open the store or start capture; send the renderer a `protection:unavailable` state; add `app/src/renderer/src/screens/ProtectionUnavailable.tsx` with the plain-language IT message and route to it from `app/src/renderer/src/App.tsx`
 - [X] T023 [US1] Disable backup and Markdown auto-export in clinical: skip `hookBackup`/`hookAutoExport` wiring in `app/src/main/index.ts` and hide their Settings rows in `app/src/renderer/src/screens/Settings.tsx` (`!IS_CLINICAL`); add `backup`, `autoExport` IPC stubs returning "off" so nothing throws
@@ -140,7 +140,7 @@ e2e specs go in `app/e2e/clinical/protection/`.
 - [X] T046 [US4] Sign-off action in the note header (`app/src/renderer/src/screens/Note.tsx`) with confirm text "This note is reviewed and final. Its recording will be deleted."; IPC `note:sign-off`; editor read-only once signed off
 - [X] T047 [US4] Implement `app/src/main/protection/retention.ts` (`runRetention(now)`: audio at sign-off/`audioDays`, purge at `transcriptDays`, `lastSeenAt` guard, audit entries); run before the main window shows content and every hour in `app/src/main/index.ts`
 - [X] T048 [US4] Show retention info: in the note header, a small line "Recording deleted on <date>" / "Kept until <date>" (clinical), from a `retention:dates` IPC
-- [X] T049 [US4] Fake-mode policy override `YOGURT_POLICY_FILE` honoured only when `isFake()` in `app/src/main/protection/policy.ts` (for T044)
+- [X] T049 [US4] Fake-mode policy override `VERBATIM_POLICY_FILE` honoured only when `isFake()` in `app/src/main/protection/policy.ts` (for T044)
 
 **Checkpoint**: SC-006 holds.
 
@@ -196,7 +196,7 @@ US4 tests: T042 retention.test | T043 signOff.test | T044 retention.spec
 - T036: covered by `test/protection/audit.test.ts` (no text accepted, refs opaque) and the content check in
   `e2e/clinical/protection/audit.spec.ts`. T039: model change not yet audited (needs a hook in setup.ts).
 - T043: sign-off logic covered in `retention.test.ts` (kept once, audio deleted) and `signOff.spec.ts` (edits refused).
-- T044: done with a fake-mode clock offset (`YOGURT_FAKE_DAYS_AHEAD`), `e2e/clinical/protection/retention.spec.ts`.
+- T044: done with a fake-mode clock offset (`VERBATIM_FAKE_DAYS_AHEAD`), `e2e/clinical/protection/retention.spec.ts`.
 - T045: sign-off lives in `protection/signoff.ts` (own table), not store.ts. Retention runs at startup (not yet
   awaited before the first window shows content) and hourly.
 - T052: typecheck clean; upstream 3800 pass; encrypted-store 3772 pass; clinical unit 78/78; clinical e2e 10/12 locally

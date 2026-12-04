@@ -7,18 +7,18 @@
 | Command (from `app/`) | Result |
 |-----------------------|--------|
 | `pnpm build` | Upstream edition (unchanged behaviour) |
-| `YOGURT_EDITION=clinical pnpm build` | Clinical bundle in `out/` |
+| `VERBATIM_EDITION=clinical pnpm build` | Clinical bundle in `out/` |
 | `pnpm dist:clinical` *(new script)* | Installers via `electron-builder --config electron-builder.clinical.yml` |
 | `pnpm check:clinical-bundle` *(new script)* | Fails if forbidden markers appear in clinical output |
 
-Clinical packaging: `publish: null`; no `yogurt-mcp`, `yogurt-mcp-relay`; no
+Clinical packaging: `publish: null`; no `verbatim-mcp`, `verbatim-mcp-relay`; no
 `electron-updater` or `bonjour-service` in the packaged `node_modules`; distinct `appId`,
 `productName` and data folder.
 
 ## Forbidden markers in clinical output
 
 `granola.ai`, `latest.yml`, `latest-mac.yml`, `electron-updater`,
-`bonjour`, `yogurt-mcp`, `calendar.google.com`, `outlook.office.com`, `yogurt.so`,
+`bonjour`, `verbatim-mcp`, `calendar.google.com`, `outlook.office.com`, `verbatim.so`,
 `github.com/FrigadeHQ`, `AssetInventory` (in shipped helper binaries).
 
 `huggingface.co` / `hf.co` may appear only in the bundled catalog and

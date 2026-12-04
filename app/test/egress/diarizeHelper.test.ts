@@ -1,4 +1,4 @@
-// Feature 007 T059 (FR-002, Constitution I): yogurt-diarize never touches the network. The helper and the libraries
+// Feature 007 T059 (FR-002, Constitution I): verbatim-diarize never touches the network. The helper and the libraries
 // shipped beside it import no socket functions at all, and while it groups a real recording with the real voice models
 // it holds no socket. Needs the built helper (pnpm native) and the catalog's models (node scripts/diarize-smoke.mjs);
 // skipped without them. Linux (nm and /proc); the app's own egress guard covers every platform (guard.test.ts).
@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { runDiarize, runEmbed } from '../../src/main/diarize/helper'
 
 const app = join(__dirname, '../..')
-const bin = join(app, 'resources', 'bin', 'yogurt-diarize')
+const bin = join(app, 'resources', 'bin', 'verbatim-diarize')
 const catalog = JSON.parse(readFileSync(join(app, '..', 'catalog', 'catalog.json'), 'utf8'))
 const models = join(app, 'native', '.diarize-build', 'models')
 const seg = join(models, `${catalog.diarization.segmentation.id}.onnx`)
@@ -19,7 +19,7 @@ const linux = process.platform === 'linux'
 
 const NETWORK = /^(socket|socketpair|connect|bind|listen|accept4?|getaddrinfo|gethostbyname2?|sendto|sendmsg|recvfrom|recvmsg)(@.*)?$/
 
-describe.skipIf(!linux || !existsSync(bin))('yogurt-diarize makes no connections (FR-002)', () => {
+describe.skipIf(!linux || !existsSync(bin))('verbatim-diarize makes no connections (FR-002)', () => {
   it.skipIf(!hasNm)('the helper and its libraries import no socket functions', () => {
     const files = [bin, ...readdirSync(join(app, 'resources', 'bin')).filter((f) => /sherpa|onnxruntime/.test(f)).map((f) => join(app, 'resources', 'bin', f))]
     for (const f of files) {

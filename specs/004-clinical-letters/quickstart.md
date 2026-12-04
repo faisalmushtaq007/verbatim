@@ -9,7 +9,7 @@ pnpm eval:notes         # local: also writes prose letters with the real notes m
 pnpm e2e:clinical       # letter from a signed-off note, chips, prose, sign-off, copy warning
 ```
 
-Locally the cargo step of `pnpm e2e:clinical` may fail; build with `YOGURT_EDITION=clinical pnpm exec electron-vite build`,
+Locally the cargo step of `pnpm e2e:clinical` may fail; build with `VERBATIM_EDITION=clinical pnpm exec electron-vite build`,
 then `node scripts/check-clinical-bundle.mjs` and `pnpm exec playwright test -c playwright.clinical.config.ts`.
 Letters only: `pnpm exec playwright test -c playwright.clinical.config.ts e2e/clinical/letters`.
 

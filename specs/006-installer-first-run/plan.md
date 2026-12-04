@@ -52,7 +52,7 @@ proves the computer is ready before the first consultation.
   - The IT summary contains no patient data.
   - Builder config: targets, per-machine install, no `publish`, pilot label.
 - Playwright clinical e2e: full first run in fake mode, resume after relaunch, failure paths
-  (`YOGURT_FAKE_KEYSTORE=none`, mic denied, model missing offline, invalid policy), Settings "Check setup again".
+  (`VERBATIM_FAKE_KEYSTORE=none`, mic denied, model missing offline, invalid policy), Settings "Check setup again".
 - CI installer jobs: silent install, launch smoke test, silent uninstall, and a check of the pilot label or signature.
 
 **Target Platform**: Windows 10/11 x64, macOS 14+ arm64 (x64 where upstream builds it), Ubuntu 22.04/24.04 x64.

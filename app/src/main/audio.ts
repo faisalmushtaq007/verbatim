@@ -6,8 +6,8 @@ import { IS_CLINICAL } from '../shared/edition'
 import { decryptStream, ENC_SUFFIX, plaintextLength } from './protection/audioCrypt'
 import { dataKey } from './protection/state'
 
-/** yogurt-audio://<meetingId>/<track>: a meeting's recording, for the transcript's player */
-export const AUDIO_SCHEME = 'yogurt-audio'
+/** verbatim-audio://<meetingId>/<track>: a meeting's recording, for the transcript's player */
+export const AUDIO_SCHEME = 'verbatim-audio'
 const TRACKS = ['me', 'them'] as const
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 

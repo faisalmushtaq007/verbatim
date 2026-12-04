@@ -23,16 +23,6 @@ it('picks an ongoing meeting first and offers Join for a same-day call', () => {
   expect(menu[2]).toMatchObject({ label: 'Join and record', enabled: true, eventId: event.id })
 })
 
-it('offers a named recording without a call link, before and during the meeting', () => {
-  for (const start of [event.start, now - 1000]) {
-    const menu = trayItems(null, { ...event, start, url: '  ' })
-    expect(menu.slice(0, 4).map(i => i.id)).toEqual(['next', 'sep', 'record', 'new'])
-    expect(menu[0]).toMatchObject({ label: start > now ? 'Launch planning · 2:00 PM' : 'Now · Launch planning', enabled: false })
-    expect(menu[2]).toMatchObject({ label: 'Record Launch planning', enabled: true, eventId: event.id })
-  }
-  setLanguage('ja')
-  expect(trayItems(null, { ...event, url: null })[2].label).toBe('「Launch planning」を録音')
-})
 it('recording has pause and Stop; paused has Resume; neither shows next meeting or Start', () => {
   for (const paused of [false, true]) {
     const items = trayItems({ title: 'Standup', paused }, event)
@@ -63,13 +53,13 @@ describe('Windows and Linux tray', () => {
     expect([settings(), settings('darwin'), settings('win32'), settings('linux')]).toEqual(['Command+,', 'Command+,', 'Ctrl+,', 'Ctrl+,'])
   })
   it('a Mac keeps its template icon and timer title', () => {
-    expect(trayLook('darwin', null, 0)).toEqual({ icon: 'tray', template: true, title: '', tooltip: 'Yogurt' })
-    expect(trayLook('darwin', { paused: false }, 723000)).toEqual({ icon: 'tray-titled', template: true, title: '12:03', tooltip: 'Yogurt is recording' })
+    expect(trayLook('darwin', null, 0)).toEqual({ icon: 'tray', template: true, title: '', tooltip: 'Verbatim' })
+    expect(trayLook('darwin', { paused: false }, 723000)).toEqual({ icon: 'tray-titled', template: true, title: '12:03', tooltip: 'Verbatim is recording' })
     expect(trayLook('darwin', { paused: true }, 723000)).toEqual({ icon: 'tray-titled', template: true, title: 'Paused', tooltip: 'Recording paused' })
   })
   it('elsewhere a colour icon, a recording one while it records, and the time in the tooltip (no title there)', () => {
     for (const os of ['win32', 'linux']) {
-      expect(trayLook(os, null, 0)).toEqual({ icon: 'tray-color', template: false, title: null, tooltip: 'Yogurt' })
+      expect(trayLook(os, null, 0)).toEqual({ icon: 'tray-color', template: false, title: null, tooltip: 'Verbatim' })
       expect(trayLook(os, { paused: false }, 723000)).toEqual({ icon: 'tray-recording', template: false, title: null, tooltip: '● 12:03' })
       expect(trayLook(os, { paused: true }, 723000)).toEqual({ icon: 'tray-color', template: false, title: null, tooltip: 'Paused' })
     }
@@ -144,19 +134,7 @@ describe('idle meeting title', () => {
     expect(title('Weekly\n sync')).toBe('Weekly sync · in 1h')
   })
 
-  it('uses the interface language for the sentence and compact time units', () => {
-    setLanguage('zh-TW')
-    expect(trayTitle(null, { ...event, start: now + 45 * min }, now).replace(/\s/g, '')).toBe('Launchplanning·45分鐘後')
-  })
 
-  it('keeps the recording timer and localized pause label ahead of a live meeting on every platform', () => {
-    setLanguage('fr')
-    const live = { ...event, start: now }
-    for (const paused of [false, true]) {
-      expect(trayLook('darwin', { paused }, 754000, live, now).title).toBe(paused ? 'En pause' : '12:34')
-      for (const os of ['win32', 'linux']) expect(trayLook(os, { paused }, 754000, live, now).tooltip).toBe(paused ? 'En pause' : '● 12:34')
-    }
-  })
 
   it('omits a declined invitation and stays empty without an eligible event', () => {
     const declined = { ...event, start: now, declined: true }

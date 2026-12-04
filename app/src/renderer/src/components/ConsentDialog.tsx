@@ -12,7 +12,7 @@ const ROLES: Array<[ConsentPersonInput['role'], string]> = [['patient', 'Patient
 
 export function ConsentHost() {
   const [need, setNeed] = useState<Need>()
-  useEffect(() => window.yogurt.consent.onNeeded(setNeed), [])
+  useEffect(() => window.verbatim.consent.onNeeded(setNeed), [])
   return need ? <ConsentDialog need={need} onDone={() => setNeed(undefined)} /> : null
 }
 
@@ -21,14 +21,14 @@ function ConsentDialog({ need, onDone }: { need: Need; onDone(): void }) {
   const [persons, setPersons] = useState<ConsentPersonInput[]>([{ role: 'patient', consented: true, method: 'verbal' }])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  useEffect(() => { void window.yogurt.consent.wording().then((w) => setWording(w.text), () => {}) }, [])
+  useEffect(() => { void window.verbatim.consent.wording().then((w) => setWording(w.text), () => {}) }, [])
   const set = (i: number, patch: Partial<ConsentPersonInput>) => setPersons((ps) => ps.map((p, j) => (j === i ? { ...p, ...patch } : p)))
   const save = async () => {
     setBusy(true); setError('')
     try {
-      const r = await window.yogurt.consent.record({ persons, ...(need.meetingId ? { meetingId: need.meetingId } : { start: need.start ?? {} }) })
+      const r = await window.verbatim.consent.record({ persons, ...(need.meetingId ? { meetingId: need.meetingId } : { start: need.start ?? {} }) })
       if (!r.ok) { setError(r.error); return }
-      if (need.meetingId) await window.yogurt.meetings.resume(need.meetingId)
+      if (need.meetingId) await window.verbatim.meetings.resume(need.meetingId)
       onDone()
     } catch { setError('Consent could not be saved. Nothing has been recorded.') } finally { setBusy(false) }
   }
@@ -66,7 +66,7 @@ export function WithdrawConsent({ id }: { id: string }) {
   const [failed, setFailed] = useState(false)
   const withdraw = async () => {
     setBusy(true); setFailed(false)
-    try { await window.yogurt.consent.withdraw(id); setAsking(false) } catch { setFailed(true) } finally { setBusy(false) }
+    try { await window.verbatim.consent.withdraw(id); setAsking(false) } catch { setFailed(true) } finally { setBusy(false) }
   }
   return <>
     <button type="button" data-testid="consent-withdraw" className="workspace-button" onClick={() => setAsking(true)}>Consent withdrawn</button>
@@ -87,7 +87,7 @@ export function useSignedOff(id: string, clinical: boolean) {
   useEffect(() => {
     if (!clinical) return
     let on = true
-    void window.yogurt.signOff.get(id).then((s) => { if (on) setSigned(s) }, () => {})
+    void window.verbatim.signOff.get(id).then((s) => { if (on) setSigned(s) }, () => {})
     return () => { on = false }
   }, [id, clinical])
   return [signed, setSigned] as const
@@ -100,7 +100,7 @@ export function SignOffAction({ id, signed, onSigned }: { id: string; signed: { 
   if (signed) return <span data-testid="signed-off" className="settings-description">Signed off {new Date(signed.at).toLocaleDateString()}</span>
   const sign = async () => {
     setBusy(true)
-    try { const s = await window.yogurt.signOff.sign(id); if (s) { onSigned(s); setAsking(false) } } finally { setBusy(false) }
+    try { const s = await window.verbatim.signOff.sign(id); if (s) { onSigned(s); setAsking(false) } } finally { setBusy(false) }
   }
   return <>
     <button type="button" data-testid="sign-off" className="workspace-button" onClick={() => setAsking(true)}>Sign off</button>
@@ -117,7 +117,7 @@ export function SignOffAction({ id, signed, onSigned }: { id: string; signed: { 
 /** "Recording deleted on …, kept until …" under the note's actions (T048) */
 export function RetentionDates({ id, refresh }: { id: string; refresh: unknown }) {
   const [d, setD] = useState<{ audioUntil: number | null; keptUntil: number } | null>(null)
-  useEffect(() => { let on = true; void window.yogurt.signOff.retention(id).then((r) => { if (on) setD(r) }, () => {}); return () => { on = false } }, [id, refresh])
+  useEffect(() => { let on = true; void window.verbatim.signOff.retention(id).then((r) => { if (on) setD(r) }, () => {}); return () => { on = false } }, [id, refresh])
   if (!d) return null
   const day = (t: number) => new Date(t).toLocaleDateString()
   return <span data-testid="retention-dates" className="settings-description">

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fake, launch, recordConsent, windowOf, zoom } from '../harness'
 
 const main = join(import.meta.dirname, '../../../out/main/index.js')
-export type Api = { yogurt: {
+export type Api = { verbatim: {
   notes: { get(id: string): Promise<{ enhanced: string | null } | undefined> }
   letters: {
     list(id: string): Promise<Array<{ id: string; body: string; form: string; signedAt: number | null; revision: number }>>
@@ -26,9 +26,9 @@ export async function consultation(): Promise<{ app: ElectronApplication; page: 
   await expect(first.page.getByTestId('transcript-line').first()).toBeVisible({ timeout: 30_000 })
   await first.page.getByTestId('note-stop').dispatchEvent('click')
   const id = readdirSync(join(first.userData, 'meetings'))[0]
-  await expect.poll(async () => (await first.page.evaluate((id) => (window as unknown as Api).yogurt.notes.get(id), id))?.enhanced ?? '', { timeout: 60_000 }).toContain('## Presenting complaint')
+  await expect.poll(async () => (await first.page.evaluate((id) => (window as unknown as Api).verbatim.notes.get(id), id))?.enhanced ?? '', { timeout: 60_000 }).toContain('## Presenting complaint')
   await first.app.close()
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: first.userData } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, VERBATIM_FAKE: '1', VERBATIM_USER_DATA: first.userData } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
   await fake(app, 'go', `/note/${id}`)
@@ -42,5 +42,5 @@ export async function signOffNote(page: Page) {
   await expect(page.getByTestId('signed-off')).toBeVisible()
 }
 
-export const letters = (page: Page, id: string) => page.evaluate((id) => (window as unknown as Api).yogurt.letters.list(id), id)
+export const letters = (page: Page, id: string) => page.evaluate((id) => (window as unknown as Api).verbatim.letters.list(id), id)
 export const clipboardText = (app: ElectronApplication) => app.evaluate(({ clipboard }) => clipboard.readText())

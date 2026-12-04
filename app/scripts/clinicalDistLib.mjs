@@ -48,5 +48,5 @@ export const isArtefact = (name) => /\.(msi|exe|pkg|dmg|deb|AppImage)$/.test(nam
 /** the helpers an installer cannot work without: the recorder, the system helper and both speech servers */
 export function missingHelpers(binDir, platform, exists) {
   const exe = platform === 'win32' ? '.exe' : ''
-  return ['yogurt-audio', 'yogurt-system', 'whisper-server', 'parakeet-server'].map((n) => n + exe).filter((n) => !exists(`${binDir}/${n}`))
+  return ['verbatim-audio', 'verbatim-system', 'whisper-server', 'parakeet-server'].map((n) => n + exe).filter((n) => !exists(`${binDir}/${n}`))
 }

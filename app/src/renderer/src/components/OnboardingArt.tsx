@@ -143,7 +143,7 @@ export function SpeakerNamesArt() {
   )
 }
 
-/** Where to click in System Settings: its pane with Yogurt in the list, the switch turning on, and + for when it isn't listed */
+/** Where to click in System Settings: its pane with Verbatim in the list, the switch turning on, and + for when it isn't listed */
 export function SettingsWindowArt({ pane, section }: { pane: string; section?: string }) {
   return (
     <div data-testid="settings-window-art" className="ob-settings">
@@ -156,8 +156,8 @@ export function SettingsWindowArt({ pane, section }: { pane: string; section?: s
         {section && <p className="ob-settings-section">{section}</p>}
         <div className="ob-settings-list">
           <div className="ob-settings-row ob-settings-other"><span className="ob-app-icon" /><span className="ob-app-name" /><span className="ob-switch" /></div>
-          <div className="ob-settings-row ob-settings-yogurt">
-            <span className="ob-app-icon ob-app-yogurt"><Logo size={12} className="text-[#fff]" /></span>
+          <div className="ob-settings-row ob-settings-verbatim">
+            <span className="ob-app-icon ob-app-verbatim"><Logo size={12} className="text-[#fff]" /></span>
             <span className="ob-settings-app">{BRAND}</span>
             <span className="ob-switch ob-switch-on" />
           </div>

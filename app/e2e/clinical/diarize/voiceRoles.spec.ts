@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fake, launch } from '../harness'
 
-type Api = { yogurt: { notes: { writeAgain(id: string): Promise<void>; get(id: string): Promise<{ enhanced: string | null } | undefined> }; draft: { sources(id: string): Promise<Array<{ role: string | null }>> } } }
+type Api = { verbatim: { notes: { writeAgain(id: string): Promise<void>; get(id: string): Promise<{ enhanced: string | null } | undefined> }; draft: { sources(id: string): Promise<Array<{ role: string | null }>> } } }
 
 test('two choices label every line; unsure lines stay suggested; a line changed on its own keeps its label; the draft follows', async () => {
   test.setTimeout(240_000)
@@ -27,7 +27,7 @@ test('two choices label every line; unsure lines stay suggested; a line changed 
     await page.getByRole('tab', { name: 'Transcript', exact: true }).dispatchEvent('click')
     await expect(page.locator('[data-testid="voice-role"][data-voice="2"]').first()).toBeVisible({ timeout: 90_000 })
     // the first draft is written once grouping is done; wait for it so writing again later is not racing it
-    const enhanced = () => page.evaluate((id) => (window as unknown as Api).yogurt.notes.get(id), id).then((n) => n?.enhanced ?? '')
+    const enhanced = () => page.evaluate((id) => (window as unknown as Api).verbatim.notes.get(id), id).then((n) => n?.enhanced ?? '')
     await expect.poll(enhanced, { timeout: 90_000 }).not.toBe('')
 
     // SC-005: two choices, one per voice
@@ -53,8 +53,8 @@ test('two choices label every line; unsure lines stay suggested; a line changed 
     await expect(page.locator('[data-testid="role-badge"][data-role="patient"]')).toHaveCount(0)
 
     // the draft written again follows the labels: no line is the patient's any more
-    await page.evaluate((id) => (window as unknown as Api).yogurt.notes.writeAgain(id), id)
-    await expect.poll(async () => (await page.evaluate((id) => (window as unknown as Api).yogurt.draft.sources(id), id)).map((s) => s.role), { timeout: 90_000 })
+    await page.evaluate((id) => (window as unknown as Api).verbatim.notes.writeAgain(id), id)
+    await expect.poll(async () => (await page.evaluate((id) => (window as unknown as Api).verbatim.draft.sources(id), id)).map((s) => s.role), { timeout: 90_000 })
       .not.toContain('patient')
     const log = readFileSync(join(userData, 'audit', 'audit.log'), 'utf8')
     expect(log).toContain('"speaker.relabelled"')

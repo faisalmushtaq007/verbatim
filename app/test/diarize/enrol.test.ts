@@ -9,7 +9,7 @@ import type { Embedding } from '../../src/main/diarize/helper'
 import { averageVectors, createEnrolment, deleteVoiceprint, judgePassage, loadVoiceprint, MIN_SNR_DB, MIN_SPEECH_MS, PASSAGES, saveVoiceprint, type EnrolDeps } from '../../src/main/diarize/enrol'
 
 const key = randomBytes(32)
-const dir = () => mkdtempSync(join(tmpdir(), 'yogurt-enrol-'))
+const dir = () => mkdtempSync(join(tmpdir(), 'verbatim-enrol-'))
 const good = (vector: number[]): Embedding => ({ dims: vector.length, vector, speechMs: 9000, snr: 25 })
 
 function setup(o: Partial<EnrolDeps> & { embeddings?: Embedding[] } = {}) {

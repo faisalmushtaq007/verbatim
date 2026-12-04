@@ -10,12 +10,12 @@ test('no keystore: nothing is created and the app ends', () => {
   const userData = mkdtempSync(join(tmpdir(), 'verbatim-nokeystore-'))
   const electron = createRequire(import.meta.url)('electron') as unknown as string
   const r = spawnSync(electron, [join(import.meta.dirname, '../../../out/main/index.js')], {
-    env: { ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_KEYSTORE: 'none', YOGURT_USER_DATA: userData, YOGURT_BACKGROUND: '1' },
+    env: { ...process.env, VERBATIM_FAKE: '1', VERBATIM_FAKE_KEYSTORE: 'none', VERBATIM_USER_DATA: userData, VERBATIM_BACKGROUND: '1' },
     timeout: 60_000, encoding: 'utf8',
   })
   expect(r.status).toBe(1)
   expect(existsSync(join(userData, 'verbatim.db'))).toBe(false)
-  expect(existsSync(join(userData, 'yogurt.db'))).toBe(false)
+  expect(existsSync(join(userData, 'verbatim.db'))).toBe(false)
   expect(existsSync(join(userData, 'protection.key'))).toBe(false)
   expect(existsSync(join(userData, 'meetings'))).toBe(false)
   expect(readFileSync(join(userData, 'logs', 'main.log'), 'utf8')).toContain('no secure keystore: nothing is stored')

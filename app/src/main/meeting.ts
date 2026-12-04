@@ -73,7 +73,7 @@ export const withStopState = <T extends Meeting>(m: T): T => {
 
 /**
  * The clinical edition's consent gate (specs/002-patient-data-protection FR-005): every start passes it, whichever
- * button, card or shortcut asked; it throws when consent is missing. Unset in upstream Yogurt.
+ * button, card or shortcut asked; it throws when consent is missing. Unset in upstream.
  */
 let startGuard: ((kind: 'new' | 'prepared' | 'resume', id?: string) => void) | undefined
 export function setStartGuard(g: typeof startGuard) { startGuard = g }

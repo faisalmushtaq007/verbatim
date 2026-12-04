@@ -1,6 +1,6 @@
 ONNX Runtime
 
-Verbatim's voice grouping helper (yogurt-diarize) loads ONNX Runtime 1.28.2
+Verbatim's voice grouping helper (verbatim-diarize) loads ONNX Runtime 1.28.2
 (https://github.com/microsoft/onnxruntime), as shipped in sherpa-onnx v2.0.3's prebuilt libraries.
 
 MIT License

@@ -9,7 +9,6 @@ describe('Ask knows what it is', () => {
     expect(aboutAsk.length).toBeLessThanOrEqual(400)
     // about 4 characters a token
     expect(Math.ceil(aboutAsk.length / 4)).toBeLessThanOrEqual(100)
-    expect(aboutAskFor('upstream')).toMatch(/Yogurt/)
     expect(aboutAsk).toMatch(/on this computer/)
     expect(aboutAsk).toMatch(/can't join calls, browse the web or change settings/)
   })
@@ -27,10 +26,10 @@ describe('Ask knows what it is', () => {
   })
 })
 
-it('the clinical edition calls itself Verbatim, never Yogurt', () => {
+it('Ask calls itself part of Verbatim, a consultation scribe', () => {
   const clinical = aboutAskFor('clinical')
   expect(clinical).toMatch(/you are Ask, in Verbatim, a private consultation scribe/)
-  expect(clinical).not.toMatch(/Yogurt|meeting notes app/)
+  expect(clinical).not.toMatch(/meeting notes app/)
   expect(clinical.length).toBeLessThanOrEqual(400)
   expect(aboutAskFor(EDITION)).toBe(aboutAsk)
 })

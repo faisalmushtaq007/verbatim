@@ -46,18 +46,6 @@ it('limits a single-line field and does not submit while an input method is comp
   expect(preventDefault).toHaveBeenCalledOnce()
 })
 
-it('shows the edit warning only when needed and translates every new label', () => {
-  for (const locale of LOCALES) {
-    setLanguage(locale.id)
-    for (const key of ['Note for the summary', 'Add a note, like shorter or in Spanish', 'Regenerate']) {
-      if (locale.id !== 'en') expect(t(key), locale.id).not.toBe(key)
-    }
-    const render = (edited: boolean) => renderToStaticMarkup(createElement(RegenerateForm, { hasSummary: true, active: true, edited, disabled: false, onClose() {}, onSubmit() {} }))
-    expect(render(true)).toContain('data-testid="note-confirm"')
-    expect(render(false)).not.toContain('data-testid="note-confirm"')
-    expect(render(true)).not.toContain('type="checkbox"')
-  }
-})
 
 it('clears a note on reopening while preserving its text during the exit', () => {
   RegenerateForm({ hasSummary: true, active: false, edited: false, disabled: false, onClose() {}, onSubmit() {} })

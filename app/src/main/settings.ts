@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { isLocale } from '../shared/i18n'
+import { isInterfaceLocale, isLocale } from '../shared/i18n'
 import { spokenOf, type Spoken } from '../shared/spoken'
 import type { TranscriptionTiming, SummaryTiming } from '../shared/types'
 
@@ -20,7 +20,7 @@ export type Settings = { /** clinical edition (feature 006): first-run setup pro
   introSeen?: boolean
   /** The optional bigger notes model stays off until explicitly downloaded again. */
   notesUpgradeSkipped?: boolean
-  /** no screen sets this: "whisper" turns Parakeet off and transcribes as before it existed (also YOGURT_ASR=whisper) */
+  /** no screen sets this: "whisper" turns Parakeet off and transcribes as before it existed (also VERBATIM_ASR=whisper) */
   asr?: string
   /** a meeting was in a language Parakeet doesn't cover: the bigger whisper for this computer is kept (and fetched where it is missing) */
   asrWhisperWanted?: boolean
@@ -68,7 +68,7 @@ export type Settings = { /** clinical edition (feature 006): first-run setup pro
   recordingsOffAt?: number
   /** the mic to record with (its Core Audio UID); Auto, the Mac's own input, when left out or not plugged in */
   mic?: string
-  /** Calendars excluded from Yogurt's agenda and meeting detection. Others stay visible. */
+  /** Calendars excluded from Verbatim's agenda and meeting detection. Others stay visible. */
   hiddenCalendarIds?: string[]
   /** Hide events without a call link; off unless enabled. */
   hideEventsWithoutCallLink?: boolean
@@ -133,5 +133,5 @@ export function updateSettings(path: string, patch: Partial<Settings>): Settings
   return next
 }
 
-/** The language picked in Settings; the computer's when none (or one Yogurt no longer has) */
-export const localeOf = (s: Settings, system: string): string => (isLocale(s.language) ? s.language : system)
+/** The language picked in Settings; the computer's when none (or one Verbatim no longer has) */
+export const localeOf = (s: Settings, system: string): string => (isInterfaceLocale(s.language) ? s.language : system)

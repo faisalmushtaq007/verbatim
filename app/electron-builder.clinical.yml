@@ -1,5 +1,5 @@
 # Clinical edition installers (specs/001-offline-lockdown, contracts/edition-build.md).
-# Build the bundle first with YOGURT_EDITION=clinical (pnpm build:clinical), then: pnpm dist:clinical.
+# Build the bundle first with VERBATIM_EDITION=clinical (pnpm build:clinical), then: pnpm dist:clinical.
 # Everything not set here comes from electron-builder.yml; lists set here replace the base ones.
 extends: ./electron-builder.yml
 # Verbatim: the clinical edition's name (constitution PRODUCT_NAME); its art is in build-clinical (scripts/clinical-icons.py)
@@ -22,11 +22,11 @@ files:
   - "!**/node_modules/bonjour-service/**"
   - "!**/node_modules/ical.js/**"
 extraResources:
-  # the helpers, without the AI apps relay (yogurt-mcp, yogurt-mcp-relay). `extends` adds these to the base list rather
+  # the helpers, without the AI apps relay (verbatim-mcp, verbatim-mcp-relay). `extends` adds these to the base list rather
   # than replacing it, so the base copy of resources/bin comes along too: scripts/after-pack.cjs removes the relay
   - from: resources/bin
     to: bin
-    filter: ["**/*", "!yogurt-mcp*"]
+    filter: ["**/*", "!verbatim-mcp*"]
   - from: resources/vad
     to: vad
   - { from: resources, to: ., filter: ["tray.png", "tray@2x.png", "tray-titled.png", "tray-titled@2x.png"] }

@@ -1,7 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { LOCALES, type Entry } from '../src/shared/i18n'
+import { type Entry } from '../src/shared/i18n'
+
+// the interface is in English only: the one table in shared/locales
+const LOCALES = [{ id: 'en', english: 'English' }]
 // @ts-expect-error plain JS script
 import { i18nKeys } from '../scripts/i18n-keys.mjs'
 
@@ -24,13 +27,13 @@ it('translates summary cancellation and its restart state in every locale', () =
 it('translates the app location choice and removes the old Mac toggle labels', () => {
   for (const { id } of LOCALES) {
     const table = load(id)
-    for (const key of ['Show Yogurt in', 'Menu bar and Dock', 'Menu bar only', 'Dock only']) {
+    for (const key of ['Show Verbatim in', 'Menu bar and Dock', 'Menu bar only', 'Dock only']) {
       expect(keys).toContain(key)
       expect(table[key]).toBeTypeOf('string')
       expect(table[key]).not.toBe('')
       if (id !== 'en') expect(table[key]).not.toBe(key)
     }
-    for (const key of ['Show Yogurt in the menu bar', 'Show Yogurt in the Dock']) {
+    for (const key of ['Show Verbatim in the menu bar', 'Show Verbatim in the Dock']) {
       expect(keys).not.toContain(key)
       expect(table).not.toHaveProperty(key)
     }
@@ -184,33 +187,10 @@ describe('English', () => {
   })
 })
 
-describe.each(LOCALES.filter((l) => l.id !== 'en'))('$english', ({ id }) => {
-  it('has a table', () => expect(existsSync(join(dir, `${id}.json`))).toBe(true))
-  it('translates Ask rather than using the English label', () => {
-    expect(load(id).Ask).not.toBe('Ask')
-  })
-  const table = existsSync(join(dir, `${id}.json`)) ? load(id) : {}
-  it('translates everything the app shows', () => {
-    expect(keys.filter((k) => !(k in table))).toEqual([])
-  })
-  it('keeps nothing the app no longer shows', () => {
-    expect(Object.keys(table).filter((k) => !keys.includes(k))).toEqual([])
-  })
-  it('keeps every blank, and leaves none empty', () => {
-    const wrong = Object.entries(table).filter(([k, v]) => {
-      if (typeof v !== 'string' && !v.other) return true
-      if (forms(v).some((f) => !f.trim())) return true
-      const other = typeof v === 'string' ? v : v.other!
-      // a singular form may say "one" instead of {count}
-      return blanks(other).join() !== blanks(k).join() || forms(v).some((f) => blanks(f).some((b) => !blanks(k).includes(b)))
-    }).map(([k]) => k)
-    expect(wrong).toEqual([])
-  })
-})
 
 it('translates recording deletion and retention in every locale', () => {
-  for (const { id } of LOCALES) for (const old of ['Delete recording', 'Delete recording?', "Yogurt couldn't delete the recording.", 'Keep recordings after meetings', 'Turn off to delete audio after the transcript and summary are saved.', 'Only applies to meetings that finish from now on.']) expect(load(id)[old]).toBeUndefined()
-  for (const { id } of LOCALES) for (const key of ["Recording deleted", "Settings", "Delete audio", "Delete audio?", "The audio is deleted for good. Your transcript and notes stay.", "Keep the audio until the transcript is saved.", "Yogurt couldn't delete the audio.", "Keep audio recordings after meetings", "When off, new meetings' audio is deleted once the summary is saved."]) {
+  for (const { id } of LOCALES) for (const old of ['Delete recording', 'Delete recording?', "Verbatim couldn't delete the recording.", 'Keep recordings after meetings', 'Turn off to delete audio after the transcript and summary are saved.', 'Only applies to meetings that finish from now on.']) expect(load(id)[old]).toBeUndefined()
+  for (const { id } of LOCALES) for (const key of ["Recording deleted", "Settings", "Delete audio", "Delete audio?", "The audio is deleted for good. Your transcript and notes stay.", "Keep the audio until the transcript is saved.", "Verbatim couldn't delete the audio.", "Keep audio recordings after meetings", "When off, new meetings' audio is deleted once the summary is saved."]) {
     expect(keys).toContain(key)
     expect(load(id)[key]).toBeTypeOf('string')
     if (id !== 'en' && !(id === 'fil' && key === 'Settings')) expect(load(id)[key]).not.toBe(key)

@@ -15,15 +15,15 @@ export function SetupCheck() {
   const [name, setName] = useState('')
   const [nameError, setNameError] = useState(false)
   useEffect(() => {
-    void window.yogurt.firstRun.state().then(setView)
-    return window.yogurt.firstRun.onState(setView)
+    void window.verbatim.firstRun.state().then(setView)
+    return window.verbatim.firstRun.onState(setView)
   }, [])
   const recheck = async () => {
     setBusy(true)
-    try { setView(await window.yogurt.firstRun.recheckAll()) } finally { setBusy(false) }
+    try { setView(await window.verbatim.firstRun.recheckAll()) } finally { setBusy(false) }
   }
   const saveName = async () => {
-    const r = await window.yogurt.firstRun.setName(name)
+    const r = await window.verbatim.firstRun.setName(name)
     if (!r.ok) { setNameError(true); return }
     setEditing(false); setNameError(false)
   }

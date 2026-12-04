@@ -1,4 +1,4 @@
-# Build and run Yogurt locally
+# Build and run Verbatim locally
 
 ## You need
 
@@ -14,26 +14,26 @@
 
 On Linux, clone into a folder whose path has no spaces: Electron's sandbox can't start from one.
 
-The voice grouping helper (`yogurt-diarize`, clinical edition, feature 007) needs only CMake and a C++17 compiler:
+The voice grouping helper (`verbatim-diarize`, clinical edition, feature 007) needs only CMake and a C++17 compiler:
 `pnpm -C app native` downloads sherpa-onnx's prebuilt C library and ONNX Runtime from sherpa-onnx's pinned GitHub
-release (checked against pinned SHA-256s) and builds the helper against them. `YOGURT_NO_DIARIZE=1` skips it; fake
-mode (`YOGURT_FAKE=1`) groups voices from a script, so the app and its tests run without it.
+release (checked against pinned SHA-256s) and builds the helper against them. `VERBATIM_NO_DIARIZE=1` skips it; fake
+mode (`VERBATIM_FAKE=1`) groups voices from a script, so the app and its tests run without it.
 `node app/scripts/diarize-smoke.mjs` runs the built helper on a two-voice clip with the catalog's real voice models.
 
 ## Run it
 
 ```sh
-git clone https://github.com/FrigadeHQ/yogurt.git
-cd yogurt
+git clone https://github.com/faisalmushtaq007/verbatim.git
+cd verbatim
 pnpm install --frozen-lockfile
 pnpm -C app native   # builds the audio, system and transcription helpers (first time, and after they change)
-pnpm dev             # opens Yogurt from source
+pnpm dev             # opens Verbatim from source
 ```
 
 The first run downloads the AI models, like the installed app.
 
-- **Separate profile:** `YOGURT_USER_DATA=/tmp/yogurt-dev pnpm dev` keeps your real meetings out of it.
-- **Without models:** `YOGURT_FAKE=1 pnpm dev` swaps in a fake transcriber, notes model and call audio, so the whole app runs in seconds.
+- **Separate profile:** `VERBATIM_USER_DATA=/tmp/verbatim-dev pnpm dev` keeps your real meetings out of it.
+- **Without models:** `VERBATIM_FAKE=1 pnpm dev` swaps in a fake transcriber, notes model and call audio, so the whole app runs in seconds.
 - **Linux sandbox:** on Ubuntu 24.04 and other systems that turn off unprivileged user namespaces, Electron's sandbox helper must be owned by root. `pnpm dev` prints the two `sudo` commands when it isn't, and they're needed again after `node_modules` is reinstalled.
 
 ## Test

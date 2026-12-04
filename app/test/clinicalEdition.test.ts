@@ -7,7 +7,7 @@ import { capabilities, supportedKinds } from '../src/shared/platform'
 import { projectRepository, projectWebsite } from '../src/shared/project'
 import { settingsSections } from '../src/shared/routes'
 
-// Runs with YOGURT_EDITION=clinical (pnpm test:clinical): what the clinical build itself does (specs/001-offline-lockdown)
+// Runs with VERBATIM_EDITION=clinical (pnpm test:clinical): what the clinical build itself does (specs/001-offline-lockdown)
 describe.skipIf(!IS_CLINICAL)('clinical edition behaviour', () => {
   it('has no calendar on any system, and keeps names from calls', () => {
     for (const p of ['darwin', 'win32', 'linux']) {

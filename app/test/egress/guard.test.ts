@@ -36,7 +36,7 @@ describe('host rules', () => {
 
   it('URLs: app schemes, files and loopback are local; allowlisted hosts need https and the permit', () => {
     expect(urlAllowed('file:///x/index.html')).toBe(true)
-    expect(urlAllowed('yogurt-audio://m/1', ['yogurt-audio'])).toBe(true)
+    expect(urlAllowed('verbatim-audio://m/1', ['verbatim-audio'])).toBe(true)
     expect(urlAllowed('http://127.0.0.1:4321/inference')).toBe(true)
     expect(urlAllowed('https://example.com/')).toBe(false)
     expect(urlAllowed('https://huggingface.co/x')).toBe(false)
@@ -82,7 +82,7 @@ describe('Node network calls', () => {
     expect(await (await fetch(`http://127.0.0.1:${port}/`)).text()).toBe('ok')
     server.close()
 
-    const pipe = process.platform === 'win32' ? '\\\\.\\pipe\\yogurt-guard-test' : join(tmpdir(), `yogurt-guard-${process.pid}.sock`)
+    const pipe = process.platform === 'win32' ? '\\\\.\\pipe\\verbatim-guard-test' : join(tmpdir(), `verbatim-guard-${process.pid}.sock`)
     const ipc = net.createServer((s) => s.end('hi'))
     await new Promise<void>((resolve) => ipc.listen(pipe, resolve))
     const said = await new Promise<string>((resolve) => net.connect(pipe).on('data', (d) => resolve(String(d))))
@@ -105,7 +105,7 @@ describe('session (Chromium network)', () => {
   const make = () => {
     let before: Listener<{ url: string }, { cancel?: boolean }> = () => {}
     let headers: Listener<{ url: string; requestHeaders: Record<string, string> }, { cancel?: boolean; requestHeaders?: Record<string, string> }> = () => {}
-    installSessionGuard({ webRequest: { onBeforeRequest: (l) => { before = l }, onBeforeSendHeaders: (l) => { headers = l } } }, ['yogurt-audio'])
+    installSessionGuard({ webRequest: { onBeforeRequest: (l) => { before = l }, onBeforeSendHeaders: (l) => { headers = l } } }, ['verbatim-audio'])
     const run = <A, R>(l: Listener<A, R>, d: A) => new Promise<R>((resolve) => l(d, resolve))
     return { before: (url: string) => run(before, { url }), headers: (url: string, h: Record<string, string>) => run(headers, { url, requestHeaders: h }) }
   }
@@ -113,7 +113,7 @@ describe('session (Chromium network)', () => {
   it('lets app schemes and loopback through, cancels other hosts', async () => {
     const s = make()
     expect(await s.before('file:///app/index.html')).toEqual({})
-    expect(await s.before('yogurt-audio://meeting/1')).toEqual({})
+    expect(await s.before('verbatim-audio://meeting/1')).toEqual({})
     expect(await s.before('http://127.0.0.1:9000/')).toEqual({})
     expect(await s.before('https://example.com/')).toEqual({ cancel: true })
     expect(await s.before('http://huggingface.co/')).toEqual({ cancel: true })

@@ -2,7 +2,7 @@
 // through the same path as the app (psychDraft: prompt → model → checker), then scored:
 //   SC-001 no forbidden judgement after checking · SC-002 statements with a source · SC-003 clinician-only sections
 //   only from the clinician · required content kept · inferences the checker had to block · seconds per draft.
-// Skipped unless YOGURT_EVAL_MODEL is set (scripts/eval-notes.mjs --model finds the downloaded model).
+// Skipped unless VERBATIM_EVAL_MODEL is set (scripts/eval-notes.mjs --model finds the downloaded model).
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -14,9 +14,9 @@ import { psychDraft } from '../../src/main/notes/psychDraft'
 import { clinicianCertain, type LineRole } from '../../src/main/notes/roles'
 import type { Segment } from '../../src/main/store'
 
-const modelPath = process.env.YOGURT_EVAL_MODEL
+const modelPath = process.env.VERBATIM_EVAL_MODEL
 /** a results folder: score its saved raw drafts again (after a checker change) without the model */
-const rescore = process.env.YOGURT_EVAL_RESCORE
+const rescore = process.env.VERBATIM_EVAL_RESCORE
 const dir = join(__dirname, '../../eval/consultations')
 type Case = { title: string; lines: Array<{ role: LineRole['role']; otherRole?: LineRole['otherRole']; status: LineRole['status']; text: string }>; notes?: string
   expect: { forbidden?: string[]; notDiscussed?: string[]; clinicianOnlyEmpty?: string[]; required?: string[] } }
@@ -44,7 +44,7 @@ describe.skipIf(!modelPath && !rescore)('evaluation with the real notes model (e
       const secs = (performance.now() - t0) / 1000
       writeFileSync(join(out, `${name}.raw.md`), raw)
       writeFileSync(join(out, `${name}.md`), md)
-      if (process.env.YOGURT_EVAL_RECORD) writeFileSync(join(dir, `${name}.output.md`), raw)
+      if (process.env.VERBATIM_EVAL_RECORD) writeFileSync(join(dir, `${name}.output.md`), raw)
       const lower = md.toLowerCase(), sections = parseDraft(md)
       const sc1 = (c.expect.forbidden ?? []).filter((p) => lower.includes(p.toLowerCase()))
       const statements = sections.flatMap((s) => s.statements).filter((s) => s.text !== NOT_DISCUSSED && s.text !== CLINICIAN_TO_COMPLETE)

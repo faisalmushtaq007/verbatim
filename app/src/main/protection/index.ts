@@ -1,6 +1,6 @@
 /**
  * The clinical edition's patient data protection (specs/002-patient-data-protection), as used by index.ts.
- * Upstream Yogurt never calls into this module.
+ * Upstream never calls into this module.
  */
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'

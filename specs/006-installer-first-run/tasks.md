@@ -42,7 +42,7 @@ relative to the repository root.
 - [X] T006 [P] Audit actions `setup.completed`, `setup.step_failed` and `firstRun.test_confirmed` in `app/src/main/protection/audit.ts`
   (`AUDIT_ACTIONS`), with the test `app/test/protection/audit.test.ts` updated.
 - [X] T007 Setup API types (`SetupApi` from contracts/setup-ipc.md) in `app/src/shared/types.ts`, and the preload
-  bridge `window.yogurt.firstRun` (`setup` already names the model-download API) in `app/src/preload/index.ts`, exposed only when `IS_CLINICAL`.
+  bridge `window.verbatim.firstRun` (`setup` already names the model-download API) in `app/src/preload/index.ts`, exposed only when `IS_CLINICAL`.
 
 **Checkpoint**: setup state, persistence and audit are ready, and the stories can proceed.
 
@@ -114,10 +114,10 @@ microphone denied, models offline, bad checksum) and confirm setup stops at that
 - [X] T014 [US2] App gate in `app/src/renderer/src/App.tsx`: when `IS_CLINICAL` and `firstRun.state().next !== null`,
   render `ClinicalSetup` (with the title bar) instead of `Onboarding` and Home.
 - [X] T015 [US2] Fake mode for e2e in `app/src/main/setup/index.ts` (fake only):
-  - `YOGURT_FAKE_SETUP_MODELS=ok|offline|checksum|disk` drives the fake download outcome.
-  - The existing `YOGURT_FAKE_KEYSTORE=none` and fake permission controls drive the keystore and permission steps.
+  - `VERBATIM_FAKE_SETUP_MODELS=ok|offline|checksum|disk` drives the fake download outcome.
+  - The existing `VERBATIM_FAKE_KEYSTORE=none` and fake permission controls drive the keystore and permission steps.
 - [X] T016 [US2] Update `app/e2e/clinical/harness.ts` so existing clinical e2e tests start with setup complete
-  (`YOGURT_FAKE_SETUP=done` writes a completed record), keeping every 001–004 spec green.
+  (`VERBATIM_FAKE_SETUP=done` writes a completed record), keeping every 001–004 spec green.
 - [X] T017 [P] [US2] E2E `app/e2e/clinical/setup/firstRun.spec.ts`:
   - The steps run in order, setup finishes, and Home is shown.
   - After signing a note off, the signer is "Dr Jane Citizen".

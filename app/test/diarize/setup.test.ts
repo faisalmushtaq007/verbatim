@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import type { Catalog, Hardware } from '@yogurt/picker'
+import type { Catalog, Hardware } from '@verbatim/picker'
 import bundled from '../../../catalog/catalog.json'
 import { SetupController, type SetupDeps } from '../../src/main/setup'
 import { fakeDownloadDeps } from '../../src/main/fake'
@@ -26,7 +26,7 @@ function controller(over: Partial<SetupDeps> & { hold?: (u: string) => boolean; 
     if (over.hold?.(url)) await new Promise<void>((r) => released.push(r))
     return inner.download(url, ...rest)
   }
-  const root = mkdtempSync(join(tmpdir(), 'yogurt-diar-setup-'))
+  const root = mkdtempSync(join(tmpdir(), 'verbatim-diar-setup-'))
   const c = new SetupController({ getHardware: async () => m1max, getCatalog: async () => catalog, modelsDir: root, download: { ...inner, download }, sha256Override: 'FAKE', retryDelaysMs: [0], notesRetryMs: [0], ...over })
   return { c, asked, root, release: () => released.splice(0).forEach((r) => r()) }
 }

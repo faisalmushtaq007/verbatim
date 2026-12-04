@@ -2,7 +2,7 @@
 
 **Feature**: `002-patient-data-protection` | **Date**: 2026-12-01
 
-All entities live in the clinical edition only. "Encrypted DB" = `yogurt.db` opened through
+All entities live in the clinical edition only. "Encrypted DB" = `verbatim.db` opened through
 SQLite3 Multiple Ciphers with the data key.
 
 ## ProtectionKeys (files in the profile)

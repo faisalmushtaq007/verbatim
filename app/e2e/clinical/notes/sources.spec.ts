@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fake, launch, recordConsent, windowOf, zoom } from '../harness'
 
 const main = join(import.meta.dirname, '../../../out/main/index.js')
-type Api = { yogurt: { notes: { get(id: string): Promise<{ enhanced: string | null } | undefined> } } }
+type Api = { verbatim: { notes: { get(id: string): Promise<{ enhanced: string | null } | undefined> } } }
 
 test('source chips: cited lines on hover, flags, the transcript on click, cleared by an edit', async () => {
   test.setTimeout(180_000)
@@ -20,11 +20,11 @@ test('source chips: cited lines on hover, flags, the transcript on click, cleare
   // dispatched: the stop button's pulse never settles in a window that is not shown, so it is never "stable"
   await page.getByTestId('note-stop').dispatchEvent('click')
   const id = readdirSync(join(userData, 'meetings'))[0]
-  await expect.poll(async () => (await page.evaluate((id) => (window as unknown as Api).yogurt.notes.get(id), id))?.enhanced ?? '', { timeout: 60_000 }).toContain('## Presenting complaint')
+  await expect.poll(async () => (await page.evaluate((id) => (window as unknown as Api).verbatim.notes.get(id), id))?.enhanced ?? '', { timeout: 60_000 }).toContain('## Presenting complaint')
   await app.close()
 
   // opened again, the note shows its Summary first
-  const again = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const again = await electron.launch({ args: [main], env: { ...process.env, VERBATIM_FAKE: '1', VERBATIM_USER_DATA: userData } })
   try {
     const p = await again.firstWindow()
     await expect(p.getByTestId('home')).toBeVisible()
@@ -52,7 +52,7 @@ test('source chips: cited lines on hover, flags, the transcript on click, cleare
     })
     await p.keyboard.type('x')
     await expect(summary.locator('.source-flag')).toHaveCount(0)
-    await expect.poll(async () => (await p.evaluate((id) => (window as unknown as Api).yogurt.notes.get(id), id))?.enhanced ?? '', { timeout: 10_000 }).not.toContain('⟦?⟧')
+    await expect.poll(async () => (await p.evaluate((id) => (window as unknown as Api).verbatim.notes.get(id), id))?.enhanced ?? '', { timeout: 10_000 }).not.toContain('⟦?⟧')
 
     // a chip opens the transcript at the line it cites
     await cited.dispatchEvent('click')

@@ -48,13 +48,13 @@ case "$mode" in
   consult)
     # models are not needed: fake mode runs the whole consultation; no network exists inside the namespace
     # xvfb-run starts its display outside the namespace; its socket is a file, which the namespace still reaches
-    YOGURT_USER_DATA="$work/profile" xvfb-run -a bash -c "$(declare -f isolated); isolated strace -f -qq -e $TRACE -o '$work/trace.log' npx playwright test -c playwright.clinical.config.ts offlineFlow telehealth"
+    VERBATIM_USER_DATA="$work/profile" xvfb-run -a bash -c "$(declare -f isolated); isolated strace -f -qq -e $TRACE -o '$work/trace.log' npx playwright test -c playwright.clinical.config.ts offlineFlow telehealth"
     node scripts/egress-trace-check.mjs "$work/trace.log"
     ;;
   setup)
     start_resolver
     # a real first run (no fake mode) with a fresh profile: it downloads what this runner's hardware picks (several GB)
-    YOGURT_USER_DATA="$work/profile" RES_OPTIONS="attempts:1" LOCALDOMAIN= \
+    VERBATIM_USER_DATA="$work/profile" RES_OPTIONS="attempts:1" LOCALDOMAIN= \
       unshare -rm -- bash -c "mount --bind '$work/resolv.conf' /etc/resolv.conf && timeout 1800 xvfb-run -a ./node_modules/.bin/electron out/main/index.js" || true
     kill "$(cat "$work/dnsmasq.pid")" 2>/dev/null || true
     check_dns
@@ -62,7 +62,7 @@ case "$mode" in
   soak)
     hours=${2:-48}
     start_resolver
-    YOGURT_USER_DATA="$work/profile" YOGURT_FAKE=1 \
+    VERBATIM_USER_DATA="$work/profile" VERBATIM_FAKE=1 \
       unshare -rm -- bash -c "mount --bind '$work/resolv.conf' /etc/resolv.conf && strace -f -qq -e $TRACE -o '$work/trace.log' timeout ${hours}h xvfb-run -a ./node_modules/.bin/electron out/main/index.js" || true
     kill "$(cat "$work/dnsmasq.pid")" 2>/dev/null || true
     check_dns

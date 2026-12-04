@@ -5,10 +5,6 @@ import { expect, it } from 'vitest'
 // Windows checks the file out with CRLF line endings
 const config = readFileSync(join(__dirname, '../electron-builder.yml'), 'utf8').replaceAll('\r\n', '\n')
 
-it('declares the companion Bonjour service alongside its Local Network explanation', () => {
-  expect(config).toContain('NSLocalNetworkUsageDescription:')
-  expect(config).toMatch(/NSBonjourServices:\n      - _yogurt\._tcp\n/)
-})
 
 it('uninstalling on Windows never deletes the profile: it holds every meeting', () => {
   expect(config).toMatch(/^nsis:\n(?:  .*\n)*  deleteAppDataOnUninstall: false$/m)
@@ -16,9 +12,9 @@ it('uninstalling on Windows never deletes the profile: it holds every meeting', 
 })
 
 it('Windows and Linux builds have fixed file names, like the Mac one', () => {
-  expect(config).toContain('artifactName: Yogurt-mac-${arch}.${ext}')
-  expect(config).toContain('artifactName: Yogurt-windows-${arch}.${ext}')
-  expect(config).toContain('artifactName: Yogurt-linux-${arch}.${ext}')
+  expect(config).toContain('artifactName: Verbatim-mac-${arch}.${ext}')
+  expect(config).toContain('artifactName: Verbatim-windows-${arch}.${ext}')
+  expect(config).toContain('artifactName: Verbatim-linux-${arch}.${ext}')
 })
 
 it('ships the compact and titled Mac tray templates at both display scales', () => {

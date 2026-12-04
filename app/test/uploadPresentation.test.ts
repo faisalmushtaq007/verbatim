@@ -36,7 +36,8 @@ it('shows the transcription placeholder only until the first text, and hides pla
 })
 
 const rows = (notice: TranscriptNotice | undefined, hasLines = false, processing = false) =>
-  transcriptElements(processing, hasLines, false, notice).filter(e => e.type === 'li')
+  // Verbatim's speaker-role row (ConfirmRoles) sits above every transcript; these rows are the transcript's own
+  transcriptElements(processing, hasLines, false, notice).filter(e => e.type === 'li' && !e.props.children?.props?.roles)
 
 it('puts a failed file and its working retry in one empty row', () => {
   const run = vi.fn()

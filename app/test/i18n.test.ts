@@ -3,28 +3,16 @@ import { dirOf, LOCALES, matchLocale, msg, setLanguage, t, translate } from '../
 
 afterEach(() => setLanguage('en'))
 
-describe('matchLocale: the computer’s languages to one Yogurt speaks', () => {
-  it('takes the first language Yogurt has', () => {
-    expect(matchLocale(['xx-YY', 'de-AT', 'fr-FR'])).toBe('de')
-  })
-  it('falls back to English when it has none of them', () => {
-    expect(matchLocale(['xx-YY'])).toBe('en')
+describe('matchLocale: the interface is in English, whatever the computer’s languages', () => {
+  it('is English for any language the computer has', () => {
+    expect(matchLocale(['xx-YY', 'de-AT', 'fr-FR'])).toBe('en')
+    expect(matchLocale(['ar', 'he', 'zh-Hant-HK', 'pt-PT'])).toBe('en')
+    expect(matchLocale(['en-AU'])).toBe('en')
     expect(matchLocale([])).toBe('en')
   })
-  it('knows the regional ones apart', () => {
-    expect(matchLocale(['pt-PT'])).toBe('pt-BR')
-    expect(matchLocale(['zh-Hant-HK'])).toBe('zh-TW')
-    expect(matchLocale(['zh-HK'])).toBe('zh-TW')
-    expect(matchLocale(['zh-Hans-CN'])).toBe('zh-CN')
-    expect(matchLocale(['zh'])).toBe('zh-CN')
-  })
-  it('understands other names for the same language', () => {
-    expect(matchLocale(['no'])).toBe('nb')
-    expect(matchLocale(['nn-NO'])).toBe('nb')
-    expect(matchLocale(['tl-PH'])).toBe('fil')
-    expect(matchLocale(['iw'])).toBe('he')
-    expect(matchLocale(['in-ID'])).toBe('id')
-    expect(matchLocale(['ES_es'])).toBe('es')
+  it('never sets the interface to a language it has no table for', () => {
+    setLanguage('ar')
+    expect(t('Deleted {name}', { name: 'notes.txt' })).toBe('Deleted notes.txt')
   })
 })
 

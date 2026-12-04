@@ -23,38 +23,38 @@ export function VoiceEnrolment() {
   const [recording, setRecording] = useState<number | null>(null)
   const [level, setLevel] = useState(0)
   const [said, setSaid] = useState('')
-  const load = () => { void window.yogurt.enrolment.status().then(setStatus, () => {}) }
+  const load = () => { void window.verbatim.enrolment.status().then(setStatus, () => {}) }
   useEffect(() => {
     load()
-    const off = window.yogurt.enrolment.onLevel(setLevel)
-    return () => { off(); void window.yogurt.enrolment.cancel() }
+    const off = window.verbatim.enrolment.onLevel(setLevel)
+    return () => { off(); void window.verbatim.enrolment.cancel() }
   }, [])
   if (!status) return null
 
   const start = async () => {
     setSaid('')
-    const r = await window.yogurt.enrolment.start({ agreed: true })
+    const r = await window.verbatim.enrolment.start({ agreed: true })
     if (!r.ok) { setSaid(REASONS[r.reason]); return }
     setPassages(r.passages); setDone(r.passages.map(() => false))
   }
   const record = async (i: number) => {
     setSaid(''); setRecording(i); setLevel(0)
     try {
-      const r = await window.yogurt.enrolment.passage(i)
+      const r = await window.verbatim.enrolment.passage(i)
       if (r.ok) setDone((d) => d.map((x, j) => (j === i ? true : x)))
       else setSaid(REASONS[r.reason])
     } finally { setRecording(null); setLevel(0) }
   }
   const finish = async () => {
-    const r = await window.yogurt.enrolment.finish()
+    const r = await window.verbatim.enrolment.finish()
     if (!r.ok) { setSaid(REASONS[r.reason]); return }
     setPassages(null); setAgreed(false); setSaid('Your voice is saved. Your consultations will label it Clinician.'); load()
   }
   const remove = async () => {
-    await window.yogurt.enrolment.delete()
+    await window.verbatim.enrolment.delete()
     setSaid('Your voice has been deleted from this computer.'); load()
   }
-  const cancel = () => { void window.yogurt.enrolment.cancel(); setPassages(null); setAgreed(false) }
+  const cancel = () => { void window.verbatim.enrolment.cancel(); setPassages(null); setAgreed(false) }
 
   return <>
     <h2 className="settings-section-heading">Your voice</h2>

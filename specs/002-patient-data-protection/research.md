@@ -6,8 +6,8 @@
 
 | Data | Where | Written by | Read by |
 |------|-------|-----------|---------|
-| Meetings, segments (transcript), notes, chat, people, folders, library chunks + vectors, drafts | `<userData>/yogurt.db` (one `node:sqlite` file) incl. FTS5 tables `segments_fts`, `notes_fts`, WAL/SHM files | main process (`store.ts`, `library/store.ts`) | main process |
-| Audio `me.m4a`/`them.m4a` (Mac) or `me.ogg`/`them.ogg` (Win/Linux), crash parts | `<userData>/meetings/<id>/` | native recorder `yogurt-audio` (Swift/Rust) writes the files itself | `audio.ts` protocol handler (playback, range reads), `yogurt-audio join/inspect` |
+| Meetings, segments (transcript), notes, chat, people, folders, library chunks + vectors, drafts | `<userData>/verbatim.db` (one `node:sqlite` file) incl. FTS5 tables `segments_fts`, `notes_fts`, WAL/SHM files | main process (`store.ts`, `library/store.ts`) | main process |
+| Audio `me.m4a`/`them.m4a` (Mac) or `me.ogg`/`them.ogg` (Win/Linux), crash parts | `<userData>/meetings/<id>/` | native recorder `verbatim-audio` (Swift/Rust) writes the files itself | `audio.ts` protocol handler (playback, range reads), `verbatim-audio join/inspect` |
 | Live transcription audio | stdout PCM stream from the recorder | recorder | main → whisper/parakeet over loopback (in memory) |
 | Backups (zip), Markdown auto-export | user-chosen folders | `backup.ts`, `autoExport.ts` | the clinician |
 | Logs | `<userData>/logs/main.log` | `log.ts` (clinical: content redacted, feature 001) | IT |
