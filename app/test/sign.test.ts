@@ -16,6 +16,10 @@ describe('each helper gets only what it uses', () => {
   it('yogurt-mac: calendars, Apple events (browsers, Music, Spotify) and the microphone question', () => {
     expect(keys(helperEntitlements(`${bin}/yogurt-mac`, build))).toEqual(['com.apple.security.automation.apple-events', 'com.apple.security.device.audio-input', 'com.apple.security.personal-information.calendars'])
   })
+  it("Verbatim's renamed helpers get the same as Yogurt's (scripts/after-pack.cjs renames them before signing)", () => {
+    expect(keys(helperEntitlements(`${bin}/verbatim-audio`, build))).toEqual(keys(helperEntitlements(`${bin}/yogurt-audio`, build)))
+    expect(keys(helperEntitlements(`${bin}/verbatim-mac`, build))).toEqual(keys(helperEntitlements(`${bin}/yogurt-mac`, build)))
+  })
   it('whisper-server: nothing', () => {
     expect(keys(helperEntitlements(`${bin}/whisper-server`, build))).toEqual([])
   })

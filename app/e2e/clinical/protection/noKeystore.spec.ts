@@ -14,6 +14,7 @@ test('no keystore: nothing is created and the app ends', () => {
     timeout: 60_000, encoding: 'utf8',
   })
   expect(r.status).toBe(1)
+  expect(existsSync(join(userData, 'verbatim.db'))).toBe(false)
   expect(existsSync(join(userData, 'yogurt.db'))).toBe(false)
   expect(existsSync(join(userData, 'protection.key'))).toBe(false)
   expect(existsSync(join(userData, 'meetings'))).toBe(false)

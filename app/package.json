@@ -16,7 +16,7 @@
     "check:clinical-bundle": "node scripts/check-clinical-bundle.mjs",
     "check:download-hosts": "node scripts/check-download-hosts.mjs",
     "e2e:clinical": "node scripts/clinical.mjs build && playwright test -c playwright.clinical.config.ts",
-    "test:clinical": "node scripts/clinical.mjs test test/clinicalEdition.test.ts test/edition.test.ts test/downloadHosts.test.ts test/egress test/links.test.ts test/logPrivacy.test.ts test/asr/serverBind.test.ts test/catalog.test.ts test/installedModels.test.ts test/protection test/notes test/letters test/firstRun test/diarize",
+    "test:clinical": "node scripts/clinical.mjs test test/clinicalEdition.test.ts test/edition.test.ts test/downloadHosts.test.ts test/egress test/links.test.ts test/logPrivacy.test.ts test/asr/serverBind.test.ts test/catalog.test.ts test/installedModels.test.ts test/protection test/notes test/letters test/firstRun test/diarize test/dbFile.test.ts test/askAbout.test.ts test/loginItem.test.ts",
     "test:encrypted-store": "vitest run -c vitest.encrypted.config.ts",
     "eval:check": "node scripts/eval-notes.mjs --replay",
     "eval:notes": "node scripts/eval-notes.mjs --model",

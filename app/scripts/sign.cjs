@@ -8,6 +8,9 @@ const HELPERS = {
   'whisper-server': 'entitlements.none.plist',
   'parakeet-server': 'entitlements.none.plist',
   'yogurt-mcp': 'entitlements.none.plist',
+  // the clinical edition's names for the same helpers (scripts/after-pack.cjs renames them before signing)
+  'verbatim-audio': 'entitlements.audio.plist',
+  'verbatim-mac': 'entitlements.mac-helper.plist',
 }
 
 /** The entitlements file for a helper; null for everything else (Electron's own files) */

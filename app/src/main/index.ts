@@ -3,7 +3,8 @@ import { SMOKE } from './smoke'
 import { importPhoneRecording } from './companion/phoneImport'
 import { loadWindowState, placeWindow, saveWindowState } from './windowState'
 import { trustSystemCertificates } from './systemCerts'
-import { appIdentity, EDITION, FEATURES, IS_CLINICAL } from '../shared/edition'
+import { appIdentity, EDITION, FEATURES, IS_CLINICAL, shippedName } from '../shared/edition'
+import { profileDb } from './dbFile'
 import { createOpenLink } from './links'
 import { decryptMeetingAudio, encryptedOpener, encryptMeetingAudio, plainCopy, sweepPlainAudio, unlockProtection } from './protection'
 import { ENC_SUFFIX } from './protection/audioCrypt'
@@ -815,7 +816,7 @@ app.whenReady().then(() => {
       return
     }
   }
-  const store = openStore(join(userDataDir(), 'yogurt.db'), IS_CLINICAL ? encryptedOpener() : undefined)
+  const store = openStore(profileDb(userDataDir(), EDITION), IS_CLINICAL ? encryptedOpener() : undefined)
   storeRef = store
   // clinical: the department's retention and consent wording (tests may point at their own file in fake mode)
   const departmentPolicy = loadPolicy(isFake() && process.env.YOGURT_POLICY_FILE ? process.env.YOGURT_POLICY_FILE : undefined)
@@ -1000,7 +1001,7 @@ app.whenReady().then(() => {
   // the notes model: one job at a time, recording first; loaded when needed, the best one downloaded
   // Linux: the shim that keeps the engine from crashing on the processor (#32); without it, the card is the only way
   // a folder with a space in its path (a checkout like this one) can't be preloaded from: a copy in the profile is
-  const shim = usableShim(process.platform, [process.resourcesPath && join(process.resourcesPath, 'bin', SHIM), join(__dirname, '../../resources/bin', SHIM)].filter((x): x is string => !!x), join(userDataDir(), 'bin'), existsSync,
+  const shim = usableShim(process.platform, [process.resourcesPath && join(process.resourcesPath, 'bin', shippedName(SHIM)), join(__dirname, '../../resources/bin', SHIM)].filter((x): x is string => !!x), join(userDataDir(), 'bin'), existsSync,
     (from, to) => { mkdirSync(dirname(to), { recursive: true, mode: 0o700 }); const tmp = `${to}.part`; copyFileSync(from, tmp); renameSync(tmp, to) })
   if (process.platform === 'linux') console.info('NOTES', shim ? `big allocations go through ${shim}` : `${SHIM} is missing: the notes engine can crash on the processor`)
   // Windows and Linux: a CUDA build that won't start finds no card; Vulkan is tried next, and kept when it finds one (#32)

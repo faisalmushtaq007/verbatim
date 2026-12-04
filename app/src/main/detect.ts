@@ -68,8 +68,13 @@ const HELPERS_BY_OS: Record<string, Record<string, string>> = {
   win32: { 'cpthost.exe': 'zoom.exe', 'zoomwebviewhost.exe': 'zoom.exe' },
   linux: {},
 }
-/** Yogurt's own recorder holds the mic while it records; yogurt-system lists it like any app off a Mac */
-const OWN_BY_OS: Record<string, string[]> = { darwin: [], win32: ['yogurt-audio.exe', 'yogurt.exe'], linux: ['yogurt-audio', 'yogurt', 'Yogurt'] }
+/** Yogurt's own recorder holds the mic while it records; yogurt-system lists it like any app off a Mac (the clinical
+ * edition installs it as verbatim-audio, beside the verbatim app) */
+const OWN_BY_OS: Record<string, string[]> = {
+  darwin: [],
+  win32: ['yogurt-audio.exe', 'yogurt.exe', 'verbatim-audio.exe', 'verbatim.exe'],
+  linux: ['yogurt-audio', 'yogurt', 'Yogurt', 'verbatim-audio', 'verbatim', 'Verbatim'],
+}
 let APPS = MAC_APPS
 let HELPERS = MAC_HELPERS
 let OWN: string[] = []
